@@ -98,6 +98,9 @@ describe("@dalin/kit", () => {
     "fillPercent",
     "FILL_HIGH",
     "FILL_FULL",
+    "isSidebarShortcut",
+    "SIDEBAR_SHORTCUT",
+    "SIDEBAR_SHORTCUT_FALLBACK",
   ])("exports %s from its root", (name) => {
     expect((kit as Record<string, unknown>)[name]).toBeDefined();
   });
