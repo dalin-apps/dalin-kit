@@ -99,10 +99,11 @@ describe("the phone's header icons, search rows and Cancel", () => {
     for (const [selector] of still) expect(outweighs(selector, list), selector).toBe(true);
   });
 
-  it("keep the icon's press: white, no box, the lens filled", () => {
+  it("keep the icon's press: white, no box, the lens left open", () => {
     const icon = only(css, `.dl-phone-icon:active${READY})`)[1];
     expect(icon).toContain("background: none");
     expect(icon).toContain("color: var(--dl-fg, #fff)");
+    expect(css).not.toMatch(/\.dl-phone-search-icon:active[^{]*\{[^}]*fill/);
   });
 });
 
