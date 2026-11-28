@@ -886,12 +886,12 @@ describe("phone.css, the header", () => {
     expect((44 - 20) / 2).toBe(12);
   });
 
-  it("draws no box behind a pressed icon: it turns white, and the glass fills its lens", () => {
+  it("draws no box behind a pressed icon: it turns white, and the glass keeps its lens open", () => {
     const ready = ':not(:is(:disabled, [aria-disabled="true"], [aria-busy="true"]))';
     const pressed = ruleFor(css, `.dl-phone-icon:active${ready}`);
     expect(pressed).toContain("background: none");
     expect(pressed).toContain("color: var(--dl-fg, #fff)");
-    expect(ruleFor(css, `.dl-phone-search-icon:active${ready} circle`)).toContain("fill: currentColor");
+    expect(css).not.toMatch(/\.dl-phone-search-icon:active[^{]*\{[^}]*fill/);
   });
 });
 
