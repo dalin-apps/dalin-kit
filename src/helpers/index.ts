@@ -23,3 +23,9 @@ export {
   type PressOptions,
 } from "./press.js";
 export { FILL_FULL, FILL_HIGH, fillLevel, fillPercent, fillWord, type FillLevel } from "./fill-level.js";
+export {
+  SIDEBAR_SHORTCUT,
+  SIDEBAR_SHORTCUT_FALLBACK,
+  isSidebarShortcut,
+  type SidebarShortcutEvent,
+} from "./sidebar-shortcut.js";

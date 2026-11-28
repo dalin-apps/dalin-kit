@@ -2,7 +2,7 @@
 
 The parts the four dalin apps share: mail, calendar, notes and drive. Each app hand-built its own sidebar, toasts, menus and tokens, and they drifted. The kit holds what the owner has decided is the same everywhere, so a decision is made once and every app reads it.
 
-Version 0.15.1 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.15.1 is listed under "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
+Version 0.16 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.16 is listed under "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
 
 ## Install
 
@@ -69,6 +69,12 @@ Before 0.6 a third line set `--dl-focus-ring: var(--dl-accent)`. The kit defines
 The toast and the helpers import from `@dalin/kit`, and every component from `@dalin/kit/components`.
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
+
+## Moving an app from 0.15.1 to 0.16
+
+0.16 moves the sidebar's shortcut into the kit, which is the owner's call of 2026-11-28. Option+Space folds and opens the sidebar on a Mac, Alt+Space does it on a PC, and Ctrl/Cmd+Shift+Space does it everywhere, since Windows keeps Alt+Space for the window's system menu. A bare Space no longer does. Notes, mail and calendar each bound Space to the toggle, so each loses that binding along with its own matcher. Drive already took the two chords alone.
+
+An app deletes its own matcher, imports `isSidebarShortcut` from `@dalin/kit`, and lets the chord fire from a text field as well (see "The sidebar's shortcut" below). Its shortcut list prints `SIDEBAR_SHORTCUT` and `SIDEBAR_SHORTCUT_FALLBACK` in place of Space. A setting that switched Space on and off for the sidebar goes, because nothing is left for it to switch.
 
 ## Moving an app from 0.15 to 0.15.1
 
@@ -1798,6 +1804,22 @@ import { TipKey, shortcutLabel } from "@dalin/kit";
 ```
 
 That reads "Undo · Ctrl+Z" on a PC and "Undo · ⌘Z" on a Mac. `shortcutLabel` takes `Mod`, `Shift` and `Alt` for the platform's keys and writes every other key as given. `<TipKey>` draws the dot and the key in the muted grey, or in the app's own `className`, and renders nothing without a key. `tipText("Archive", "E")` is the same line as a string. `shortcutLabelFor(mac, keys)` and `isMacPlatform(platform)` are the pure halves. The tooltip itself stays each app's own.
+
+### The sidebar's shortcut
+
+```tsx
+import { isSidebarShortcut } from "@dalin/kit";
+
+const onKey = (e: KeyboardEvent) => {
+  if (!isSidebarShortcut(e) || overlayOpen()) return;
+  e.preventDefault();
+  if (!e.repeat) toggleSidebar();
+};
+```
+
+It's true for Option/Alt+Space and for Ctrl/Cmd+Shift+Space, and false for a bare Space. Neither chord types anything, so the app fires it from a text field too. `preventDefault` stays unconditional: without it, macOS types a non-breaking space for each Option+Space held down. `e.repeat` keeps a held chord to one toggle.
+
+It reads the physical key from `code`, because macOS reports Option+Space as U+00A0 in `key`. It refuses Alt held with Ctrl, which is how Windows reports AltGr, so an accented letter never folds the sidebar. And the Ctrl/Cmd chord needs Shift, which leaves a bare Ctrl+Space to the input method switcher. `SIDEBAR_SHORTCUT` is `["Alt", "Space"]` and `SIDEBAR_SHORTCUT_FALLBACK` is `["Mod", "Shift", "Space"]`, the names `shortcutLabel` takes: `shortcutLabel(...SIDEBAR_SHORTCUT)` reads "⌥Space" on a Mac and "Alt+Space" on a PC. Each app keeps its own sidebar and decides when the chord stands down, behind a menu or a dialog.
 
 ### The tooltip's wait
 
