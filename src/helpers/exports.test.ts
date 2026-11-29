@@ -96,6 +96,7 @@ describe("@dalin/kit", () => {
     "fillLevel",
     "fillWord",
     "fillPercent",
+    "warnPoint",
     "FILL_HIGH",
     "FILL_FULL",
     "isSidebarShortcut",

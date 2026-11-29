@@ -2,7 +2,7 @@
 
 The parts the four dalin apps share: mail, calendar, notes and drive. Each app hand-built its own sidebar, toasts, menus and tokens, and they drifted. The kit holds what the owner has decided is the same everywhere, so a decision is made once and every app reads it.
 
-Version 0.16 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.16 is listed under "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
+Version 0.17 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.17 is listed under "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
 
 ## Install
 
@@ -69,6 +69,14 @@ Before 0.6 a third line set `--dl-focus-ring: var(--dl-accent)`. The kit defines
 The toast and the helpers import from `@dalin/kit`, and every component from `@dalin/kit/components`.
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
+
+## Moving an app from 0.16 to 0.17
+
+0.17 lets one meter warn at a point of its own, which is the owner's call of 2026-11-29. Drive asked for it: a disk that has to keep room spare wants its warning sooner than one that may fill to the brim. `<Meter>` and `<MeterWord>` take `warnAt`, a fraction, and `fillLevel` takes it as `{ warnAt }`. Red stays at 95% for every meter. A point at or past 95%, or anything that isn't a number above 0, reads as the family's 80% (`warnPoint`).
+
+The thin meter is 6px now, the settings row's height, where it was 4px. Its tick is 12px tall and still stands 3px proud of the track. Drive is the only app that draws a thin meter.
+
+An app that sets no point changes only its pin. An app that called `shares.map(fillLevel)` writes `shares.map((s) => fillLevel(s))`, because the second argument is an options object and TypeScript refuses an index there.
 
 ## Moving an app from 0.15.1 to 0.16
 
@@ -1460,9 +1468,9 @@ import { Meter, MeterWord } from "@dalin/kit/components";
 <MeterWord share={used / quota} />
 ```
 
-`share` is a fraction from 0 to 1. The fill is the app's accent, or the `color` it is given, until 80%. From 80% it is amber and from 95% it is red, and `<MeterWord>` says "Nearly full" and then "Full". Before 80% the word renders nothing. The thresholds are `FILL_HIGH` and `FILL_FULL`, and `fillLevel(share)` answers `"ok"`, `"high"` or `"full"` for anything else that has to agree with the meter, such as a ring.
+`share` is a fraction from 0 to 1. The fill is the app's accent, or the `color` it is given, until 80%. From 80% it is amber and from 95% it is red, and `<MeterWord>` says "Nearly full" and then "Full". Before 80% the word renders nothing. The thresholds are `FILL_HIGH` and `FILL_FULL`, and `fillLevel(share)` answers `"ok"`, `"high"` or `"full"` for anything else that has to agree with the meter, such as a ring. A meter given `warnAt` turns amber from that fraction instead, and so does `<MeterWord warnAt>` and `fillLevel(share, { warnAt })`. Red stays at 95%.
 
-`thin` draws the 4px meter of drive's storage card: a tick at 80%, where amber starts, and the percent beside the track in the fill's colour. `warns={false}` is for a meter where full is the aim. It keeps its colour and draws no tick.
+`thin` draws the 6px meter of drive's storage card: a tick where amber starts (80%, or its `warnAt`), and the percent beside the track in the fill's colour. `warns={false}` is for a meter where full is the aim. It keeps its colour and draws no tick.
 
 An empty place draws no fill. A place that holds anything draws at least 1%, so the two never look alike. The same rule is in `fillPercent`, which never reads 0 for a place that holds something or 100 for one with room left.
 

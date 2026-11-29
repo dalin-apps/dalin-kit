@@ -15,10 +15,26 @@ export type FillLevel = "ok" | "high" | "full";
 export const FILL_HIGH = 0.8;
 export const FILL_FULL = 0.95;
 
-export function fillLevel(share: number | null | undefined): FillLevel {
+/**
+ * Where amber starts for one place. The owner asked on 2026-11-29 for a
+ * per-place point in drive, since a disk that must keep room spare wants
+ * its warning sooner than one that may run to the brim. Red stays at
+ * `FILL_FULL` for everyone. Anything that isn't a fraction above 0 and
+ * below `FILL_FULL` reads as the family's 80%.
+ */
+export function warnPoint(warnAt?: number | null): number {
+  return typeof warnAt === "number" && Number.isFinite(warnAt) && warnAt > 0 && warnAt < FILL_FULL ? warnAt : FILL_HIGH;
+}
+
+/** How one place is doing. It takes the point as an option, never a bare
+ *  second number, so `shares.map(fillLevel)` can't read an index as one. */
+export type FillOptions = { warnAt?: number | null };
+
+export function fillLevel(share: number | null | undefined, options?: FillOptions): FillLevel {
   if (typeof share !== "number" || !Number.isFinite(share)) return "ok";
   if (share >= FILL_FULL) return "full";
-  if (share >= FILL_HIGH) return "high";
+  const warnAt = typeof options === "object" && options !== null ? options.warnAt : undefined;
+  if (share >= warnPoint(warnAt)) return "high";
   return "ok";
 }
 
