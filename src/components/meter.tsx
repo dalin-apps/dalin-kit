@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { cx } from "./cx.js";
-import { fillLevel, fillPercent, fillWord, type FillLevel } from "../helpers/fill-level.js";
+import { fillLevel, fillPercent, fillWord, warnPoint, type FillLevel } from "../helpers/fill-level.js";
 
 export type MeterProps = {
   /** How full, as a fraction from 0 to 1. Out of range is held to the nearest end, and no figure reads as empty. */
@@ -18,7 +18,13 @@ export type MeterProps = {
   /** False for a meter where full is no warning: a cache that is meant to fill. */
   warns?: boolean;
   /**
-   * The thin meter: a 4px track, a tick where amber starts, and the percent
+   * Where amber starts for this place, as a fraction: drive lets each
+   * source set its own. Without it, or with anything at or past red's 95%,
+   * it is the family's 80% (`warnPoint`). The thin form's tick stands there.
+   */
+  warnAt?: number | null;
+  /**
+   * The thin meter: a 6px track, a tick where amber starts, and the percent
    * beside it in the fill's colour. It is the look picked for drive's
    * storage card. Without it the meter is the 6px bar of a settings row.
    */
@@ -27,8 +33,14 @@ export type MeterProps = {
 };
 
 /** What a level of a meter that doesn't warn reads as: always fine. */
-function levelOf(share: number, warns: boolean): FillLevel {
-  return warns ? fillLevel(share) : "ok";
+function levelOf(share: number, warns: boolean, warnAt: number): FillLevel {
+  return warns ? fillLevel(share, { warnAt }) : "ok";
+}
+
+/** The tick's place, written only when it isn't the family's 80%, which
+ *  data.css already puts it at. */
+function tickStyle(warnAt: number): CSSProperties | undefined {
+  return warnAt === warnPoint() ? undefined : { insetInlineStart: `${warnAt * 100}%` };
 }
 
 /**
@@ -44,10 +56,11 @@ function levelOf(share: number, warns: boolean): FillLevel {
  *
  * `data.css` styles it.
  */
-export function Meter({ share, label, valueText, color, warns = true, thin = false, className }: MeterProps): ReactNode {
+export function Meter({ share, label, valueText, color, warns = true, warnAt, thin = false, className }: MeterProps): ReactNode {
   const held = typeof share === "number" && Number.isFinite(share) ? Math.min(1, Math.max(0, share)) : 0;
   const percent = fillPercent(held);
-  const level = levelOf(held, warns);
+  const point = warnPoint(warnAt);
+  const level = levelOf(held, warns, point);
   const style = color ? ({ "--dl-meter-c": color } as CSSProperties) : undefined;
   return (
     <span
@@ -64,7 +77,7 @@ export function Meter({ share, label, valueText, color, warns = true, thin = fal
     >
       <span className="dl-meter-track">
         {held > 0 ? <span className="dl-meter-fill" style={{ width: `${Math.max(1, held * 100)}%` }} /> : null}
-        {thin && warns ? <span className="dl-meter-tick" /> : null}
+        {thin && warns ? <span className="dl-meter-tick" style={tickStyle(point)} /> : null}
       </span>
       {thin ? (
         <span className="dl-meter-pct" aria-hidden="true">
@@ -78,16 +91,18 @@ export function Meter({ share, label, valueText, color, warns = true, thin = fal
 export type MeterWordProps = {
   /** The same fraction its meter was given. */
   share: number | null | undefined;
+  /** The same point its meter was given. */
+  warnAt?: number | null;
   className?: string;
 };
 
 /**
- * The word beside a meter: "Nearly full" from 80%, "Full" from 95%, and
- * nothing before that. It wears the level's colour, lifted far enough to
- * read as small text on a card.
+ * The word beside a meter: "Nearly full" from 80% (or the meter's own
+ * `warnAt`), "Full" from 95%, and nothing before that. It wears the
+ * level's colour, lifted far enough to read as small text on a card.
  */
-export function MeterWord({ share, className }: MeterWordProps): ReactNode {
-  const level = fillLevel(share);
+export function MeterWord({ share, warnAt, className }: MeterWordProps): ReactNode {
+  const level = fillLevel(share, { warnAt });
   const word = fillWord(level);
   if (!word) return null;
   return (

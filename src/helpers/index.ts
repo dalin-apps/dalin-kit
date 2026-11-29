@@ -22,7 +22,7 @@ export {
   watchPress,
   type PressOptions,
 } from "./press.js";
-export { FILL_FULL, FILL_HIGH, fillLevel, fillPercent, fillWord, type FillLevel } from "./fill-level.js";
+export { FILL_FULL, FILL_HIGH, fillLevel, fillPercent, fillWord, warnPoint, type FillLevel, type FillOptions } from "./fill-level.js";
 export {
   SIDEBAR_SHORTCUT,
   SIDEBAR_SHORTCUT_FALLBACK,

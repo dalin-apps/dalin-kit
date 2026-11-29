@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { contrast, hex, oklch } from "../../test/color.js";
 import { readCss, ruleFor } from "../../test/css.js";
 import { mount, withDom } from "../../test/dom.js";
-import { FILL_FULL, FILL_HIGH, fillLevel, fillPercent, fillWord } from "../helpers/fill-level.js";
+import { FILL_FULL, FILL_HIGH, fillLevel, fillPercent, fillWord, warnPoint } from "../helpers/fill-level.js";
 import { BarChart, ChartKey } from "./bar-chart.js";
 import { axisMarks, barValue, niceCeil, placeTip, scaleTicks, stackTotals } from "./chart-scale.js";
 import { Meter, MeterWord } from "./meter.js";
@@ -27,13 +27,30 @@ function render(node: React.ReactElement): HTMLElement {
 describe("fillLevel", () => {
   it("warns from 80% and is full from 95%, the rule drive had", () => {
     expect([FILL_HIGH, FILL_FULL]).toEqual([0.8, 0.95]);
-    expect([0, 0.5, 0.799].map(fillLevel)).toEqual(["ok", "ok", "ok"]);
-    expect([0.8, 0.9, 0.949].map(fillLevel)).toEqual(["high", "high", "high"]);
-    expect([0.95, 1, 1.4].map(fillLevel)).toEqual(["full", "full", "full"]);
+    expect([0, 0.5, 0.799].map((s) => fillLevel(s))).toEqual(["ok", "ok", "ok"]);
+    expect([0.8, 0.9, 0.949].map((s) => fillLevel(s))).toEqual(["high", "high", "high"]);
+    expect([0.95, 1, 1.4].map((s) => fillLevel(s))).toEqual(["full", "full", "full"]);
+  });
+
+  it("warns from a place's own point, and is full from 95% whatever the point", () => {
+    expect([0.59, 0.6, 0.94, 0.95].map((s) => fillLevel(s, { warnAt: 0.6 }))).toEqual(["ok", "high", "high", "full"]);
+    expect(fillLevel(0.9, { warnAt: 0.92 })).toBe("ok");
+  });
+
+  it("reads a point that isn't a fraction under 95% as the family's 80%", () => {
+    for (const bad of [null, undefined, 0, -0.2, 0.95, 1, 3, Number.NaN]) expect(warnPoint(bad)).toBe(FILL_HIGH);
+    expect(warnPoint(0.7)).toBe(0.7);
+    expect(fillLevel(0.85, { warnAt: 0.95 })).toBe("high");
+  });
+
+  it("reads no index as a point when mapped over", () => {
+    // A bare second number would make the index 1 a point of 100%.
+    expect([0.85, 0.85, 0.85].map((s) => fillLevel(s))).toEqual(["high", "high", "high"]);
+    expect((fillLevel as (s: number, o: unknown) => string)(0.85, 1)).toBe("high");
   });
 
   it("reads a place with no ceiling as fine", () => {
-    expect([null, undefined, Number.NaN].map(fillLevel)).toEqual(["ok", "ok", "ok"]);
+    expect([null, undefined, Number.NaN].map((s) => fillLevel(s))).toEqual(["ok", "ok", "ok"]);
   });
 
   it("names the two warning levels and says nothing before them", () => {
@@ -102,6 +119,15 @@ describe("<Meter>", () => {
     expect(render(<Meter share={0.62} label="x" />).querySelector(".dl-meter-pct")).toBeNull();
   });
 
+  it("moves its warning and its tick to its own point", () => {
+    const el = render(<Meter share={0.65} label="x" warnAt={0.6} thin />);
+    expect(el.getAttribute("data-level")).toBe("high");
+    expect(el.querySelector<HTMLElement>(".dl-meter-tick")?.style.insetInlineStart).toBe("60%");
+    // At the family's point the stylesheet places the tick.
+    expect(render(<Meter share={0.65} label="x" thin />).querySelector<HTMLElement>(".dl-meter-tick")?.getAttribute("style")).toBeNull();
+    expect(render(<Meter share={0.65} label="x" />).hasAttribute("data-level")).toBe(false);
+  });
+
   it("reads no figure as empty", () => {
     for (const share of [null, undefined, Number.NaN]) {
       const el = render(<Meter share={share} label="x" />);
@@ -119,6 +145,11 @@ describe("<Meter>", () => {
 });
 
 describe("<MeterWord>", () => {
+  it("speaks from its meter's own point", () => {
+    expect(render(<MeterWord share={0.7} warnAt={0.7} />).textContent).toBe("Nearly full");
+    expect(renderToStaticMarkup(<MeterWord share={0.85} warnAt={0.9} />)).toBe("");
+  });
+
   it("says nothing until 80%", () => {
     expect(renderToStaticMarkup(<MeterWord share={0.79} />)).toBe("");
     expect(renderToStaticMarkup(<MeterWord share={null} />)).toBe("");

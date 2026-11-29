@@ -6,8 +6,9 @@
 
    The meter. One bar for "how full". It keeps its colour until 80%, turns
    amber there and red at 95% (fill-level.ts). The settings row wears it at
-   6px. The thin form is 4px with a tick where amber starts and the percent
-   beside it, drive's storage card.
+   6px. The thin form is 6px too, since 2026-11-29 (it was 4px), with a tick
+   where amber starts and the percent beside it, drive's storage card. A
+   meter given its own `warnAt` places the tick inline.
 
    The bar in a row. A list that compares amounts draws one bar per row on
    one scale, with a faint track so a sliver still reads as a sliver. It
@@ -65,8 +66,8 @@
   background: var(--dl-meter-fill);
 }
 .dl-meter--thin .dl-meter-track {
-  height: 4px;
-  border-radius: 2px;
+  height: 6px;
+  border-radius: 3px;
 }
 /* Where amber starts. It stands 3px proud of the track above and below. */
 .dl-meter-tick {
@@ -74,7 +75,7 @@
   top: -3px;
   inset-inline-start: 80%;
   width: 1.5px;
-  height: 10px;
+  height: 12px;
   background: var(--dl-fg-muted, #b8b8b8);
 }
 .dl-meter-pct {
