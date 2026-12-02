@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 /**
  * The family's popover: shadcn's Base UI popover on the same frosted surface
- * as the menu, with the same arrow at its control. It holds whatever the app
+ * as the menu, with the same frosted point at its control. It holds whatever the app
  * puts in it, 12px in; the width is the app's.
  *
  *   <Popover>

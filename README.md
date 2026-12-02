@@ -2,7 +2,7 @@
 
 The parts the four dalin apps share: mail, calendar, notes and drive. Each app hand-built its own sidebar, toasts, menus and tokens, and they drifted. The kit holds what the owner has decided is the same everywhere, so a decision is made once and every app reads it.
 
-Version 0.17 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.17 is listed under "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
+Version 0.18 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.18 is listed under "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
 
 ## Install
 
@@ -69,6 +69,30 @@ Before 0.6 a third line set `--dl-focus-ring: var(--dl-accent)`. The kit defines
 The toast and the helpers import from `@dalin/kit`, and every component from `@dalin/kit/components`.
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
+
+## Moving an app from 0.17 to 0.18
+
+0.18 makes the point on a menu, a popover and a tooltip frosted glass, which is the owner's pick of 2026-12-01. The surface and its point are one piece of glass, with one edge line around both and a soft tip. The solid grey arrow and its class, `.dl-menu-arrow`, are gone.
+
+The point used to be a child of the surface. A blur inside a blurred surface only sees that surface, never the page, so the arrow could only be flat tint, and the kit drew it solid. Now three siblings sit in Base UI's positioner: the Arrow as `.dl-point`, which draws nothing and only says where the point stands; `.dl-point-glass`, the glass for the surface and its point together; and the popup as `.dl-pointed`, which lets the glass show through. `usePoint()` from `@dalin/kit/components` goes on the Arrow as its ref. It cuts the glass to the shape of the surface and its point, and follows both as they move or change size.
+
+A menu or popover from the kit changes nothing but the pin. An app rule that reached the arrow inside the surface no longer finds it, since the point is now beside the surface. Calendar's `.ed-when-pop .dl-menu-arrow` becomes `.dl-menu-positioner:has(> .ed-when-pop) > .dl-point`.
+
+A tooltip stays the app's own, so each app moves its point:
+
+```tsx
+import { usePoint } from "@dalin/kit/components";
+
+const point = usePoint();
+
+<TooltipPrimitive.Positioner className="isolate z-100" side={side} sideOffset={14}>
+  <TooltipPrimitive.Arrow ref={point} className="dl-point [--dl-point-size:14px]" />
+  <div aria-hidden className="dl-point-glass [--dl-point-fill:var(--popover)] [--dl-point-blur:blur(16px)]" />
+  <TooltipPrimitive.Popup className={cn("dl-pointed ...", className)}>{children}</TooltipPrimitive.Popup>
+</TooltipPrimitive.Positioner>
+```
+
+The popup drops its own glass, edge and shadow utilities (`bg-popover`, `backdrop-blur-*`, `ring-*`, `shadow-*`). A utility outweighs the kit's layer, so one left behind draws a second glass or a line across the point's base. The tooltip's shadow goes in `--dl-pointed-shadow` on the popup, and its fill and blur in `--dl-point-fill` and `--dl-point-blur` on the glass, so the point matches the tooltip's own glass and not the menu's. The glass takes its corners from the popup.
 
 ## Moving an app from 0.16 to 0.17
 
@@ -553,7 +577,7 @@ Everything else is additive: `covered`, `beforeQuery` and a row's `meta` on `<Ph
 | `--dl-overlay-level` | `contrast(0.709) brightness(0.468)` | Levels what is behind the glass |
 | `--dl-overlay-edge`, `--dl-overlay-shadow` | `--dl-border-strong`, one shadow | The glass's edge and its shadow |
 | `--dl-overlay-hover`, `--dl-overlay-rule` | white at 8%, white at 9% | A highlighted row on the glass; a rule inside a menu |
-| `--dl-overlay-solid` | `#1f1f1f` | The grey the frost reads as: an arrow, and the fill with transparency off |
+| `--dl-overlay-solid` | `#1f1f1f` | The grey the frost reads as: the fill with transparency off |
 | `--dl-dialog` | `#1f1f1f` | The settings dialog, which stays solid |
 | `--dl-scrim` | black at 62% | What dims the page under a phone sheet, a dialog or the command palette |
 | `--dl-sheet-handle` | white at 22% | A phone sheet's grab handle |
@@ -1105,6 +1129,7 @@ The context menu's trigger still renders a `<div>`, or the element passed as `re
 | `Popover`, `PopoverTrigger`, `PopoverContent` | The same surface for anything else, 12px in. The width is the app's. |
 | `PopoverTitle`, `PopoverDescription`, `PopoverClose` | A popover's heading, its muted line, and a control that closes it. |
 | `Kbd` | A keycap: drive's and notes', one cap to a key. |
+| `usePoint` | The ref for a tooltip's Arrow, which makes the tooltip and its point one piece of glass. The kit's menus and popovers use it themselves. |
 
 The kit adds these props to Base UI's own:
 
@@ -1123,7 +1148,7 @@ The kit adds these props to Base UI's own:
 What the look comes to, from `menu.css`:
 
 - The surface is the overlay glass with 10px corners. Rows are 32px tall and sit 4px in, with a 7px corner.
-- A menu or popover anchored to a control has an arrow: drive's, a square turned 45 degrees and lined on its outer edges. A context menu has none, and neither has a submenu.
+- A menu or popover anchored to a control points at it. The surface and its point are one piece of glass with one edge line around both, from 0.18 (see "Moving an app from 0.17 to 0.18"). A context menu has no point, and neither has a submenu.
 - A shortcut is a keycap at the row's right end. Keycaps are hidden on a touch screen. They are a picture, so a screen reader hears the row's own name and then the shortcut: `<MenuShortcut keys={["Ctrl", "K"]} />` writes `aria-keyshortcuts="Control+K"` on its row. Pass `aria-keyshortcuts` to say one the caps don't spell. `ariaKeyShortcuts(keys)` is the rule that names the caps, exported for a row the app draws itself.
 - A destructive row is red, words and icon.
 - A group's label is small and muted, in the case it was written in. Write it in sentence case. Base UI needs `MenuLabel` inside a `MenuGroup`.

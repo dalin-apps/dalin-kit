@@ -6,13 +6,15 @@ import { cx, withClass } from "./cx.js";
 import { CheckGlyph, ChevronRightGlyph } from "./icons.js";
 import { Kbd } from "./kbd.js";
 import { ariaKeyShortcuts } from "./key-names.js";
+import { usePoint } from "./point.js";
 /**
  * The family's menu: shadcn's Base UI dropdown menu, restyled once and
  * shared. The parts and their props are Base UI's; what the kit adds is the
  * look (menu.css) and five habits:
  *
- * - `<MenuContent>` draws an arrow at its control. A menu is anchored, so it
- *   points at what opened it. Pass `arrow={false}` for one that should not.
+ * - `<MenuContent>` points at its control with a frosted point. A menu is
+ *   anchored, so it points at what opened it. Pass `arrow={false}` for one
+ *   that should not.
  * - `<MenuItem variant="destructive">` is the red row.
  * - `<MenuLinkItem>` closes its menu on a click, as a plain row does.
  * - `<MenuShortcut keys>` puts keycaps at the row's right end, and says the
@@ -68,6 +70,7 @@ export function MenuContent({ align = "start", alignOffset = 0, side = "bottom",
         const active = document.activeElement;
         opened.current = { list, before: active instanceof HTMLElement && active !== document.body ? active : null };
     }, []);
+    const point = usePoint();
     const returnFocus = useCallback(() => {
         const from = opened.current;
         if (!from)
@@ -79,7 +82,7 @@ export function MenuContent({ align = "start", alignOffset = 0, side = "bottom",
             return true;
         return from.before && from.before.isConnected ? from.before : false;
     }, []);
-    return (_jsx(MenuPrimitive.Portal, { children: _jsx(MenuPrimitive.Positioner, { className: "dl-menu-positioner", align: align, alignOffset: alignOffset, side: side, sideOffset: sideOffset ?? (arrow ? ARROW_OFFSET_PX : PLAIN_OFFSET_PX), anchor: anchor, collisionPadding: collisionPadding, collisionAvoidance: collisionAvoidance, children: _jsxs(MenuPrimitive.Popup, { "data-slot": "menu-content", className: withClass("dl-menu", className), finalFocus: finalFocus ?? returnFocus, ...props, children: [arrow ? _jsx(MenuPrimitive.Arrow, { className: "dl-menu-arrow" }) : null, _jsx("div", { ref: markOpened, className: "dl-menu-list", children: children })] }) }) }));
+    return (_jsx(MenuPrimitive.Portal, { children: _jsxs(MenuPrimitive.Positioner, { className: "dl-menu-positioner", align: align, alignOffset: alignOffset, side: side, sideOffset: sideOffset ?? (arrow ? ARROW_OFFSET_PX : PLAIN_OFFSET_PX), anchor: anchor, collisionPadding: collisionPadding, collisionAvoidance: collisionAvoidance, children: [arrow ? _jsx(MenuPrimitive.Arrow, { ref: point, className: "dl-point" }) : null, arrow ? _jsx("div", { className: "dl-point-glass", "aria-hidden": true }) : null, _jsx(MenuPrimitive.Popup, { "data-slot": "menu-content", className: withClass(arrow ? "dl-menu dl-pointed" : "dl-menu", className), finalFocus: finalFocus ?? returnFocus, ...props, children: _jsx("div", { ref: markOpened, className: "dl-menu-list", children: children }) })] }) }));
 }
 export function MenuGroup(props) {
     return _jsx(MenuPrimitive.Group, { "data-slot": "menu-group", ...props });

@@ -5,8 +5,9 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
  * shared. The parts and their props are Base UI's; what the kit adds is the
  * look (menu.css) and five habits:
  *
- * - `<MenuContent>` draws an arrow at its control. A menu is anchored, so it
- *   points at what opened it. Pass `arrow={false}` for one that should not.
+ * - `<MenuContent>` points at its control with a frosted point. A menu is
+ *   anchored, so it points at what opened it. Pass `arrow={false}` for one
+ *   that should not.
  * - `<MenuItem variant="destructive">` is the red row.
  * - `<MenuLinkItem>` closes its menu on a click, as a plain row does.
  * - `<MenuShortcut keys>` puts keycaps at the row's right end, and says the

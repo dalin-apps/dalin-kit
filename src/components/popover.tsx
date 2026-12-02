@@ -4,10 +4,11 @@ import type { ReactNode } from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { withClass } from "./cx.js";
 import { ARROW_OFFSET_PX, PLAIN_OFFSET_PX } from "./menu.js";
+import { usePoint } from "./point.js";
 
 /**
  * The family's popover: shadcn's Base UI popover on the same frosted surface
- * as the menu, with the same arrow at its control. It holds whatever the app
+ * as the menu, with the same frosted point at its control. It holds whatever the app
  * puts in it, 12px in; the width is the app's.
  *
  *   <Popover>
@@ -47,6 +48,7 @@ export function PopoverContent({
   children,
   ...props
 }: PopoverContentProps): ReactNode {
+  const point = usePoint();
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
@@ -58,8 +60,13 @@ export function PopoverContent({
         anchor={anchor}
         collisionPadding={collisionPadding}
       >
-        <PopoverPrimitive.Popup data-slot="popover-content" className={withClass("dl-popover", className)} {...props}>
-          {arrow ? <PopoverPrimitive.Arrow className="dl-menu-arrow" /> : null}
+        {arrow ? <PopoverPrimitive.Arrow ref={point} className="dl-point" /> : null}
+        {arrow ? <div className="dl-point-glass" aria-hidden /> : null}
+        <PopoverPrimitive.Popup
+          data-slot="popover-content"
+          className={withClass(arrow ? "dl-popover dl-pointed" : "dl-popover", className)}
+          {...props}
+        >
           {children}
         </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>
