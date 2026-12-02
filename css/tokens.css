@@ -98,9 +98,8 @@
      72% over a 16px blur, with the strong edge and one shadow. A row under
      the pointer or the keys is white at 8%, because a solid step reads as a
      slab over a blur, and a rule inside a menu is white at 9%. Solid is the
-     grey the frost comes to over the family's dark panes: an arrow is drawn
-     in it, and an app with transparency turned off points --dl-overlay at
-     it. The settings dialog is not glass: it stays solid, on --dl-dialog
+     grey the frost comes to over the family's dark panes: an app with
+     transparency turned off points --dl-overlay at it. The settings dialog is not glass: it stays solid, on --dl-dialog
      with the same strong edge.
 
      Level is the toast's own fix for bright content (--dl-toast-level in

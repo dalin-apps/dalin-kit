@@ -209,7 +209,7 @@ describe("the overlay glass and what is written on it", () => {
     expect(contrast(RENDER.mapped(L, C, H), glass)).toBeLessThan(4.5);
   });
 
-  it("draws the arrow in the grey the frost comes to over the panes, within two levels", () => {
+  it("keeps the solid grey at the level the frost comes to over the panes, within two levels", () => {
     const solid = parseInt(token("--dl-overlay-solid").slice(1, 3), 16);
     for (const pane of PANES) {
       const level = Math.round(toSrgb(glassOver(pane)[0]!) * 255);

@@ -92,13 +92,41 @@ describe("<Menu>", () => {
     expect(one(".dl-menu")?.getAttribute("role")).toBe("menu");
   });
 
-  it("points at its control with an arrow, and has none when told so", async () => {
+  it("points at its control with a frosted point beside the surface, and has none when told so", async () => {
     await mount(<RowMenu />);
     await click(trigger());
-    expect(one(".dl-menu > .dl-menu-arrow")).not.toBeNull();
-    expect(one(".dl-menu-arrow")?.getAttribute("data-side")).toBe("bottom");
+    // The point is the surface's sibling, so it blurs the page and not the surface.
+    const point = one(".dl-menu-positioner > .dl-point");
+    expect(point).not.toBeNull();
+    expect(one(".dl-menu .dl-point")).toBeNull();
+    expect(point?.getAttribute("data-side")).toBe("bottom");
+    expect(one(".dl-menu")?.className).toBe("dl-menu dl-pointed");
+    // One glass for the surface and its point, between the two.
+    const glass = one(".dl-menu-positioner > .dl-point-glass");
+    expect(glass?.getAttribute("aria-hidden")).toBe("true");
+    expect(glass?.compareDocumentPosition(one(".dl-menu")!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await mount(<RowMenu arrow={false} />);
-    expect(one(".dl-menu-arrow")).toBeNull();
+    expect(one(".dl-point")).toBeNull();
+    expect(one(".dl-point-glass")).toBeNull();
+    expect(one(".dl-menu")?.className).toBe("dl-menu");
+  });
+
+  it("tells the surface where its point stands, and follows it", async () => {
+    await mount(<RowMenu />);
+    await click(trigger());
+    const point = one(".dl-point")!;
+    const surface = one(".dl-pointed")!;
+    Object.defineProperty(point, "offsetLeft", { configurable: true, get: () => 40 });
+    Object.defineProperty(point, "offsetWidth", { configurable: true, get: () => 12 });
+    await act(async () => {
+      point.style.left = "40px";
+      await Promise.resolve();
+    });
+    expect(surface.style.getPropertyValue("--dl-point-at")).toBe("46px");
+    expect(parseFloat(surface.style.getPropertyValue("--dl-point-half"))).toBeCloseTo(8.49, 2);
+    const glass = one(".dl-point-glass")!;
+    expect(glass.style.clipPath).toMatch(/^path\("M /);
+    expect(glass.style.getPropertyValue("--dl-point-ring")).toMatch(/^path\(evenodd, "M .* Z M .* Z"\)$/);
   });
 
   it("keeps its rows in a list of their own, so the surface never clips its arrow", async () => {
@@ -258,8 +286,9 @@ describe("<Menu>", () => {
     await settle();
     const menus = all(".dl-menu");
     expect(menus).toHaveLength(2);
-    expect(menus[0]!.querySelector(":scope > .dl-menu-arrow")).not.toBeNull();
-    expect(menus[1]!.querySelector(":scope > .dl-menu-arrow")).toBeNull();
+    expect(menus[0]!.parentElement!.querySelector(":scope > .dl-point")).not.toBeNull();
+    expect(menus[1]!.parentElement!.querySelector(":scope > .dl-point")).toBeNull();
+    expect(menus[1]!.classList.contains("dl-pointed")).toBe(false);
     expect(menus[1]!.getAttribute("data-side")).toBe("right");
   });
 
@@ -273,7 +302,7 @@ describe("<Menu>", () => {
       </Menu>,
     );
     await settle();
-    expect(one(".dl-menu")?.className).toBe("dl-menu mailbox-menu");
+    expect(one(".dl-menu")?.className).toBe("dl-menu dl-pointed mailbox-menu");
     expect(rows()[0]!.className).toBe("dl-menu-item row-own");
   });
 });
@@ -367,7 +396,7 @@ describe("<ContextMenu>", () => {
     await settle();
     const menu = one(".dl-menu")!;
     expect(menu.className).toBe("dl-menu dl-context-menu");
-    expect(menu.querySelector(".dl-menu-arrow")).toBeNull();
+    expect(one(".dl-point")).toBeNull();
     expect(rows().map((row) => row.textContent)).toEqual(["Reply", "Archive E"]);
     expect(rows()[1]!.getAttribute("data-variant")).toBe("destructive");
   });
@@ -565,12 +594,14 @@ describe("<Popover>", () => {
     expect(popover.style.width).toBe("288px");
   });
 
-  it("points at its control with the menu's arrow, unless told not to", async () => {
+  it("points at its control with the menu's frosted point, unless told not to", async () => {
     await mount(<Share />);
     await click(one('[data-slot="popover-trigger"]'));
-    expect(one(".dl-popover > .dl-menu-arrow")).not.toBeNull();
+    expect(one(".dl-menu-positioner > .dl-point")).not.toBeNull();
+    expect(one(".dl-popover")?.classList.contains("dl-pointed")).toBe(true);
     await mount(<Share arrow={false} />);
-    expect(one(".dl-menu-arrow")).toBeNull();
+    expect(one(".dl-point")).toBeNull();
+    expect(one(".dl-popover")?.classList.contains("dl-pointed")).toBe(false);
   });
 });
 
@@ -672,16 +703,47 @@ describe("menu.css", () => {
     expect(css).not.toContain("uppercase");
   });
 
-  it("draws the arrow on each side, cut to the half outside the surface", () => {
-    const arrow = ruleFor(css, ".dl-menu-arrow");
-    expect(arrow).toContain("transform: rotate(45deg)");
-    expect(arrow).toContain("background: var(--dl-overlay-solid, #1f1f1f)");
+  it("draws nothing for Base UI's Arrow, which only says where the point stands", () => {
+    const point = ruleFor(css, ".dl-point");
+    expect(point).toContain("visibility: hidden");
+    expect(point).not.toContain("background");
     for (const side of ['[data-side="bottom"]', '[data-side="top"]']) {
-      const body = ruleFor(css, `.dl-menu-arrow${side}`);
-      expect(body).toContain("clip-path: polygon(");
-      expect(body).toMatch(/(top|bottom): -6px/);
+      expect(ruleFor(css, `.dl-point${side}`)).toMatch(/(top|bottom): calc\(var\(--dl-point-size, 12px\) \/ -2\)/);
     }
-    expect(rulesWith(css, ".dl-menu-arrow:is(")).toHaveLength(2);
+    expect(rulesWith(css, ".dl-point:is(")).toHaveLength(2);
+    expect(css).not.toContain("dl-menu-arrow");
+  });
+
+  it("puts the surface and its point in one glass, the surface's own, with its edge as a band inside it", () => {
+    const glass = ruleFor(css, ".dl-point-glass");
+    expect(glass).toContain("background: var(--dl-point-fill, var(--dl-overlay, rgb(32 32 32 / 0.72)))");
+    expect(glass).toMatch(/\bbackdrop-filter: var\(--dl-point-blur, var\(--dl-overlay-blur, blur\(16px\) saturate\(1.5\)\) var\(--dl-overlay-level/);
+    expect(glass).not.toContain("--dl-overlay-solid");
+    const edge = ruleFor(css, ".dl-point-glass::after");
+    expect(edge).toContain("background: var(--dl-point-edge, var(--dl-overlay-edge, #3d3d3d))");
+    // Nothing shows until usePoint() has drawn the band.
+    expect(edge).toContain("clip-path: var(--dl-point-ring, inset(50%))");
+  });
+
+  it("clears a pointed surface's own glass, edge and shadow, and cuts the shadow around the point", () => {
+    const surface = ruleFor(css, ".dl-pointed");
+    for (const part of ["border: 1px solid transparent", "background: none", "backdrop-filter: none", "box-shadow: none"]) {
+      expect(surface).toContain(part);
+    }
+    // Same weight as the surface, so the later rule wins.
+    expect(css.indexOf(".dl-pointed {")).toBeGreaterThan(css.indexOf(".dl-menu,\n.dl-popover {"));
+    expect(ruleFor(css, ".dl-pointed::before")).toContain("box-shadow: var(--dl-pointed-shadow, var(--dl-overlay-shadow");
+    for (const side of ['[data-side="bottom"]', '[data-side="top"]']) {
+      expect(ruleFor(css, `.dl-pointed${side}::before`)).toContain("var(--dl-point-half, 8.49px)");
+    }
+    expect(rulesWith(css, ".dl-pointed:is(")).toHaveLength(2);
+    expect(rulesWith(css, ".dl-pointed::after")).toHaveLength(0);
+  });
+
+  it("fades the glass with its surface, and holds it still where the surface is", () => {
+    expect(ruleFor(css, "[data-closed] > .dl-point-glass")).toContain("opacity: 0");
+    expect(ruleNaming(css, 'html[data-input="keyboard"] .dl-point-glass')).toContain("transition: none");
+    expect(ruleNaming(css, 'html[data-dl-motion="reduce"] .dl-point-glass')).toContain("transition: none");
   });
 
   it("lands at once when the keyboard opened it", () => {

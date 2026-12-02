@@ -40,12 +40,12 @@ describe("<FamilySwitcher>", () => {
     await mount(<FamilySwitcher app="mail" />);
     await click(trigger());
     expect(menu()).not.toBeNull();
-    expect(menu()?.querySelector(":scope > .dl-menu-arrow")).not.toBeNull();
+    expect(menu()?.parentElement?.querySelector(":scope > .dl-point")).not.toBeNull();
     // Beside the wordmark, over the next column: never under it, where it
     // covered the create button and the sidebar's search.
     expect(menu()?.getAttribute("data-side")).toBe("right");
     expect(menu()?.getAttribute("data-align")).toBe("start");
-    expect(menu()?.querySelector(".dl-menu-arrow")?.getAttribute("data-side")).toBe("right");
+    expect(menu()?.parentElement?.querySelector(":scope > .dl-point")?.getAttribute("data-side")).toBe("right");
   });
 
   it("takes another side where the app asks, as the phone's header does", async () => {
