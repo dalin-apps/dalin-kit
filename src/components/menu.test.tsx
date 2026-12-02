@@ -126,6 +126,8 @@ describe("<Menu>", () => {
     expect(parseFloat(surface.style.getPropertyValue("--dl-point-half"))).toBeCloseTo(8.49, 2);
     const glass = one(".dl-point-glass")!;
     expect(glass.style.clipPath).toMatch(/^path\("M /);
+    // It grows from the point: the top edge, 46px along, in the glass's own box.
+    expect(glass.style.transformOrigin).toMatch(/^\d+(\.\d+)?px \d+(\.\d+)?px$/);
     expect(glass.style.getPropertyValue("--dl-point-ring")).toMatch(/^path\(evenodd, "M .* Z M .* Z"\)$/);
   });
 
@@ -742,6 +744,8 @@ describe("menu.css", () => {
 
   it("fades the glass with its surface, and holds it still where the surface is", () => {
     expect(ruleFor(css, "[data-closed] > .dl-point-glass")).toContain("opacity: 0");
+    expect(ruleFor(css, "[data-closed] > .dl-point-glass")).toContain("scale: 0.97");
+    expect(ruleNaming(css, ".dl-point-glass:has(~ [data-instant])")).toContain("transition: none");
     expect(ruleNaming(css, 'html[data-input="keyboard"] .dl-point-glass')).toContain("transition: none");
     expect(ruleNaming(css, 'html[data-dl-motion="reduce"] .dl-point-glass')).toContain("transition: none");
   });

@@ -245,7 +245,9 @@ html[data-dl-motion="reduce"] .dl-menu[data-picked][data-ending-style] {
   -webkit-backdrop-filter: var(--dl-point-blur, var(--dl-overlay-blur, blur(16px) saturate(1.5)) var(--dl-overlay-level, contrast(0.709) brightness(0.468)));
   backdrop-filter: var(--dl-point-blur, var(--dl-overlay-blur, blur(16px) saturate(1.5)) var(--dl-overlay-level, contrast(0.709) brightness(0.468)));
   pointer-events: none;
-  transition: opacity var(--dl-t-open, 150ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+  transition:
+    opacity var(--dl-t-open, 150ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    scale var(--dl-t-open, 150ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
 }
 /* The edge line: a 1px band just inside the shape. */
 .dl-point-glass::after {
@@ -255,17 +257,26 @@ html[data-dl-motion="reduce"] .dl-menu[data-picked][data-ending-style] {
   background: var(--dl-point-edge, var(--dl-overlay-edge, #3d3d3d));
   clip-path: var(--dl-point-ring, inset(50%));
 }
-/* It fades with the surface, which it cannot do as the surface's child.
-   Base UI marks the positioner open or closed. */
+/* It fades and grows with the surface, from the point (`usePoint()` puts
+   its transform origin there), which it cannot do as the surface's child.
+   Base UI marks the positioner open or closed. A tooltip that moves its
+   surface with keyframes turns this off and gives the glass the same
+   keyframes. */
 [data-closed] > .dl-point-glass {
   opacity: 0;
+  scale: 0.97;
   transition-duration: var(--dl-t-close, 110ms);
 }
 @starting-style {
   [data-open] > .dl-point-glass {
     opacity: 0;
+    scale: 0.97;
   }
 }
+/* It lands when its surface lands: a surface the keyboard opened, and a
+   tooltip Base UI marks `data-instant` (a neighbour of one just shown, one
+   opened by focus, one dismissed). */
+.dl-point-glass:has(~ [data-instant]),
 html[data-input="keyboard"] .dl-point-glass,
 html[data-dl-motion="reduce"] .dl-point-glass {
   transition: none;

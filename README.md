@@ -2,7 +2,7 @@
 
 The parts the four dalin apps share: mail, calendar, notes and drive. Each app hand-built its own sidebar, toasts, menus and tokens, and they drifted. The kit holds what the owner has decided is the same everywhere, so a decision is made once and every app reads it.
 
-Version 0.18 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.18 is listed under "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
+Version 0.18.1 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.18.1 is listed under "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
 
 ## Install
 
@@ -70,6 +70,10 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.18 to 0.18.1
+
+0.18.1 makes the point's glass move with its surface. It grows from the point as it fades in, the way a menu grows from its control, and it lands at once when the surface does: a menu the keyboard opened, and a tooltip Base UI marks `data-instant`. A menu or popover from the kit changes only its pin. A tooltip that moves its popup with keyframes gives its glass the same keyframes, as the recipe under "Moving an app from 0.17 to 0.18" shows.
+
 ## Moving an app from 0.17 to 0.18
 
 0.18 makes the point on a menu, a popover and a tooltip frosted glass, which is the owner's pick of 2026-12-01. The surface and its point are one piece of glass, with one edge line around both and a soft tip. The solid grey arrow and its class, `.dl-menu-arrow`, are gone.
@@ -83,11 +87,16 @@ A tooltip stays the app's own, so each app moves its point:
 ```tsx
 import { usePoint } from "@dalin/kit/components";
 
+// The glass takes the popup's own keyframes, read off the positioner (a
+// `group`), and leaves the kit's fade to them.
+const TOOLTIP_GLASS =
+  "dl-point-glass transition-none [--dl-point-fill:var(--popover)] [--dl-point-blur:blur(16px)] group-data-open:animate-in group-data-open:fade-in-0 group-data-open:zoom-in-95 group-data-[side=bottom]:slide-in-from-top-2 group-data-[side=top]:slide-in-from-bottom-2 group-data-closed:animate-out group-data-closed:fade-out-0 group-data-closed:zoom-out-95 group-has-data-[instant]:animate-none!";
+
 const point = usePoint();
 
-<TooltipPrimitive.Positioner className="isolate z-100" side={side} sideOffset={14}>
+<TooltipPrimitive.Positioner className="group isolate z-100" side={side} sideOffset={14}>
   <TooltipPrimitive.Arrow ref={point} className="dl-point [--dl-point-size:14px]" />
-  <div aria-hidden className="dl-point-glass [--dl-point-fill:var(--popover)] [--dl-point-blur:blur(16px)]" />
+  <div aria-hidden className={TOOLTIP_GLASS} />
   <TooltipPrimitive.Popup className={cn("dl-pointed ...", className)}>{children}</TooltipPrimitive.Popup>
 </TooltipPrimitive.Positioner>
 ```
