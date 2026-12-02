@@ -24,8 +24,9 @@ export declare function pointOutline(width: number, height: number, radius: numb
  *
  * The Arrow draws nothing. The ref reads where Base UI put it and cuts the
  * glass to the surface and its point, with the edge line as a 1px band just
- * inside, and writes --dl-point-at and --dl-point-half on the surface, which
- * cuts its shadow where the point stands. It follows the point as Base UI
+ * inside, sets the glass to grow from the point, and writes --dl-point-at
+ * and --dl-point-half on the surface, which cuts its shadow where the point
+ * stands. It follows the point as Base UI
  * moves it, and the surface as it changes size. The kit's menus and
  * popovers do this themselves.
  */
