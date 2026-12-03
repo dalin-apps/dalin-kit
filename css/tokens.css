@@ -232,6 +232,12 @@
      as the finger lifts (0.14: `data-released`, motion.css and create.css),
      as does the glyph of a phone tab being opened (`.dl-tab-settle`). */
   --dl-t-tab-settle: 140ms;
+  /* The wordmark's short roll (0.19, wordmark.css): "alin" rolls out over
+     the first, and the app's name, 120ms behind it, over the second. It
+     plays on every unfold after the launch, whose full roll keeps mail's
+     1.1s and 0.95s. */
+  --dl-t-roll: 360ms;
+  --dl-t-roll-name: 300ms;
 
   /* Meaning colours, mail's hues, the same in every app: a row or icon whose
      place has a meaning shows its filled icon in this colour on hover and
@@ -239,6 +245,14 @@
   --dl-meaning-archive: oklch(0.68 0.19 25);
   --dl-meaning-starred: oklch(0.75 0.15 80);
   --dl-meaning-spam: oklch(0.72 0.17 50);
+
+  /* The dot (0.19, dot.css): the one mark for "something here is unread"
+     and "something here has stopped". One size in every app, and one colour
+     to a meaning: unread is the app's accent, and stopped is the amber each
+     app's own warning colour already was. */
+  --dl-dot-size: 7px;
+  --dl-dot-unread: var(--dl-accent);
+  --dl-dot-stopped: oklch(0.75 0.15 80);
 
   /* The z ladder, low to high, at the numbers the kit and the apps already
      use, so nothing moves. The phone bar; the phone search sheet over it;

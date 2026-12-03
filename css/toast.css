@@ -1061,6 +1061,37 @@
   pointer-events: none;
 }
 
+/* The edge of a tucked stack is the band's too (0.19, from mail's pass). A
+   card tucked behind the pill shows its top edge above the pill, 16px a
+   card less what its scale takes back, and takes no pointer, so a tap on
+   that edge went through to the page: on mail it opened the message under
+   the toast. The band's box stops at the pill's top line, so this strip
+   above it, the pill's width and as tall as the cards showing, is drawn as
+   part of the band, and a tap there fans the stack as a tap beside the
+   pill does. It is not a swipe: the swipe starts level with the pill
+   (use-stack-swipe.ts).
+
+   <ToastBand> writes `data-peek` while a tucked stack shows an edge, and
+   the count of cards in --toast-band-cards. `data-peek="low"` is a stack
+   under a pinned toast, which stands 14px over the pill with its button
+   (--notif-floor): the strip is that gap, where the first card's edge
+   shows, and stops at the pinned toast's own bottom line.
+   There is no strip while the stack is fanned out, where each toast takes
+   its own taps, or while a toast is announcing or diving, when the other
+   cards are faded out and no edge is at rest. Only the hit area changes:
+   the strip paints nothing, and the tucked look is as it was. */
+.toast-band[data-peek]::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - var(--dl-bar-w) / 2);
+  bottom: 100%;
+  width: var(--dl-bar-w);
+  height: calc(var(--toast-band-cards, 1) * 16px);
+}
+.toast-band[data-peek="low"]::before {
+  height: 14px;
+}
+
 /* Over a line that is not a cover (<ToastBand> writes `toast-band-line` and
    the line itself) the band leaves the bar, which the other surface now
    owns, and lies on the slivers peeking above the line: the pill's width,

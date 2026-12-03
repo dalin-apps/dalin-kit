@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
+import { QuietReturn } from "../helpers/quiet-return.js";
 import { withClass } from "./cx.js";
 import { ARROW_OFFSET_PX, PLAIN_OFFSET_PX } from "./menu.js";
 import { usePoint } from "./point.js";
@@ -67,6 +68,7 @@ export function PopoverContent({
           className={withClass(arrow ? "dl-popover dl-pointed" : "dl-popover", className)}
           {...props}
         >
+          <QuietReturn />
           {children}
         </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>

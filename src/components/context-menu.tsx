@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { useRender } from "@base-ui/react/use-render";
+import { QuietReturn } from "../helpers/quiet-return.js";
 import { withClass } from "./cx.js";
 
 /** How long a finger rests on the trigger before the menu opens: Base UI's own. */
@@ -256,15 +257,32 @@ function PlainTrigger({ plain, render, ...elementProps }: ContextMenuPrimitive.T
 }
 
 export type ContextMenuContentProps = ContextMenuPrimitive.Popup.Props &
-  Pick<ContextMenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding">;
+  Pick<ContextMenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding" | "collisionAvoidance">;
 
-/** The context menu's surface, at the pointer. No arrow. */
+/**
+ * Where a context menu goes when it does not fit at the pointer: it slides
+ * along the edge it would cross, only as far as it must, and ends
+ * `collisionPadding` (8px) inside the window. Base UI's menu would flip it
+ * to stand wholly above the pointer, or wholly to its left, which moves it
+ * much further than the room it lacks.
+ */
+export const CONTEXT_MENU_SLIDE = { side: "shift", align: "shift", fallbackAxisSide: "none" } as const;
+
+/**
+ * The context menu's surface, at the pointer. No arrow.
+ *
+ * Near the bottom of the window it slides up only as far as it must, and
+ * near the right edge it slides left the same way (`CONTEXT_MENU_SLIDE`,
+ * drive's pick M06, in the kit from 0.19). `collisionAvoidance` is Base
+ * UI's own, for a menu that should do otherwise.
+ */
 export function ContextMenuContent({
   align,
   alignOffset,
   side,
   sideOffset,
   collisionPadding = 8,
+  collisionAvoidance = CONTEXT_MENU_SLIDE,
   className,
   children,
   finalFocus,
@@ -281,6 +299,7 @@ export function ContextMenuContent({
           side={side}
           sideOffset={sideOffset}
           collisionPadding={collisionPadding}
+          collisionAvoidance={collisionAvoidance}
         >
           <ContextMenuPrimitive.Popup
             data-slot="context-menu-content"
@@ -288,6 +307,7 @@ export function ContextMenuContent({
             finalFocus={finalFocus}
             {...props}
           >
+            <QuietReturn />
             <div className="dl-menu-list">{children}</div>
           </ContextMenuPrimitive.Popup>
         </ContextMenuPrimitive.Positioner>
@@ -312,6 +332,12 @@ export function ContextMenuContent({
         side={side ?? "bottom"}
         sideOffset={sideOffset ?? (placed ? -5 : 0)}
         collisionPadding={collisionPadding}
+        collisionAvoidance={collisionAvoidance}
+        // The point never scrolls away, so this changes one thing: the slide
+        // has no limit. Base UI stops a slide where the surface would leave
+        // its anchor, and the anchor here is a point, so a menu opened in
+        // the window's last 8px would stop short of the padding.
+        sticky
       >
         <MenuPrimitive.Popup
           data-slot="context-menu-content"
@@ -319,6 +345,7 @@ export function ContextMenuContent({
           finalFocus={finalFocus ?? plain.returnFocus}
           {...props}
         >
+          <QuietReturn />
           <div className="dl-menu-list">{children}</div>
         </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>

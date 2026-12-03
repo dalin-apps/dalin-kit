@@ -1,11 +1,26 @@
 "use client";
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useToastCovered, useToastDockState, useToastPillPresence } from "./toast-dock.js";
-import { toggleToastsExpanded, useToastCount, useToastPinned, useToastsExpanded } from "./toast-stack.js";
+import { toggleToastsExpanded, useToastCount, useToastFlying, useToastPinned, useToastsExpanded } from "./toast-stack.js";
 import { usePhoneLayout } from "./use-phone-layout.js";
 import { stackTick, useStackSwipe } from "./use-stack-swipe.js";
 /** How many cards Sonner shows behind the phone's dock: its own default. */
 const PHONE_VISIBLE = 3;
+/**
+ * Whether the band reaches up over the edge of the stack tucked behind the
+ * pill, and how far. Not over a line, where the band lies on the slivers
+ * already. Not while the stack is fanned out, where each toast takes its
+ * own taps. Not during a flight, when the other cards are faded out and the
+ * toast in the air has a button of its own just above. Under a pinned toast
+ * the edge of the first card behind it shows in the gap under the pin.
+ */
+export function peekOf(stack) {
+    if (stack.onLine || stack.expanded || stack.flying || stack.count === 0)
+        return null;
+    if (stack.pinned)
+        return stack.count > 1 ? "low" : null;
+    return "cards";
+}
 /**
  * The dead space around the phone's bottom bar, turned into the way the toast
  * stack fans out. It runs from the pill's top line to the bottom of the
@@ -21,6 +36,11 @@ const PHONE_VISIBLE = 3;
  * peek above the line (`toast-band-line` in toast.css), where a tap fans the
  * stack as it does beside the bar. Under a cover (a sheet, a dialog, or
  * whatever `<Toaster cover>` names) it is inert and out of the tab order.
+ *
+ * The edge of the stack tucked behind the pill is the band's too, from
+ * 0.19: the cards' top edges show above the pill, over the band's own box,
+ * and a tap there used to reach the page under the toast. The band reaches
+ * up over that strip (`data-peek`, toast.css), so the tap fans the stack.
  *
  * The gaps level with the pill also take the swipe the pill does
  * (use-stack-swipe.ts): up past the pill fans the stack out, down tucks it.
@@ -46,6 +66,7 @@ export function ToastBand({ label = "Show notifications", ...host }) {
     const dock = useToastDockState();
     const covered = useToastCovered();
     const pinned = useToastPinned();
+    const flying = useToastFlying();
     const swipe = useStackSwipe({ zone: "band", ...host });
     // The band is mounted beside the bar, so it says a pill is on the page.
     useToastPillPresence();
@@ -58,10 +79,14 @@ export function ToastBand({ label = "Show notifications", ...host }) {
     const onLine = dock !== null && !covered;
     if (onLine && (dock.line === 0 || pinned))
         return null;
-    const style = onLine
-        ? { "--dl-dock-line": `${dock.line}px`, "--toast-band-cards": Math.min(count, PHONE_VISIBLE) }
-        : undefined;
-    return (_jsx("button", { type: "button", className: onLine ? "toast-band toast-band-line" : "toast-band", style: style, "aria-label": label, "aria-expanded": expanded, 
+    const cards = Math.min(count, PHONE_VISIBLE);
+    // Behind the pill the stack's top edge shows above the band's own box,
+    // so the band reaches up over it (`data-peek`, toast.css). Under a pinned
+    // toast only the first card's edge shows, in the gap under the pin, and a
+    // pinned toast alone has no card behind it to show one.
+    const peek = peekOf({ onLine, expanded, flying, pinned, count });
+    const style = (onLine ? { "--dl-dock-line": `${dock.line}px`, "--toast-band-cards": cards } : peek ? { "--toast-band-cards": cards } : undefined);
+    return (_jsx("button", { type: "button", className: onLine ? "toast-band toast-band-line" : "toast-band", style: style, "aria-label": label, "aria-expanded": expanded, "data-peek": peek ?? undefined, 
         // Under a cover the band is out of reach of a finger and should be out
         // of reach of Tab too. It stays mounted, so focus and the swipe's state
         // have somewhere to be when the cover goes.

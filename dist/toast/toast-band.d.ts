@@ -7,6 +7,23 @@ export type ToastBandProps = StackSwipeHost & {
      */
     label?: string;
 };
+/** The strip the band lays over a tucked stack's visible edge: as tall as the cards, the gap under a pin, or none. */
+export type ToastBandPeek = "cards" | "low" | null;
+/**
+ * Whether the band reaches up over the edge of the stack tucked behind the
+ * pill, and how far. Not over a line, where the band lies on the slivers
+ * already. Not while the stack is fanned out, where each toast takes its
+ * own taps. Not during a flight, when the other cards are faded out and the
+ * toast in the air has a button of its own just above. Under a pinned toast
+ * the edge of the first card behind it shows in the gap under the pin.
+ */
+export declare function peekOf(stack: {
+    onLine: boolean;
+    expanded: boolean;
+    flying: boolean;
+    pinned: boolean;
+    count: number;
+}): ToastBandPeek;
 /**
  * The dead space around the phone's bottom bar, turned into the way the toast
  * stack fans out. It runs from the pill's top line to the bottom of the
@@ -22,6 +39,11 @@ export type ToastBandProps = StackSwipeHost & {
  * peek above the line (`toast-band-line` in toast.css), where a tap fans the
  * stack as it does beside the bar. Under a cover (a sheet, a dialog, or
  * whatever `<Toaster cover>` names) it is inert and out of the tab order.
+ *
+ * The edge of the stack tucked behind the pill is the band's too, from
+ * 0.19: the cards' top edges show above the pill, over the band's own box,
+ * and a tap there used to reach the page under the toast. The band reaches
+ * up over that strip (`data-peek`, toast.css), so the tap fans the stack.
  *
  * The gaps level with the pill also take the swipe the pill does
  * (use-stack-swipe.ts): up past the pill fans the stack out, down tucks it.

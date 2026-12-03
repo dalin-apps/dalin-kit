@@ -102,6 +102,12 @@ describe("@dalin/kit", () => {
     "isSidebarShortcut",
     "SIDEBAR_SHORTCUT",
     "SIDEBAR_SHORTCUT_FALLBACK",
+    "QuietReturn",
+    "useQuietReturn",
+    "quietNextFocus",
+    "focusQuietly",
+    "openedByPointer",
+    "QUIET_FOCUS_HOLD_MS",
   ])("exports %s from its root", (name) => {
     expect((kit as Record<string, unknown>)[name]).toBeDefined();
   });
@@ -176,6 +182,10 @@ describe("@dalin/kit/components", () => {
     "BarChart",
     "ChartKey",
     "niceCeil",
+    "Dot",
+    "CONTEXT_MENU_SLIDE",
+    "useWordmarkRoll",
+    "wordmarkRoll",
   ])("exports %s", (name) => {
     expect((components as Record<string, unknown>)[name]).toBeDefined();
   });

@@ -20,6 +20,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { startedFromKeyboard } from "../helpers/input-modality.js";
 import { LEAVING_ATTR } from "../helpers/leaving.js";
 import { reducesMotion } from "../helpers/motion.js";
+import { useQuietReturn } from "../helpers/quiet-return.js";
 import { registerToastDock } from "../toast/toast-dock.js";
 import { pushBackEntry, type BackEntry } from "./back-entry.js";
 import { cx, withClass } from "./cx.js";
@@ -970,6 +971,8 @@ export function SheetContent({
   }, []);
 
   useSheetGesture(viewport, panel, scrim ? scrimNode : null, sheet);
+  // A sheet the pointer opened gives focus back with no ring (0.19).
+  useQuietReturn(open);
 
   // The sheet hides the bottom bar, so it is a cover for the toaster, for
   // as long as it is open. A closing sheet covers nothing.

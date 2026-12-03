@@ -6,6 +6,7 @@ import { Toaster as SonnerToaster, useSonner } from "sonner";
 import type { ToastT } from "sonner";
 import {
   setToastCount,
+  setToastFlying,
   setToastPinned,
   setToastsExpanded,
   useToastsExpanded,
@@ -792,6 +793,11 @@ export function Toaster({
   useNoHoverExpand(root, docked);
 
   const choreographing = phase !== null && toasts.length > 0;
+  // The band's strip over the tucked stack's edge stands down for a flight.
+  useEffect(() => {
+    setToastFlying(choreographing);
+    return () => setToastFlying(false);
+  }, [choreographing]);
   // The mobile stack is fanned out only when OUR store says so, never from
   // Sonner's own hover-expand. `toast-stack-open` mirrors this to the DOM so
   // the CSS can keep the collapsed stack pointer-inert (killing the

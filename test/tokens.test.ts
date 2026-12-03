@@ -283,6 +283,21 @@ describe("--dl-accent-text", () => {
   });
 });
 
+describe("tokens new in 0.19", () => {
+  it.each([
+    ["--dl-t-roll", "360ms"],
+    ["--dl-t-roll-name", "300ms"],
+    ["--dl-dot-size", "7px"],
+    ["--dl-dot-stopped", "oklch(0.75 0.15 80)"],
+  ])("%s is %s", (name, value) => {
+    expect(token(name)).toBe(value);
+  });
+
+  it("draws the unread dot in the app's accent, whatever the app", () => {
+    expect(/--dl-dot-unread:\s*([^;]+);/.exec(css)?.[1]).toBe("var(--dl-accent)");
+  });
+});
+
 describe("the kit's own z-indexes read the ladder", () => {
   it.each([
     ["menu", "var(--dl-overlay-z, var(--dl-z-overlay, 70))"],

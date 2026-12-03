@@ -1,0 +1,68 @@
+/* @dalin/kit dot.css: the dot (<Dot>).
+
+   What it is. The one mark the family uses for "something here is unread"
+   and "something here has stopped", picked from mail's pass on 2026-12-03.
+   Mail drew four: 7px violet on a folded sidebar's icon, 6px amber on the
+   refresh icon in two places at two offsets, and 8px amber on the account
+   tile. This is one size (--dl-dot-size, 7px), one colour to a meaning
+   (--dl-dot-unread, the app's accent, and --dl-dot-stopped, amber) and one
+   place on a glyph: its top right corner, 2px above the glyph's box and
+   3px beyond it, about where the filter's dot sits on its own glyph.
+
+   How an app adopts it. Import this file once and render <Dot>. In a row's
+   own flow it is the bare dot: <Dot /> where a list row says it is unread.
+   On a glyph, wrap the glyph in `dl-dot-host` and pass `corner`:
+
+     <span className="dl-dot-host"><InboxIcon /><Dot corner /></span>
+
+   Delete the app's own dots for the same two meanings.
+
+   No ring by default. Mail's unread dot wore a 2px ring in the sidebar's
+   grey, which read as a black halo once its row was hovered or open, since
+   the row had changed colour and the ring had not. The dot has none unless
+   the row names the surface under it, in --dl-dot-ring, for each state it
+   draws:
+
+     .row { --dl-dot-ring: var(--dl-sidebar); }
+     .row:hover { --dl-dot-ring: var(--dl-hover-sidebar); }
+     .row[data-open] { --dl-dot-ring: var(--dl-row-selected); }
+
+   Then the ring is the row's own colour in every state and never shows as
+   a halo. A row that says nothing gets no ring, which is the filter's dot.
+
+   A dot is a mark and never a label: it stands on a control whose name
+   already says the state in words, so it is hidden from a screen reader
+   unless it is given a `label`. It never moves and nothing in it runs.
+
+   What an app must not override. The size, the two colours and the place
+   on a glyph. Another meaning's colour goes in through <Dot color>.
+
+   Cascade. Every rule here is in the cascade layer `dalin` (see menu.css),
+   so a utility an app passes through `className` wins over the default. */
+@layer dalin {
+.dl-dot {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--dl-dot-size, 7px);
+  height: var(--dl-dot-size, 7px);
+  border-radius: 50%;
+  background: var(--dl-dot-c, var(--dl-dot-unread, var(--dl-accent, currentColor)));
+  pointer-events: none;
+}
+.dl-dot[data-tone="stopped"] {
+  background: var(--dl-dot-c, var(--dl-dot-stopped, oklch(0.75 0.15 80)));
+}
+/* On a glyph: its top right corner. The host is the glyph's own box. */
+.dl-dot-host {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.dl-dot[data-corner] {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  box-shadow: 0 0 0 2px var(--dl-dot-ring, transparent);
+}
+}

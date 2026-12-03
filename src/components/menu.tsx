@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { QuietReturn } from "../helpers/quiet-return.js";
 import { cx, withClass } from "./cx.js";
 import { CheckGlyph, ChevronRightGlyph } from "./icons.js";
 import { Kbd } from "./kbd.js";
@@ -54,7 +55,7 @@ export function MenuTrigger(props: MenuPrimitive.Trigger.Props): ReactNode {
 
 type Placement = Pick<
   MenuPrimitive.Positioner.Props,
-  "align" | "alignOffset" | "side" | "sideOffset" | "anchor" | "collisionPadding" | "collisionAvoidance"
+  "align" | "alignOffset" | "side" | "sideOffset" | "anchor" | "collisionPadding" | "collisionAvoidance" | "sticky"
 >;
 
 export type MenuContentProps = MenuPrimitive.Popup.Props &
@@ -85,6 +86,9 @@ function showsOnPage(el: HTMLElement): boolean {
  * trigger nothing draws (Base UI needs one to place a submenu), and focus
  * sent there is lost. So where the trigger does not show, focus goes back
  * to whatever had it before the menu opened. `finalFocus` wins over both.
+ *
+ * A menu the pointer opened gives focus back with no ring, however it
+ * closed (`<QuietReturn>`, 0.19). One the keyboard opened keeps the ring.
  */
 export function MenuContent({
   align = "start",
@@ -94,6 +98,7 @@ export function MenuContent({
   anchor,
   collisionPadding = 8,
   collisionAvoidance,
+  sticky,
   arrow = true,
   className,
   children,
@@ -129,6 +134,10 @@ export function MenuContent({
         anchor={anchor}
         collisionPadding={collisionPadding}
         collisionAvoidance={collisionAvoidance}
+        // Base UI's own, for a menu an app anchors to a point and slides
+        // (`CONTEXT_MENU_SLIDE`): with it the slide has no limit, as in
+        // <ContextMenuContent>.
+        sticky={sticky}
       >
         {arrow ? <MenuPrimitive.Arrow ref={point} className="dl-point" /> : null}
         {arrow ? <div className="dl-point-glass" aria-hidden /> : null}
@@ -138,6 +147,7 @@ export function MenuContent({
           finalFocus={finalFocus ?? returnFocus}
           {...props}
         >
+          <QuietReturn />
           <div ref={markOpened} className="dl-menu-list">
             {children}
           </div>
