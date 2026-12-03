@@ -186,6 +186,15 @@ html[data-dl-motion="reduce"] .dl-menu[data-picked][data-ending-style] {
   overscroll-behavior: contain;
   border-radius: inherit;
 }
+/* A context menu that does not fit at the pointer slides along the edge it
+   would cross, only as far as it must (<ContextMenuContent>, 0.19), so
+   Base UI reports the whole window, less its padding, as the room it has.
+   The 8px reserve above is for a menu with a point, and it cut a menu that
+   just fitted 6px short and made it scroll. This one may fill the room,
+   less the surface's two 1px edges: drive's rule, now the family's. */
+.dl-menu.dl-context-menu > .dl-menu-list {
+  max-height: calc(var(--available-height, 100vh) - 2px);
+}
 
 /* The point (0.18, the owner's pick on 2026-12-01): the surface and its
    point are one piece of frosted glass, with one edge line around both and

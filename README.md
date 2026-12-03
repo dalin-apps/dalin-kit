@@ -2,7 +2,7 @@
 
 The parts the four dalin apps share: mail, calendar, notes and drive. Each app hand-built its own sidebar, toasts, menus and tokens, and they drifted. The kit holds what the owner has decided is the same everywhere, so a decision is made once and every app reads it.
 
-Version 0.18.1 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.18.1 is listed under "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
+Version 0.19.0 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, the dot, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.19.0 is listed under "Moving an app from 0.18.1 to 0.19", "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
 
 ## Install
 
@@ -36,11 +36,12 @@ import "@dalin/kit/seg.css";
 import "@dalin/kit/filter.css";
 import "@dalin/kit/sheet.css";
 import "@dalin/kit/data.css";
+import "@dalin/kit/dot.css";
 ```
 
 Each part has a stylesheet of its own, so an app adds one as it adopts that part. The family switcher, the command palette and the filter also need `menu.css`.
 
-From 0.4 the component sheets (`menu`, `palette`, `phone`, `empty`, `wordmark`, `motion`, `base` from 0.6, and `seg`, `filter` and `sheet` since) put their rules in a cascade layer named `dalin`. State the layer order once, as the first line of the app's own sheet, before Tailwind is imported:
+From 0.4 the component sheets (`menu`, `palette`, `phone`, `empty`, `wordmark`, `motion`, `base` from 0.6, and `seg`, `filter`, `sheet` and `dot` since) put their rules in a cascade layer named `dalin`. State the layer order once, as the first line of the app's own sheet, before Tailwind is imported:
 
 ```css
 @layer theme, base, dalin, components, utilities;
@@ -69,6 +70,101 @@ Before 0.6 a third line set `--dl-focus-ring: var(--dl-accent)`. The kit defines
 The toast and the helpers import from `@dalin/kit`, and every component from `@dalin/kit/components`.
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
+
+## Moving an app from 0.18.1 to 0.19
+
+0.19 lands five details the owner picked on 2026-12-03, on the analysis page of mail's details pass. They are family picks, so they go in the kit and all four apps change together. An app that moves its pin and changes nothing else gets three of them at once: its context menus slide, a kit surface the pointer opened hands focus back with no ring, and the edge of a tucked phone toast takes the tap. The short roll and the dot wait for the app's own step below.
+
+| Detail | What the kit gives | What each app does |
+| --- | --- | --- |
+| A context menu near the window's edge slides only as far as it must | `CONTEXT_MENU_SLIDE`, the default `collisionAvoidance` of `<ContextMenuContent>` | Nothing. Drive, which places its own, hands the slide to the kit |
+| A control gets focus back with no ring after Escape closes what the pointer opened | `<QuietReturn>` inside the kit's menus, popovers, palette and sheet, with `useQuietReturn`, `quietNextFocus` and `focusQuietly` | Adds one line to each surface it builds itself |
+| The wordmark's full roll plays at launch only, and a 360ms roll on every later unfold | `rollOut="short"`, `useWordmarkRoll`, `--dl-t-roll` and `--dl-t-roll-name` | Passes the hook's answer to `rollOut` |
+| The edge of a tucked phone toast takes the tap | A strip over that edge, in `<ToastBand>` and `toast.css` | Nothing |
+| One dot for unread and for stopped | `<Dot>`, `dot.css`, `--dl-dot-size`, `--dl-dot-unread` and `--dl-dot-stopped` | Imports `dot.css` and swaps its own dots for `<Dot>` |
+
+### A context menu that slides
+
+A context menu opened too near the bottom of the window used to flip and stand wholly above the pointer. In mail a 291px menu opened at y 700 in a 900px window landed with its top at 414, when moving it 99px would have fitted it. Now it slides up only as far as it must and ends 8px inside the window, with its top at 601. Near the right edge it slides left the same way, and in the corner it does both. The 8px is `collisionPadding`, as before.
+
+Base UI's own context menu, `<ContextMenu modal>`, already slid. The kit's plain one is a Menu opened at a point, and a Menu flips. `<ContextMenuContent>` now takes Base UI's `collisionAvoidance` and defaults it to `CONTEXT_MENU_SLIDE`, which is `{ side: "shift", align: "shift", fallbackAxisSide: "none" }`. A menu that should flip passes its own value. A context menu taller than the window scrolls its list inside the room the window has.
+
+Mail, calendar and notes change only their pin. Drive solved this first, in its own code: `anchored-menu.tsx` opens a `<Menu>` at the point of the click and moves the point up with `slidePoint`. It passes `collisionAvoidance={CONTEXT_MENU_SLIDE}` and `sticky` to `<MenuContent>`, hands it the point unmoved, and deletes `slidePoint`, `POINT_AVOIDANCE` and its `max-height` rule on `.dl-context-menu > .dl-menu-list`, which `menu.css` holds now. `<MenuContent>` takes Base UI's `sticky` from 0.19 for this: with a point as the anchor it lets the slide reach the padding from anywhere in the window.
+
+### Focus that comes back with no ring
+
+The family's rule is that the keyboard ring shows only after a key. A surface the pointer opened broke it on the way out. Click mail's search glass, press Escape, and the glass got focus back wearing its 2px ring for as long as it kept focus. Escape is a key, so the browser draws the ring on whatever script focuses next, and Base UI asks for the ring by name whenever a key closed the surface.
+
+The kit now goes by how the surface was opened. One the keyboard opened gives focus back with the ring, as before. One the pointer opened gives it back without. Focus still returns, so the next Tab starts from the control, and no ring is drawn until a key moves focus. `<MenuContent>`, `<ContextMenuContent>`, `<PopoverContent>`, `<Palette>`, `<CommandPalette>` and `<SheetContent>` do this themselves, so a surface from the kit changes with the pin.
+
+Two things have to hold. `watchInputModality` must be running, which it is in every app: with no watcher nothing says what opened the surface, and the ring stays as the browser draws it. And the browser must know `focus({ focusVisible: false })`. Chromium 155 does, checked in a headless run. A browser that does not know the option ignores it and draws the ring as it did.
+
+A surface the app builds itself takes one line, of one of two kinds:
+
+```tsx
+import { QuietReturn, useQuietReturn } from "@dalin/kit";
+
+// Built from Base UI's parts: inside the popup, which mounts as it opens.
+<Dialog.Popup>
+  <QuietReturn />
+  ...
+</Dialog.Popup>
+
+// A surface that sends focus back itself: above the hook that sends it.
+useQuietReturn(open);
+useReturnFocus(open, windowRef);
+```
+
+Mail's compose window is the second kind (`useReturnFocus` in `compose-dialog.tsx`). Its search is the kit's `<Palette>`, so that changes with the pin. Each app checks its own dialogs, drawers and hand-built menus for the first kind. The parts are under "Focus handed back with no ring" in Helpers.
+
+### The wordmark's short roll
+
+The full roll, 1.1s and then 0.95s, greets a launch and nothing else. Every unfold after it plays a short roll: "alin" over 360ms, and the app's name over 300ms starting 120ms later, which is 420ms in all. The owner picked this for drive on 2026-11-25 and for calendar after it, and each of the two built it by hand. It is in the kit's wordmark now, so mail gets it.
+
+`<Wordmark>` and `<FamilySwitcher>` take `rollOut="short"` beside `rollOut`, which is still the full roll. `useWordmarkRoll(shown)` says which to play:
+
+```tsx
+import { FamilySwitcher, useWordmarkRoll } from "@dalin/kit/components";
+
+// In the shell, which stays mounted while the sidebar folds.
+const roll = useWordmarkRoll(!folded);
+
+<FamilySwitcher app="mail" size={32} rollOut={roll} />
+```
+
+Call the hook from a component that stays mounted across the fold. One that mounts with each unfold starts over and plays the full roll every time. A sidebar that launches folded plays the short roll on its first unfold too.
+
+The short roll plays when a key unfolded the sidebar as well. That is the one named exception to the family's keyboard rule, in the owner's words for drive: "I want the 360 ms roll out for both keyboard, drag, and clicks. the full rollout at launch". Reduced motion stills both rolls, whether the app's switch or the system's asks for it. An app that wants no roll after a key passes `rollOut={startedFromKeyboard() ? false : roll}`.
+
+Each word rolls to its own width, so the motion fills its time. `<FamilySwitcher>` measures the two words before the roll paints and writes `--dl-wordmark-rest-w` and `--dl-wordmark-name-w` on the wordmark. A bare `<Wordmark>` falls back to a width in `ch` that `wordmark.css` holds for each app's name.
+
+What each app does:
+
+- Mail passes `rollOut={!still}` from a sidebar that mounts with each unfold, so it played the full roll every time. It calls `useWordmarkRoll` in `mail-shell.tsx`, which stays mounted, and passes the answer down in place of `true`.
+- Drive and calendar draw their own roll and leave the kit's `folded` and `rollOut` off. Their roll is keyed on an attribute the boot script sets before the first paint, so a launch into a folded rail never draws the whole wordmark first. Each points its own short-roll rules at `--dl-t-roll` and `--dl-t-roll-name`, so the family's two numbers sit in one place. Moving the whole roll onto the kit means giving up that attribute for the wordmark, and that is each app's call: calendar would then delete `wordmarkRoll`, `useWordmarkRoll` and `measureWordmark`, and both would delete their `data-roll` rules.
+- Notes rolls its own the same way and has no short roll yet. It adds one on the two tokens, or moves to the kit's.
+
+### The edge of a tucked toast
+
+On the phone a toast tucks behind the pill, and about 13px of its top edge shows above it. The card takes no pointer while it is tucked, and the band stopped at the pill's top line, so a tap on that edge went through to the page. In mail it opened the message under the toast. `<ToastBand>` now reaches up over the edge with a strip the pill's width, 16px tall for each card that shows, up to three. A tap there fans the stack, as a tap beside the pill does. Under a pinned toast the strip is the 14px gap below it, where the first card behind it shows.
+
+The strip paints nothing, so the tucked stack looks as it did. It stands down while the stack is fanned out, where each toast takes its own taps, and while a toast is announcing or diving. Over a line dock the band already lies on the slivers. An app that mounts `<ToastBand>` beside its bar changes only its pin.
+
+### One dot
+
+Mail drew four dots for two meanings: 7px violet on a folded sidebar's icon, 6px amber on the refresh icon in two places at two offsets, and 8px amber on the account tile. The violet one wore a ring in the sidebar's grey, which showed as a black halo once its row was hovered or open. `<Dot>` is the one dot the family draws:
+
+```tsx
+import "@dalin/kit/dot.css";
+import { Dot } from "@dalin/kit/components";
+
+<Dot />
+<span className="dl-dot-host"><RefreshIcon /><Dot tone="stopped" corner /></span>
+```
+
+It is 7px in every app. Unread is the app's accent, and stopped is amber, the value each app's warning colour already had. On a glyph it stands on the top right corner, 2px above the glyph's box and 3px beyond it. It wears no ring unless the row names the surface under it, so a ring is always the row's own colour and never a halo on a row that changed. See "The dot" below for the props.
+
+Mail swaps its four: the unread dot on the folded rail's icons (`sidebar.tsx`), the two on the refresh icon (`refresh-control.tsx`), the one on the account tile (`account-switcher.tsx`) and the 8px one in `unread-count.tsx`. It sets `--dl-dot-ring` on the rail's rows for rest, hover and open, or leaves the ring off. Calendar, notes and drive swap any dot of their own that says unread or stopped. The filter's dot stays the filter's: it says a filter is on, and `filter.css` draws it.
 
 ## Moving an app from 0.18 to 0.18.1
 
@@ -618,9 +714,12 @@ Everything else is additive: `covered`, `beforeQuery` and a row's `meta` on `<Ph
 | `--dl-t-row` | 0ms | A list row's hover and selection: at once, from 0.13 |
 | `--dl-t-pick` | 60ms | A picked menu row's blink, before the menu fades |
 | `--dl-t-tab-settle` | 140ms | A pressed phone control settling back as the finger lifts: the create button and a tab |
+| `--dl-t-roll`, `--dl-t-roll-name` | 360ms, 300ms | The wordmark's short roll: "alin", and the app's name 120ms behind it. New in 0.19 |
 | `--dl-meaning-archive` | `oklch(0.68 0.19 25)` | Archive, red |
 | `--dl-meaning-starred` | `oklch(0.75 0.15 80)` | Starred, amber |
 | `--dl-meaning-spam` | `oklch(0.72 0.17 50)` | Spam, orange |
+| `--dl-dot-size` | 7px | The dot, in every app. New in 0.19 |
+| `--dl-dot-unread`, `--dl-dot-stopped` | `--dl-accent`, `oklch(0.75 0.15 80)` | The dot's two colours: something unread, and something that has stopped |
 | `--dl-z-bar`, `--dl-z-search`, `--dl-z-toast` | 30, 50, 60 | The phone bar, the phone search, the toaster over a sheet |
 | `--dl-z-sheet` | 55 | The family's sheet: its scrim, and the panel drawn after it at the same number. One more for each sheet over it. Over the phone search, under the toaster |
 | `--dl-z-overlay`, `--dl-z-dialog` | 70, 80 | Menus and popovers; a dialog's scrim, its panel one over |
@@ -628,7 +727,7 @@ Everything else is additive: `covered`, `beforeQuery` and a row's `meta` on `<Ph
 
 `--dl-accent-text` is new in 0.1. The accent is a fill colour: as 14px text on a 14% tint of itself it reads 3.5 to 4.4:1 in mail, calendar and drive. The token raises its lightness to at least 0.80 and keeps its hue and chroma, which clears 4.5:1 on that tint over the panes (`#151515` to `#1c1c1c`) and over `#2f2f2f`. The floor was 0.78 until 0.5, where mail's violet read 4.46:1 on its tint over `#2f2f2f`. At 0.80 the four accents read 4.77:1 (mail), 5.48:1 (calendar), 6.13:1 (notes) and 5.95:1 (drive) there, each with its channels clipped, the weaker of the two ways a browser may draw it. Read it for text and keep `--dl-accent` for fills, rings and tints. It needs relative colour syntax.
 
-One rule has no token. Nothing animates when the action started from the keyboard, and `watchInputModality` (below) keeps the attribute a stylesheet reads for that. The kit's own menus, popovers and palette follow it already, and from 0.4 they follow the app's own motion switch too.
+One rule has no token. Nothing animates when the action started from the keyboard, and `watchInputModality` (below) keeps the attribute a stylesheet reads for that. The kit's own menus, popovers and palette follow it already, and from 0.4 they follow the app's own motion switch too. The wordmark's short roll is the one named exception (see "The wordmark").
 
 Don't override a token. If a screen needs a different value, ask the owner, and the answer goes in this file.
 
@@ -871,6 +970,8 @@ While a finger pulls, the hook writes `data-pull="on"` on the pill, with `--pull
 
 `<ToastBand>` also takes `label`, its accessible name, which defaults to "Show notifications".
 
+From 0.19 the band also takes a tap on the edge of the stack tucked behind the pill. The cards' top edges show above the pill, over the band's own box, and a tap there used to reach the page under the toast. The band reaches up over that strip, 16px for each card showing, and the tap fans the stack. The strip paints nothing and is gone while the stack is fanned out or a toast is in flight.
+
 ### A press on a progress toast
 
 `pressToast(id, onPress, { description })` makes the progress toast with that id a button on a computer: a click, or Enter or Space while it has focus, calls `onPress`, and the toast takes the family's press. It works only while the toast is the progress kind, and never on a phone, where a tap fans the stack. It returns the function that takes the press off. `TOAST_PRESS_ATTR` is the attribute the pressable card carries, and `readToastPress(id)` answers for an app's tests. See "Moving an app from 0.12 to 0.13" for drive's use.
@@ -1051,10 +1152,10 @@ That is "dalin" in Georgia, the period in the app's accent and the app's name in
 | `size` | the font size around it | A number of px, or a CSS length. The sidebar and the phone's home title use 32. |
 | `accent` | the host app's `--dl-accent` | The period's colour. `"own"` is the named app's accent, whatever app draws it. Any other value is used as the colour. |
 | `folded` | `false` | Shows "d." alone, for a folded sidebar. |
-| `rollOut` | `false` | Rolls "alin" and the name out from behind "d." on mount: mail's sidebar animation, 1.1s and then 0.95s. |
+| `rollOut` | `false` | Rolls "alin" and the name out from behind "d." on mount. `true` or `"full"` is mail's sidebar animation, 1.1s and then 0.95s. `"short"` is the roll for an unfold after the launch, 360ms and then 300ms, from 0.19. |
 | `className`, `style` | none | The app's own, beside `dl-wordmark`. |
 
-Give the wordmark a `key` that changes to play the roll again, as an app does each time its sidebar unfolds. Nothing rolls under reduced motion. That is the app's own switch where the `<Toaster>` was told of it (see "One place for the motion switch"), and the system's setting otherwise, so an app no longer turns `rollOut` off by hand.
+Give the wordmark a `key` that changes to play the roll again, as an app does each time its sidebar unfolds. From 0.19 the full roll is for a launch alone, and an unfold after it plays the short one: "alin" over 360ms and the name over 300ms, 120ms behind. `useWordmarkRoll(shown)` says which, called from a component that stays mounted across the fold (see "Moving an app from 0.18.1 to 0.19"). The short roll plays after a key too, which is the owner's pick and the one exception to the keyboard rule. Nothing rolls under reduced motion. That is the app's own switch where the `<Toaster>` was told of it (see "One place for the motion switch"), and the system's setting otherwise, so an app no longer turns `rollOut` off by hand.
 
 `DALIN_APPS` is the four apps in order, each with its name, its accent and its address. `dalinApp(id)` is one of them.
 
@@ -1122,7 +1223,11 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@dalin/kit/
 
 A context menu is not modal, from 0.4. Base UI's context menu always is: it lays a layer over the page, so a second right click or a click on another row only closed the menu, and the page could not scroll under it. Base UI takes no `modal` prop for it. So the kit's `<ContextMenu>` is Base UI's Menu opened at the point of the click, with the same parts, keys and submenus. A right click on another row opens that row's menu, the page scrolls, and Escape gives focus back to whatever had it. `<ContextMenu modal>` is Base UI's own, as in 0.3. `<Menu>` is unchanged and stays modal unless told otherwise.
 
+A context menu that does not fit at the pointer slides, from 0.19. Near the bottom of the window it moves up only as far as it must, near the right edge it moves left the same way, and it ends `collisionPadding` (8px) inside the window. Before, it flipped to stand wholly above the pointer. `CONTEXT_MENU_SLIDE` is the value, and `collisionAvoidance` on `<ContextMenuContent>` replaces it for a menu that should do otherwise.
+
 Focus goes back to the trigger as a menu closes, which is Base UI's rule. A menu the app opens itself, anchored to a control of its own through `anchor`, has a trigger nothing draws: Base UI needs one to place a submenu, so drive passes a hidden `<span>`. Focus sent there was lost. Where the trigger doesn't show, the kit now gives focus back to whatever had it before the menu opened, such as the kebab that was pressed. A `finalFocus` the app passes wins.
+
+A menu or popover the pointer opened gives focus back with no ring, however it closed, from 0.19. One the keyboard opened keeps the ring. The parts are under "Focus handed back with no ring" in Helpers.
 
 The context menu's trigger still renders a `<div>`, or the element passed as `render`, and carries `data-popup-open` while its menu is open. Nothing else is added to the app's markup: the menu's hidden anchor and its focus guards are drawn in `<body>`.
 
@@ -1152,7 +1257,8 @@ The kit adds these props to Base UI's own:
 | `inset` | `MenuItem`, `MenuLinkItem`, `MenuLabel`, `MenuSubTrigger` | Lines the words up with rows that have an icon. |
 | `keys` | `MenuShortcut`, `Kbd` | The keys, one cap each: `["Ctrl", "K"]`. A single cap may be the child instead. |
 | `align`, `alignOffset`, `side`, `sideOffset`, `anchor`, `collisionPadding` | The three content parts | Passed to Base UI's positioner. The context menu takes no `anchor`. |
-| `collisionAvoidance` | `MenuContent` | Base UI's own: where the menu may go when its side has no room. |
+| `collisionAvoidance` | `MenuContent`, `ContextMenuContent` | Base UI's own: where the menu may go when its side has no room. The context menu's default is `CONTEXT_MENU_SLIDE`, from 0.19. |
+| `sticky` | `MenuContent` | Base UI's own, passed on from 0.19: with `CONTEXT_MENU_SLIDE` on a menu anchored to a point, the slide reaches the padding from anywhere in the window. |
 
 What the look comes to, from `menu.css`:
 
@@ -1797,9 +1903,40 @@ Five surfaces look like one and should stay as they are.
 - Mail's reader. It is a page that slides in from the side and goes back on an edge swipe, with the inbox moving behind it.
 - Notes' icon picker. It waits for the keyboard before it shows and docks to the keyboard's top edge, and it has to focus its search field to raise that keyboard.
 
+## The dot
+
+```tsx
+import { Dot } from "@dalin/kit/components";
+
+<Dot />
+<span className="dl-dot-host"><RefreshIcon /><Dot tone="stopped" corner /></span>
+```
+
+The dot is the family's one mark for "something here is unread" and "something here has stopped", at one size, with one colour to a meaning and one place on a glyph in all four apps. `dot.css` styles it. It renders on the server, so an app can draw one from a server component.
+
+| Prop | Default | What it does |
+| --- | --- | --- |
+| `tone` | `"unread"` | The meaning, which picks the colour. `"unread"` is the app's accent and `"stopped"` is amber. |
+| `color` | the tone's | Another meaning's colour, such as a mailbox's own. Any CSS colour. |
+| `corner` | `false` | Puts the dot on the top right corner of a glyph: 2px above the glyph's box and 3px beyond it. The glyph and the dot share a parent with the class `dl-dot-host`. Left out, the dot sits in the row's flow. |
+| `label` | none | What the dot says, for a screen reader. Leave it out where the control already says the state in its name, which is the usual case, and the dot is hidden from a screen reader. |
+| `className`, `style` | none | The app's own, beside `dl-dot`. |
+
+The dot has no ring by default. A dot that overlaps a glyph reads better with a ring in the colour of the surface under it, but a ring in one fixed grey turns into a halo as soon as the row changes colour. So the row names its surface in `--dl-dot-ring`, once for each state it draws:
+
+```css
+.rail-row { --dl-dot-ring: var(--dl-sidebar); }
+.rail-row:hover { --dl-dot-ring: var(--dl-hover-sidebar); }
+.rail-row[data-open] { --dl-dot-ring: var(--dl-row-selected); }
+```
+
+A row that sets nothing gets no ring. The ring is 2px and only a corner dot draws one.
+
+The dot never moves. It has no animation, no transition and no hover, and it takes no pointer, so a press goes to the control it marks. Don't override its size, its two colours or its place on a glyph. A third meaning goes in through `color` until the owner names it.
+
 ## Helpers
 
-Three things each app had copied, the motion reader described under "One place for the motion switch", from 0.13 the tooltip's wait and the tab's settle, and from 0.14 the press. They export from `@dalin/kit` and from `@dalin/kit/helpers`.
+Three things each app had copied, the motion reader described under "One place for the motion switch", from 0.13 the tooltip's wait and the tab's settle, from 0.14 the press, and from 0.19 the focus that comes back with no ring. They export from `@dalin/kit` and from `@dalin/kit/helpers`.
 
 ### The close fade
 
@@ -1883,6 +2020,20 @@ It draws the phone's press from the pointer and not from `:active`. From `pointe
 
 It marks the create button (`dl-create`, `dl-create-glass`, and the button around a glass layer) and any control with the class `dl-press` (`PRESS_CLASS`), and leaves one that is disabled or busy alone. `pressTarget(target)` is that rule for one event target. `watchPress({ reducedMotion })` takes the app's own motion reader for this watcher alone; left out, it follows the kit's. The steps for an app are under "Moving an app from 0.13 to 0.14".
 
+### Focus handed back with no ring
+
+```tsx
+import { QuietReturn, focusQuietly, openedByPointer, quietNextFocus, useQuietReturn } from "@dalin/kit";
+```
+
+These are the parts under the rule that a surface the pointer opened gives focus back with no ring (see "Moving an app from 0.18.1 to 0.19"). The kit's menus, popovers, palette and sheet use them already.
+
+`<QuietReturn />` goes inside a popup built from Base UI's parts, which mounts as the surface opens and unmounts as it leaves. `useQuietReturn(open)` is the same for a surface that stays mounted while it is closed. Each reads how the surface was opened on the render that first sees it open, and remembers what had focus then. As the surface closes, that control and any trigger Base UI marked `data-popup-open` take their next focus with no ring. Whether focus goes back at all, and to what, is still decided by whoever returns it: Base UI does not return focus after a Tab out of the surface or a press on another control, and neither does this.
+
+`quietNextFocus(el)` is the step underneath. It makes the next `focus()` sent to one control carry `focusVisible: false`, whoever sends it, and then steps aside. If nothing focuses the control within a second (`QUIET_FOCUS_HOLD_MS`), it steps aside anyway. A control whose `focus` the app has replaced is left alone.
+
+`focusQuietly(el)` focuses a control with no ring and no scroll, for an app that returns focus with its own call. `openedByPointer()` is the question all of these ask: whether the pointer was the last thing used, from the mark `watchInputModality` keeps. It is false where no watcher runs.
+
 ## Not in version 0.14
 
 These are still open, so the kit has no value for them: type sizes, shadows beyond the overlay's, and a sidebar component (the rows are tokens, and each app keeps its own markup).
@@ -1906,7 +2057,7 @@ The component tests run the real Base UI parts in jsdom, on the pinned 1.9.0. Th
 
 The toast tests run the real `<Toaster>` in jsdom. jsdom has no cascade to trust for `:where()` and `:has()`, so a test that needs to know which of two rules wins weighs their selectors with `test/css.ts`. A test about the docked phone stack that mounts no bar calls `withPill()` from `test/pill.ts`, since the toaster docks only beside a pill.
 
-The dev dependency is pinned to sonner 2.0.7, the version the apps ship. 2.0.8 is installed beside it as `sonner-next`, and `default-kind-next.test.ts` runs the default kind's suite on it. `sheet.test.tsx` drives the sheet's drag with touch events it builds itself. jsdom has no layout, so the test gives the panel a height, answers `elementFromPoint` with the element the finger is on, and writes each event's time. `toaster.test.ts` pins one rule that is easy to break: the toaster re-sends sonner a `pointerup` to clear a stuck flag, and that event must never go out while a pointer is down, or it ends any drag in progress.
+The dev dependency is pinned to sonner 2.0.7, the version the apps ship. 2.0.8 is installed beside it as `sonner-next`, and `default-kind-next.test.ts` runs the default kind's suite on it. `sheet.test.tsx` drives the sheet's drag with touch events it builds itself. jsdom has no layout, so the test gives the panel a height, answers `elementFromPoint` with the element the finger is on, and writes each event's time. `toaster.test.ts` pins one rule that is easy to break: the toaster re-sends sonner a `pointerup` to clear a stuck flag, and that event must never go out while a pointer is down, or it ends any drag in progress. `context-menu-slide.test.tsx` runs Base UI's real positioner, so it gives jsdom what it lacks: a window 1440 by 900 and a menu 200 by 291, as offset sizes on the positioner.
 
 ## Releasing
 

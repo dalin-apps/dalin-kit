@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { DALIN_APPS, dalinApp, type DalinApp } from "./apps.js";
 import { withClass } from "./cx.js";
@@ -120,6 +120,23 @@ export function FamilySwitcher({
     const column = boundary ?? el.closest(SWITCHER_BOUNDARY);
     return offsetPastBoundary(el.getBoundingClientRect(), column ? column.getBoundingClientRect() : null, boundaryOffset);
   };
+  // The short roll ends on each word's own width, so its motion fills its
+  // time (wordmark.css). Measured and not written in `ch`: Georgia and a
+  // fallback serif set the same word at different widths. A rolled up part
+  // still reports the width of what it holds, and a wordmark that is not
+  // laid out reports none, which leaves the stylesheet's own widths.
+  useLayoutEffect(() => {
+    const mark = triggerRef.current?.querySelector<HTMLElement>(".dl-wordmark");
+    if (!mark || !rollOut) return;
+    const write = (name: string, part: string) => {
+      const width = mark.querySelector<HTMLElement>(part)?.scrollWidth ?? 0;
+      // One more than the rounded figure, so the roll never ends short of the word.
+      if (width > 0) mark.style.setProperty(name, `${width + 1}px`);
+      else mark.style.removeProperty(name);
+    };
+    write("--dl-wordmark-rest-w", ".dl-wordmark-rest");
+    write("--dl-wordmark-name-w", ".dl-wordmark-product-wrap");
+  }, [app, size, folded, rollOut]);
   // Whether a resting pointer opened the menu and nothing has been done in
   // it since. While so, the menu is shown and not in use.
   const shown = useRef(false);

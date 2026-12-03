@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffe
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog } from "@base-ui/react/dialog";
 import { startedFromKeyboard } from "../helpers/input-modality.js";
+import { QuietReturn } from "../helpers/quiet-return.js";
 import { cx } from "./cx.js";
 import { SearchGlyph } from "./icons.js";
 import { Kbd } from "./kbd.js";
@@ -356,7 +357,7 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
                 }
             }
             setOpen(next);
-        }, children: _jsxs(Dialog.Portal, { children: [_jsx(Dialog.Backdrop, { className: "dl-palette-dim", "data-instant": instant ? "" : undefined, style: zStyle }), _jsx(Dialog.Popup, { ...attributes, ref: setPanel, "data-slot": "command-palette", className: cx("dl-palette", className), style: zStyle ? { ...style, ...zStyle } : style, "data-instant": instant ? "" : undefined, "aria-label": label, "aria-modal": "true", initialFocus: inputRef, finalFocus: finalFocus, 
+        }, children: _jsxs(Dialog.Portal, { children: [_jsx(Dialog.Backdrop, { className: "dl-palette-dim", "data-instant": instant ? "" : undefined, style: zStyle }), _jsxs(Dialog.Popup, { ...attributes, ref: setPanel, "data-slot": "command-palette", className: cx("dl-palette", className), style: zStyle ? { ...style, ...zStyle } : style, "data-instant": instant ? "" : undefined, "aria-label": label, "aria-modal": "true", initialFocus: inputRef, finalFocus: finalFocus, 
                     // A key pressed inside means the keyboard is driving, and what it
                     // does next (Enter, Escape) should not animate. A press hands the
                     // turn back to the pointer. Heard on the way down: the field
@@ -394,22 +395,22 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
                         onPointerDownCapture?.(event);
                         setInstant(false);
                         escapeHeld.current = NO_ESCAPE_HELD;
-                    }, children: _jsx(PaletteContext.Provider, { value: value, children: _jsxs(Autocomplete.Root, { open: true, inline: true, items: body || rehighlight ? NO_GROUPS : results.groups, value: query, onValueChange: (next, details) => {
-                                // Choosing a row would write its title into the field.
-                                if (details.reason === "item-press")
-                                    return;
-                                // A held Enter was for the words as they stood.
-                                heldEnter.current = false;
-                                heldRow.current = false;
-                                setQuery(next);
-                            }, 
-                            // The sources and the action ranking have matched already.
-                            filter: null, itemToStringValue: (item) => item.title, autoHighlight: "always", keepHighlight: true, onItemHighlighted: (item, details) => {
-                                setActive(item);
-                                // The highlight moved by a key or the pointer: a held Enter was for the row it left.
-                                if (details.reason === "keyboard" || details.reason === "pointer")
+                    }, children: [_jsx(QuietReturn, {}), _jsx(PaletteContext.Provider, { value: value, children: _jsxs(Autocomplete.Root, { open: true, inline: true, items: body || rehighlight ? NO_GROUPS : results.groups, value: query, onValueChange: (next, details) => {
+                                    // Choosing a row would write its title into the field.
+                                    if (details.reason === "item-press")
+                                        return;
+                                    // A held Enter was for the words as they stood.
+                                    heldEnter.current = false;
                                     heldRow.current = false;
-                            }, children: [children, _jsx(RowMenu, { state: menu, onClose: () => setMenu(null), onRun: runEntry, returnTo: inputRef })] }) }) })] }) }));
+                                    setQuery(next);
+                                }, 
+                                // The sources and the action ranking have matched already.
+                                filter: null, itemToStringValue: (item) => item.title, autoHighlight: "always", keepHighlight: true, onItemHighlighted: (item, details) => {
+                                    setActive(item);
+                                    // The highlight moved by a key or the pointer: a held Enter was for the row it left.
+                                    if (details.reason === "keyboard" || details.reason === "pointer")
+                                        heldRow.current = false;
+                                }, children: [children, _jsx(RowMenu, { state: menu, onClose: () => setMenu(null), onRun: runEntry, returnTo: inputRef })] }) })] })] }) }));
 }
 /**
  * The field row: the glyph, the open pages' crumbs, the app's pieces

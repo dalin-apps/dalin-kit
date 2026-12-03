@@ -30,7 +30,7 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
  */
 export declare function Menu(props: MenuPrimitive.Root.Props): ReactNode;
 export declare function MenuTrigger(props: MenuPrimitive.Trigger.Props): ReactNode;
-type Placement = Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset" | "anchor" | "collisionPadding" | "collisionAvoidance">;
+type Placement = Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset" | "anchor" | "collisionPadding" | "collisionAvoidance" | "sticky">;
 export type MenuContentProps = MenuPrimitive.Popup.Props & Placement & {
     /**
      * Whether the menu points at its control with an arrow. On by default:
@@ -50,8 +50,11 @@ export declare const PLAIN_OFFSET_PX = 4;
  * trigger nothing draws (Base UI needs one to place a submenu), and focus
  * sent there is lost. So where the trigger does not show, focus goes back
  * to whatever had it before the menu opened. `finalFocus` wins over both.
+ *
+ * A menu the pointer opened gives focus back with no ring, however it
+ * closed (`<QuietReturn>`, 0.19). One the keyboard opened keeps the ring.
  */
-export declare function MenuContent({ align, alignOffset, side, sideOffset, anchor, collisionPadding, collisionAvoidance, arrow, className, children, finalFocus, ...props }: MenuContentProps): ReactNode;
+export declare function MenuContent({ align, alignOffset, side, sideOffset, anchor, collisionPadding, collisionAvoidance, sticky, arrow, className, children, finalFocus, ...props }: MenuContentProps): ReactNode;
 export declare function MenuGroup(props: MenuPrimitive.Group.Props): ReactNode;
 export type MenuLabelProps = MenuPrimitive.GroupLabel.Props & {
     /** Lines the label up with rows that have an icon. */

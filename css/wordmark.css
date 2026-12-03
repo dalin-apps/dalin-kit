@@ -13,8 +13,9 @@
    it for one wordmark.
 
    Folded and rolling out. A folded sidebar shows "d." (`data-folded`): the
-   rest is rolled up to no width. `data-roll` rolls it out on mount, mail's
-   timings. The roll is the one animation here, and it stands down under
+   rest is rolled up to no width. `data-roll` rolls it out: the full roll,
+   mail's timings, greets a launch, and the short one plays on every unfold
+   after it. The roll is the one animation here, and it stands down under
    reduced motion: the app's own switch where the kit has been told of it
    (`data-dl-motion` on <html>), and the system's setting otherwise.
 
@@ -95,6 +96,60 @@
   }
   to {
     max-width: 10ch;
+  }
+}
+/* The short roll (0.19, the owner's pick for drive on 2026-11-25, and for
+   calendar and mail after it). The full roll above greets a launch alone.
+   Every later unfold plays this one, <Wordmark rollOut="short">: "alin"
+   over --dl-t-roll (360ms) and the name 120ms behind it over
+   --dl-t-roll-name (300ms), 420ms in all where the full roll takes 1.45s.
+   `useWordmarkRoll` tells a sidebar which to play.
+
+   It rolls from the keyboard too, in the owner's words: "I want the 360 ms
+   roll out for both keyboard, drag, and clicks. the full rollout at
+   launch". That is the one named exception to the rule that nothing a key
+   started animates, so no `data-input` rule stills it.
+
+   Each part ends on its own word's width, so the motion fills its time: a
+   roll to the full roll's 10ch would show a four-letter name whole long
+   before the roll ended. The widths are written in `ch` for each app, a
+   little over the word as Times sets it, and <FamilySwitcher> writes the
+   measured ones (--dl-wordmark-rest-w, --dl-wordmark-name-w), since Georgia
+   and a fallback serif differ. The fill is `backwards` alone: once the roll
+   is over the part has no cap, so the word shows whole whatever width the
+   roll ended on. */
+.dl-wordmark[data-roll="short"] .dl-wordmark-rest {
+  animation: dl-wordmark-rest-short var(--dl-t-roll, 360ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1)) backwards;
+}
+.dl-wordmark[data-roll="short"] .dl-wordmark-product-wrap {
+  animation: dl-wordmark-product-short var(--dl-t-roll-name, 300ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1)) 120ms backwards;
+}
+.dl-wordmark[data-app="mail"] {
+  --dl-wordmark-name-ch: 4.5ch;
+}
+.dl-wordmark[data-app="calendar"] {
+  --dl-wordmark-name-ch: 7.9ch;
+}
+.dl-wordmark[data-app="notes"] {
+  --dl-wordmark-name-ch: 5.1ch;
+}
+.dl-wordmark[data-app="drive"] {
+  --dl-wordmark-name-ch: 5ch;
+}
+@keyframes dl-wordmark-rest-short {
+  from {
+    max-width: 0;
+  }
+  to {
+    max-width: var(--dl-wordmark-rest-w, 2.9ch);
+  }
+}
+@keyframes dl-wordmark-product-short {
+  from {
+    max-width: 0;
+  }
+  to {
+    max-width: var(--dl-wordmark-name-w, var(--dl-wordmark-name-ch, 10ch));
   }
 }
 /* No roll under reduced motion: the app's own switch where it has spoken

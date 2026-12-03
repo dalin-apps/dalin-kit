@@ -2,6 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useLayoutEffect, useRef, } from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { QuietReturn } from "../helpers/quiet-return.js";
 import { cx, withClass } from "./cx.js";
 import { CheckGlyph, ChevronRightGlyph } from "./icons.js";
 import { Kbd } from "./kbd.js";
@@ -59,8 +60,11 @@ function showsOnPage(el) {
  * trigger nothing draws (Base UI needs one to place a submenu), and focus
  * sent there is lost. So where the trigger does not show, focus goes back
  * to whatever had it before the menu opened. `finalFocus` wins over both.
+ *
+ * A menu the pointer opened gives focus back with no ring, however it
+ * closed (`<QuietReturn>`, 0.19). One the keyboard opened keeps the ring.
  */
-export function MenuContent({ align = "start", alignOffset = 0, side = "bottom", sideOffset, anchor, collisionPadding = 8, collisionAvoidance, arrow = true, className, children, finalFocus, ...props }) {
+export function MenuContent({ align = "start", alignOffset = 0, side = "bottom", sideOffset, anchor, collisionPadding = 8, collisionAvoidance, sticky, arrow = true, className, children, finalFocus, ...props }) {
     // Read as the rows mount, which is as the menu opens and before Base UI
     // moves focus into it.
     const opened = useRef(null);
@@ -82,7 +86,11 @@ export function MenuContent({ align = "start", alignOffset = 0, side = "bottom",
             return true;
         return from.before && from.before.isConnected ? from.before : false;
     }, []);
-    return (_jsx(MenuPrimitive.Portal, { children: _jsxs(MenuPrimitive.Positioner, { className: "dl-menu-positioner", align: align, alignOffset: alignOffset, side: side, sideOffset: sideOffset ?? (arrow ? ARROW_OFFSET_PX : PLAIN_OFFSET_PX), anchor: anchor, collisionPadding: collisionPadding, collisionAvoidance: collisionAvoidance, children: [arrow ? _jsx(MenuPrimitive.Arrow, { ref: point, className: "dl-point" }) : null, arrow ? _jsx("div", { className: "dl-point-glass", "aria-hidden": true }) : null, _jsx(MenuPrimitive.Popup, { "data-slot": "menu-content", className: withClass(arrow ? "dl-menu dl-pointed" : "dl-menu", className), finalFocus: finalFocus ?? returnFocus, ...props, children: _jsx("div", { ref: markOpened, className: "dl-menu-list", children: children }) })] }) }));
+    return (_jsx(MenuPrimitive.Portal, { children: _jsxs(MenuPrimitive.Positioner, { className: "dl-menu-positioner", align: align, alignOffset: alignOffset, side: side, sideOffset: sideOffset ?? (arrow ? ARROW_OFFSET_PX : PLAIN_OFFSET_PX), anchor: anchor, collisionPadding: collisionPadding, collisionAvoidance: collisionAvoidance, 
+            // Base UI's own, for a menu an app anchors to a point and slides
+            // (`CONTEXT_MENU_SLIDE`): with it the slide has no limit, as in
+            // <ContextMenuContent>.
+            sticky: sticky, children: [arrow ? _jsx(MenuPrimitive.Arrow, { ref: point, className: "dl-point" }) : null, arrow ? _jsx("div", { className: "dl-point-glass", "aria-hidden": true }) : null, _jsxs(MenuPrimitive.Popup, { "data-slot": "menu-content", className: withClass(arrow ? "dl-menu dl-pointed" : "dl-menu", className), finalFocus: finalFocus ?? returnFocus, ...props, children: [_jsx(QuietReturn, {}), _jsx("div", { ref: markOpened, className: "dl-menu-list", children: children })] })] }) }));
 }
 export function MenuGroup(props) {
     return _jsx(MenuPrimitive.Group, { "data-slot": "menu-group", ...props });

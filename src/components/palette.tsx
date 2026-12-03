@@ -19,6 +19,7 @@ import {
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog } from "@base-ui/react/dialog";
 import { startedFromKeyboard } from "../helpers/input-modality.js";
+import { QuietReturn } from "../helpers/quiet-return.js";
 import { cx } from "./cx.js";
 import { SearchGlyph } from "./icons.js";
 import { Kbd } from "./kbd.js";
@@ -610,6 +611,8 @@ export function Palette({
             escapeHeld.current = NO_ESCAPE_HELD;
           }}
         >
+          {/* A palette the pointer opened gives focus back with no ring (0.19). */}
+          <QuietReturn />
           <PaletteContext.Provider value={value}>
             <Autocomplete.Root
               open

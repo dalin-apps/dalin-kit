@@ -1,5 +1,7 @@
 export { DALIN_APPS, dalinApp, type DalinApp, type DalinAppInfo } from "./apps.js";
-export { Wordmark, type WordmarkProps } from "./wordmark.js";
+export { Wordmark, type WordmarkProps, type WordmarkRoll } from "./wordmark.js";
+export { useWordmarkRoll, wordmarkRoll } from "./wordmark-roll.js";
+export { Dot, type DotProps, type DotTone } from "./dot.js";
 export { FamilySwitcher, type FamilySwitcherProps } from "./family-switcher.js";
 export { Kbd, type KbdProps } from "./kbd.js";
 export { usePoint } from "./point.js";
@@ -39,6 +41,7 @@ export {
   markMenuPick,
 } from "./menu.js";
 export {
+  CONTEXT_MENU_SLIDE,
   ContextMenu,
   ContextMenuContent,
   ContextMenuTrigger,

@@ -1,4 +1,6 @@
 export { INPUT_ATTR, inputForKey, startedFromKeyboard, watchInputModality } from "./input-modality.js";
+export { QUIET_FOCUS_HOLD_MS, focusQuietly, openedByPointer, quietNextFocus } from "./quiet-focus.js";
+export { QuietReturn, useQuietReturn } from "./quiet-return.js";
 export {
   LEAVING_ATTR,
   endFades,

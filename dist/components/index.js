@@ -1,12 +1,14 @@
 export { DALIN_APPS, dalinApp } from "./apps.js";
 export { Wordmark } from "./wordmark.js";
+export { useWordmarkRoll, wordmarkRoll } from "./wordmark-roll.js";
+export { Dot } from "./dot.js";
 export { FamilySwitcher } from "./family-switcher.js";
 export { Kbd } from "./kbd.js";
 export { usePoint } from "./point.js";
 export { FilterGlyph, FILTER_FILLED_STROKE, SearchGlyph } from "./icons.js";
 export { FilterMenu, filterCount, } from "./filter-menu.js";
 export { Menu, MenuCheckboxItem, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuLinkItem, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuShortcut, MenuSub, MenuSubContent, MenuSubTrigger, MenuTrigger, MENU_PICKED_ATTR, markMenuPick, } from "./menu.js";
-export { ContextMenu, ContextMenuContent, ContextMenuTrigger, } from "./context-menu.js";
+export { CONTEXT_MENU_SLIDE, ContextMenu, ContextMenuContent, ContextMenuTrigger, } from "./context-menu.js";
 export { ariaKeyShortcuts } from "./key-names.js";
 export { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger, } from "./popover.js";
 export { EmptyState } from "./empty-state.js";
