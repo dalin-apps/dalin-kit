@@ -213,6 +213,9 @@ describe("toast.css, the calm announce", () => {
     const announce = rulesWith(css, `${PHONE}.toast-announcing${FRONT}${CARD}`).find(([, rule]) => rule.includes("--y:"))![1];
     expect(announce).toContain("--y: translateY(calc(var(--lift) * var(--notif-base))) !important");
     const pinned = rulesWith(css, `${PHONE} [data-sonner-toast].toast-pinned[data-mounted="true"][data-expanded="false"]`)[0]![1];
-    expect(pinned).toContain("--y: translateY(calc(-1 * var(--notif-floor))) !important");
+    // A lone pin's place is the floor: --pin-slot is 0 with no pin older than it.
+    expect(pinned).toContain(
+      "--y: translateY(calc(-1 * (var(--notif-floor) + var(--pin-slot, 0) * var(--notif-step)))) !important",
+    );
   });
 });

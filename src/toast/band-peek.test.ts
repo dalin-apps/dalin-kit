@@ -22,7 +22,7 @@ import { PINNED_TOAST, Toaster } from "./toaster.js";
 const css = readCss("toast");
 
 describe("peekOf", () => {
-  const tucked = { onLine: false, expanded: false, flying: false, pinned: false, count: 1 };
+  const tucked = { onLine: false, expanded: false, flying: false, pins: 0, count: 1 };
 
   it("covers the cards' edge while a stack is tucked behind the pill", () => {
     expect(peekOf(tucked)).toBe("cards");
@@ -46,12 +46,15 @@ describe("peekOf", () => {
   });
 
   it("keeps to the gap under a pinned toast, where the card behind it shows", () => {
-    expect(peekOf({ ...tucked, pinned: true, count: 2 })).toBe("low");
-    expect(peekOf({ ...tucked, pinned: true, count: 4 })).toBe("low");
+    expect(peekOf({ ...tucked, pins: 1, count: 2 })).toBe("low");
+    expect(peekOf({ ...tucked, pins: 1, count: 4 })).toBe("low");
+    expect(peekOf({ ...tucked, pins: 2, count: 3 })).toBe("low");
   });
 
-  it("has nothing to cover under a pinned toast alone", () => {
-    expect(peekOf({ ...tucked, pinned: true, count: 1 })).toBeNull();
+  it("has nothing to cover under a pinned toast alone, or under pins alone", () => {
+    expect(peekOf({ ...tucked, pins: 1, count: 1 })).toBeNull();
+    expect(peekOf({ ...tucked, pins: 2, count: 2 })).toBeNull();
+    expect(peekOf({ ...tucked, pins: 3, count: 3 })).toBeNull();
   });
 });
 

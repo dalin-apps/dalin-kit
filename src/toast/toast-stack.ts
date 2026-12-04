@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
  *   - `expanded`: whether the stack is fanned out above the nav pill.
  *   - `count`: how many toasts are live, mirrored from the `<Toaster>` (it
  *     owns the authoritative `useSonner` subscription).
- *   - `pinned`: whether one of them is pinned in view, mirrored the same way.
+ *   - `pins`: how many of them are pinned in view, mirrored the same way.
  *   - `flying`: whether one of them is announcing or diving, mirrored too.
  *
  * On the phone a toast announces above the bottom bar's nav pill and then
@@ -83,24 +83,26 @@ export function useToastCount(): number {
 }
 
 /**
- * Whether a pinned toast is up, mirrored from the `<Toaster>` like the
+ * How many pinned toasts are up, mirrored from the `<Toaster>` like the
  * count. A pinned toast holds over the slivers above a line dock, so the
- * band that would lie on them stands down for it (toast-band.tsx).
+ * band that would lie on them stands down for it, and behind the pill the
+ * band's strip under the pins shows only while a card waits behind them
+ * (toast-band.tsx).
  */
-let pinned = false;
+let pins = 0;
 
-export function setToastPinned(value: boolean): void {
-  if (pinned === value) return;
-  pinned = value;
+export function setToastPins(value: number): void {
+  if (pins === value) return;
+  pins = value;
   emit();
 }
 
-function getPinned(): boolean {
-  return pinned;
+function getPins(): number {
+  return pins;
 }
 
-export function useToastPinned(): boolean {
-  return useSyncExternalStore(subscribe, getPinned, () => false);
+export function useToastPins(): number {
+  return useSyncExternalStore(subscribe, getPins, () => 0);
 }
 
 /**
