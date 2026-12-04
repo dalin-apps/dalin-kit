@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, } from "reac
 import { Dialog } from "@base-ui/react/dialog";
 import { registerToastDock } from "../toast/toast-dock.js";
 import { pushBackEntry } from "./back-entry.js";
+import { PRESS_CLASS } from "../helpers/press.js";
 import { cx } from "./cx.js";
 import { SearchGlyph } from "./icons.js";
 import { useLongPress } from "./long-press.js";
@@ -39,7 +40,7 @@ function PhoneRow({ title, subtitle, leading, meta, content, onTap, onHold, held
     // lights the row whose menu is up.
     const [pressing, setPressing] = useState(false);
     const hold = useLongPress(onHold, setPressing);
-    return (_jsx("button", { type: "button", className: cx("dl-phone-search-row", className), "data-held": held ? "" : undefined, "data-pressing": pressing ? "" : undefined, "data-dim": dim === "waiting" ? "waiting" : dim ? "" : undefined, onClick: onTap, ...hold, children: content !== undefined ? content : _jsx(RowInsides, { title: title, subtitle: subtitle, leading: leading, meta: meta }) }));
+    return (_jsx("button", { type: "button", className: cx("dl-phone-search-row", PRESS_CLASS, className), "data-held": held ? "" : undefined, "data-pressing": pressing ? "" : undefined, "data-dim": dim === "waiting" ? "waiting" : dim ? "" : undefined, onClick: onTap, ...hold, children: content !== undefined ? content : _jsx(RowInsides, { title: title, subtitle: subtitle, leading: leading, meta: meta }) }));
 }
 /** The kit's anatomy of a row: the lead, one line or two, and the meta. */
 function RowInsides({ title, subtitle, leading, meta }) {
@@ -333,8 +334,8 @@ export function PhoneSearch({ open, onOpenChange, systemBack = true, query: quer
                                                         onMouseDown: (event) => event.preventDefault(), onClick: () => {
                                                             completion.onAccept();
                                                             input.current?.focus({ preventScroll: true });
-                                                        }, children: completion.suffix })] })) : null, field] })), fieldEnd] }), _jsx(Dialog.Close, { className: "dl-phone-search-cancel", children: cancelLabel })] }), _jsx("div", { className: "dl-phone-search-body", "data-own-scroller": ownScroller && asked && children != null ? "" : undefined, children: asked ? (children ??
-                            (found ? (_jsx(Sections, { sections: results, choose: choose, hold: hold, heldKey: menu?.key ?? null })) : results ? (emptyNote) : searching ? (answers.groups.length > 0 ? (groupList(answers.groups)) : settled && answers.answered !== null ? (emptyNote) : null) : null)) : (_jsxs(_Fragment, { children: [action ? (_jsxs("button", { type: "button", className: "dl-phone-search-row dl-phone-search-action", onClick: () => choose(action), children: [action.icon, _jsx("span", { className: "dl-phone-search-one", children: action.label })] })) : null, searching && answers.groups.length > 0 ? groupList(answers.groups) : null, _jsx(Sections, { sections: sections, choose: choose, hold: hold, heldKey: menu?.key ?? null }), beforeQuery] })) }), _jsx(RowMenu, { state: menu, onClose: () => setMenu(null), onRun: (entry) => choose(entry), className: "dl-phone-search-menu" })] }) }) }));
+                                                        }, children: completion.suffix })] })) : null, field] })), fieldEnd] }), _jsx(Dialog.Close, { className: `dl-phone-search-cancel ${PRESS_CLASS}`, children: cancelLabel })] }), _jsx("div", { className: "dl-phone-search-body", "data-own-scroller": ownScroller && asked && children != null ? "" : undefined, children: asked ? (children ??
+                            (found ? (_jsx(Sections, { sections: results, choose: choose, hold: hold, heldKey: menu?.key ?? null })) : results ? (emptyNote) : searching ? (answers.groups.length > 0 ? (groupList(answers.groups)) : settled && answers.answered !== null ? (emptyNote) : null) : null)) : (_jsxs(_Fragment, { children: [action ? (_jsxs("button", { type: "button", className: `dl-phone-search-row dl-phone-search-action ${PRESS_CLASS}`, onClick: () => choose(action), children: [action.icon, _jsx("span", { className: "dl-phone-search-one", children: action.label })] })) : null, searching && answers.groups.length > 0 ? groupList(answers.groups) : null, _jsx(Sections, { sections: sections, choose: choose, hold: hold, heldKey: menu?.key ?? null }), beforeQuery] })) }), _jsx(RowMenu, { state: menu, onClose: () => setMenu(null), onRun: (entry) => choose(entry), className: "dl-phone-search-menu" })] }) }) }));
 }
 const NO_SECTIONS = [];
 const NO_SOURCES = [];

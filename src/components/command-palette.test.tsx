@@ -192,7 +192,7 @@ describe("what it shows", () => {
     await type(field(), "sound");
     expect(headings()).toEqual(["Pages", "To-dos"]);
     await click(trigger);
-    await click(all('[role="menuitem"]').find((r) => r.textContent?.includes("Only to-dos")));
+    await click(all('[role^="menuitem"]').find((r) => r.textContent?.includes("Only to-dos")));
     await settle(200);
     expect(field()!.value).toBe("sound");
     expect(headings()).toEqual(["To-dos"]);

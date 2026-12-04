@@ -132,8 +132,11 @@
 /* Pressed: the family's icon press. The glyph turns white, with no box
    behind it. The magnifying glass keeps its outline and never fills its
    lens (the owner's call, 0.15.1). The press itself is the phone's, with
-   the search rows and Cancel below. */
-.dl-phone-icon:active:not(:is(:disabled, [aria-disabled="true"], [aria-busy="true"])) {
+   the search rows and Cancel below, and from 0.20 it comes from the
+   pointer where the app runs `watchPress` (`data-pressed`), from `:active`
+   where it does not. */
+:where(html:not([data-dl-press])) .dl-phone-icon:active:not(:is(:disabled, [aria-disabled="true"], [aria-busy="true"])),
+.dl-phone-icon[data-pressed]:not(:is(:disabled, [aria-disabled="true"], [aria-busy="true"])) {
   background: none;
   color: var(--dl-fg, #fff);
 }
@@ -256,10 +259,35 @@
    brightens, at once, as everything in this sheet does. Nothing is drawn
    behind it. It is written as `scale`, not `transform`, so it adds to
    whatever transform the app gives the control. A control that is disabled
-   or busy shows no press. */
-:is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row):active:not(:is(:disabled, [aria-disabled="true"], [aria-busy="true"])) {
+   or busy shows no press.
+
+   From 0.20 (P6 from mail's details pass) it is the family's press from
+   the pointer, as the create button and a phone tab have had since 0.14.
+   The three carry `dl-press`, and `watchPress()` marks the one under the
+   finger `data-pressed` as it lands and `data-released` for one settle
+   after the lift. A touch browser applies `:active` only once the tap is
+   over, so the press used to show after the finger had gone. While a
+   watcher runs (`data-dl-press` on <html>) `:active` draws nothing here, or
+   it would press the control a second time. An app with no watcher keeps
+   the `:active` press, as before. */
+:where(html:not([data-dl-press])) :is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row):active:not(:is(:disabled, [aria-disabled="true"], [aria-busy="true"])),
+:is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row)[data-pressed]:not(:is(:disabled, [aria-disabled="true"], [aria-busy="true"])) {
   scale: var(--dl-press-scale, 0.97);
   filter: brightness(var(--dl-press-bright, 1.12));
+}
+/* The lift: one settle back from the pressed size, over --dl-t-tab-settle
+   (140ms) on the family's curve. `watchPress` takes the mark off when it
+   ends, so nothing runs at rest. */
+:is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row)[data-released] {
+  animation: dl-press-settle var(--dl-t-tab-settle, 140ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+/* The same keyframes as motion.css, under the same name, so this sheet
+   needs no other. It ends on the control's own resting values. */
+@keyframes dl-press-settle {
+  from {
+    scale: var(--dl-press-scale, 0.97);
+    filter: brightness(var(--dl-press-bright, 1.12));
+  }
 }
 /* Disabled, and busy (the owner's pick on 2026-11-23): 45% opaque, the
    normal cursor, and no press (the rules above leave them out). A busy
@@ -268,14 +296,22 @@
   opacity: var(--dl-disabled-opacity, 0.45);
   cursor: default;
 }
-/* Under reduced motion it only brightens: the app's own switch where it
-   has spoken (`data-dl-motion` on <html>), the system's setting otherwise. */
-html[data-dl-motion="reduce"] :is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row):active {
+/* Under reduced motion it only brightens and lets go at once: the app's
+   own switch where it has spoken (`data-dl-motion` on <html>), the
+   system's setting otherwise. A key sends no pointer event, so a control
+   the keyboard runs never moves. */
+html[data-dl-motion="reduce"] :is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row):is(:active, [data-pressed]) {
   scale: none;
 }
+html[data-dl-motion="reduce"] :is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row)[data-released] {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-dl-motion="full"]) :is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row):active {
+  html:not([data-dl-motion="full"]) :is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row):is(:active, [data-pressed]) {
     scale: none;
+  }
+  html:not([data-dl-motion="full"]) :is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row)[data-released] {
+    animation: none;
   }
 }
 

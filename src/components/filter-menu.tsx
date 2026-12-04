@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FocusEvent, type ReactElement, type ReactNode, type RefObject } from "react";
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cx } from "./cx.js";
 import { CheckGlyph, ChevronLeftGlyph, ChevronRightGlyph, FilterGlyph } from "./icons.js";
 import {
@@ -16,6 +17,7 @@ import {
   MenuSubContent,
   MenuSubTrigger,
   MenuTrigger,
+  pickHandlers,
   type MenuContentProps,
 } from "./menu.js";
 
@@ -25,7 +27,12 @@ export type FilterOption = {
   label: ReactNode;
   /** How many results it leaves, at the row's right end. Format it with `filterCount`. */
   count?: ReactNode;
-  /** Ticks the row, for a switch that is on (mail's "Only people"). A ticked row shows no count. */
+  /**
+   * Ticks the row, for a switch that is on (mail's "Only people"). A ticked
+   * row shows no count. A row with `checked`, true or false, is a switch: a
+   * screen reader hears it as a checkbox in the menu, on or off. Leave it
+   * out for a row that adds a filter.
+   */
   checked?: boolean;
   onSelect: () => void;
 };
@@ -108,15 +115,51 @@ export function filterCount(count: number | undefined, capped = false): string {
 
 function OptionRow({ option }: { option: FilterOption }): ReactNode {
   const count = option.count;
+  const text = <span className="dl-filter-text">{option.label}</span>;
+  const end = option.checked ? (
+    <CheckGlyph className="dl-menu-end" />
+  ) : count !== undefined && count !== null && count !== "" ? (
+    <span className="dl-filter-count">{count}</span>
+  ) : null;
+  if (option.checked === undefined) {
+    return (
+      <MenuItem onClick={option.onSelect}>
+        {text}
+        {end}
+      </MenuItem>
+    );
+  }
   return (
-    <MenuItem onClick={option.onSelect}>
-      <span className="dl-filter-text">{option.label}</span>
-      {option.checked ? (
-        <CheckGlyph className="dl-menu-end" />
-      ) : count !== undefined && count !== null && count !== "" ? (
-        <span className="dl-filter-count">{count}</span>
-      ) : null}
-    </MenuItem>
+    <SwitchRow checked={option.checked} onSelect={option.onSelect}>
+      {text}
+      {end}
+    </SwitchRow>
+  );
+}
+
+/**
+ * A row that ticks: a switch, on or off. It is Base UI's checkbox item, so
+ * a screen reader hears a `menuitemcheckbox` with `aria-checked` and knows
+ * which filters are on (0.20, K10 from mail's details pass); until then it
+ * was a plain row with a tick drawn on it. The look is the plain row's: the
+ * same class, the tick or the count drawn by the row itself, and the same
+ * pick that closes the menu and blinks. The app keeps the state, so the
+ * row is controlled and a pick runs `onSelect`.
+ */
+function SwitchRow({ checked, onSelect, children }: { checked: boolean; onSelect: () => void; children: ReactNode }): ReactNode {
+  const marks = pickHandlers(true, onSelect as never, undefined);
+  return (
+    <MenuPrimitive.CheckboxItem
+      data-slot="menu-item"
+      data-variant="default"
+      className="dl-menu-item"
+      checked={checked}
+      closeOnClick
+      onClick={marks.onClick as MenuPrimitive.CheckboxItem.Props["onClick"]}
+      onPointerUp={marks.onPointerUp as MenuPrimitive.CheckboxItem.Props["onPointerUp"]}
+    >
+      {children}
+    </MenuPrimitive.CheckboxItem>
   );
 }
 

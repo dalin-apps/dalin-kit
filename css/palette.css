@@ -234,7 +234,16 @@ html[data-dl-motion="reduce"] :is(.dl-palette, .dl-palette-dim) {
   cursor: default;
   pointer-events: none;
 }
-.dl-palette-row:active:not([data-disabled], [aria-disabled="true"]) {
+/* From 0.20 (P6 from mail's details pass) the press comes from the
+   pointer where the app runs `watchPress()`: the row is marked
+   `data-pressed` as the finger or the button lands, so a touch screen
+   shows it under the finger and not after the tap. While a watcher runs
+   (`data-dl-press` on <html>) `:active` draws nothing here. The look stays
+   the row's own: a dim, with no shrink and no settle, so reduced motion
+   has nothing to still. A key sends no pointer event, so Enter runs a row
+   with no press. */
+:where(html:not([data-dl-press])) .dl-palette-row:active:not([data-disabled], [aria-disabled="true"]),
+.dl-palette-row[data-pressed]:not([data-disabled], [aria-disabled="true"]) {
   background: var(--dl-overlay-hover, oklch(1 0 0 / 0.08));
   filter: brightness(var(--dl-press-dim, 0.92));
 }

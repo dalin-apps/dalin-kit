@@ -15,6 +15,7 @@ import {
 import { Dialog } from "@base-ui/react/dialog";
 import { registerToastDock } from "../toast/toast-dock.js";
 import { pushBackEntry, type BackEntry } from "./back-entry.js";
+import { PRESS_CLASS } from "../helpers/press.js";
 import { cx } from "./cx.js";
 import { SearchGlyph } from "./icons.js";
 import { useLongPress } from "./long-press.js";
@@ -309,7 +310,7 @@ function PhoneRow({
   return (
     <button
       type="button"
-      className={cx("dl-phone-search-row", className)}
+      className={cx("dl-phone-search-row", PRESS_CLASS, className)}
       data-held={held ? "" : undefined}
       data-pressing={pressing ? "" : undefined}
       data-dim={dim === "waiting" ? "waiting" : dim ? "" : undefined}
@@ -813,7 +814,7 @@ export function PhoneSearch({
               )}
               {fieldEnd}
             </div>
-            <Dialog.Close className="dl-phone-search-cancel">{cancelLabel}</Dialog.Close>
+            <Dialog.Close className={`dl-phone-search-cancel ${PRESS_CLASS}`}>{cancelLabel}</Dialog.Close>
           </form>
           <div className="dl-phone-search-body" data-own-scroller={ownScroller && asked && children != null ? "" : undefined}>
             {asked ? (
@@ -832,7 +833,7 @@ export function PhoneSearch({
             ) : (
               <>
                 {action ? (
-                  <button type="button" className="dl-phone-search-row dl-phone-search-action" onClick={() => choose(action)}>
+                  <button type="button" className={`dl-phone-search-row dl-phone-search-action ${PRESS_CLASS}`} onClick={() => choose(action)}>
                     {action.icon}
                     <span className="dl-phone-search-one">{action.label}</span>
                   </button>

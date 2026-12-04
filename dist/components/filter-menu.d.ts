@@ -6,7 +6,12 @@ export type FilterOption = {
     label: ReactNode;
     /** How many results it leaves, at the row's right end. Format it with `filterCount`. */
     count?: ReactNode;
-    /** Ticks the row, for a switch that is on (mail's "Only people"). A ticked row shows no count. */
+    /**
+     * Ticks the row, for a switch that is on (mail's "Only people"). A ticked
+     * row shows no count. A row with `checked`, true or false, is a switch: a
+     * screen reader hears it as a checkbox in the menu, on or off. Leave it
+     * out for a row that adds a filter.
+     */
     checked?: boolean;
     onSelect: () => void;
 };

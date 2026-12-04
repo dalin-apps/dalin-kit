@@ -8,7 +8,7 @@ import { StrictMode, act, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ACCENTS, RENDER, contrast, hex } from "../../test/color.js";
-import { readCss, ruleFor, ruleNaming } from "../../test/css.js";
+import { readCss, ruleFor, ruleNaming, rulesWith } from "../../test/css.js";
 import { all, click, key, mount, one, press, settle, type, withDom, withToast } from "../../test/dom.js";
 import { readToastCovered } from "../toast/toast-dock.js";
 import { PhoneHeader, PhoneHeaderIcon, type PhoneHeaderProps } from "./phone-header.js";
@@ -109,7 +109,7 @@ describe("<PhoneHeader>", () => {
     const html = renderToStaticMarkup(refresh);
     expect(html).toContain('aria-label="Refresh"');
     expect(html).toContain('type="button"');
-    expect(html).toContain('class="dl-phone-icon"');
+    expect(html).toContain('class="dl-phone-icon dl-press"');
   });
 });
 
@@ -185,7 +185,7 @@ describe("<PhoneSearch>", () => {
     await mount(<Search />);
     await tapSearch();
     const head = one(".dl-phone-search-head")!;
-    expect([...head.children].map((child) => child.className)).toEqual(["dl-phone-search-field", "dl-phone-search-cancel"]);
+    expect([...head.children].map((child) => child.className.replace(" dl-press", ""))).toEqual(["dl-phone-search-field", "dl-phone-search-cancel"]);
     expect(one(".dl-phone-search-cancel")?.textContent).toBe("Cancel");
   });
 
@@ -888,7 +888,8 @@ describe("phone.css, the header", () => {
 
   it("draws no box behind a pressed icon: it turns white, and the glass keeps its lens open", () => {
     const ready = ':not(:is(:disabled, [aria-disabled="true"], [aria-busy="true"]))';
-    const pressed = ruleFor(css, `.dl-phone-icon:active${ready}`);
+    const pressed = ruleNaming(css, `.dl-phone-icon[data-pressed]${ready}`);
+    expect(ruleNaming(css, `:where(html:not([data-dl-press])) .dl-phone-icon:active${ready}`)).toBe(pressed);
     expect(pressed).toContain("background: none");
     expect(pressed).toContain("color: var(--dl-fg, #fff)");
     expect(css).not.toMatch(/\.dl-phone-search-icon:active[^{]*\{[^}]*fill/);
@@ -911,8 +912,13 @@ describe("phone.css, search", () => {
     expect(toast).toContain("--dl-toast-over-z: var(--dl-z-toast, 60);");
   });
 
-  it("opens and closes at once: no transition, no animation", () => {
-    expect(css).not.toMatch(/transition|animation/);
+  it("opens and closes at once: no transition, and no animation but the press's settle on the lift", () => {
+    expect(css).not.toMatch(/transition/);
+    const animations = [...css.matchAll(/animation:\s*([^;]+);/g)].map((m) => m[1]!.trim().split(" ")[0]);
+    expect(new Set(animations)).toEqual(new Set(["dl-press-settle", "none"]));
+    const settles = rulesWith(css, "").filter(([, body]) => body.includes("animation: dl-press-settle"));
+    expect(settles).toHaveLength(1);
+    expect(settles[0]![0]).toContain("[data-released]");
   });
 
   it("puts the field in the title row's place: 40px tall, 7px corners, on the raised step", () => {

@@ -1,9 +1,10 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cx } from "./cx.js";
 import { CheckGlyph, ChevronLeftGlyph, ChevronRightGlyph, FilterGlyph } from "./icons.js";
-import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger, MenuTrigger, } from "./menu.js";
+import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger, MenuTrigger, pickHandlers, } from "./menu.js";
 /**
  * A count for a filter row, with "+" past a cap: "1,000+". Pass `capped`
  * when the server stopped counting.
@@ -15,7 +16,25 @@ export function filterCount(count, capped = false) {
 }
 function OptionRow({ option }) {
     const count = option.count;
-    return (_jsxs(MenuItem, { onClick: option.onSelect, children: [_jsx("span", { className: "dl-filter-text", children: option.label }), option.checked ? (_jsx(CheckGlyph, { className: "dl-menu-end" })) : count !== undefined && count !== null && count !== "" ? (_jsx("span", { className: "dl-filter-count", children: count })) : null] }));
+    const text = _jsx("span", { className: "dl-filter-text", children: option.label });
+    const end = option.checked ? (_jsx(CheckGlyph, { className: "dl-menu-end" })) : count !== undefined && count !== null && count !== "" ? (_jsx("span", { className: "dl-filter-count", children: count })) : null;
+    if (option.checked === undefined) {
+        return (_jsxs(MenuItem, { onClick: option.onSelect, children: [text, end] }));
+    }
+    return (_jsxs(SwitchRow, { checked: option.checked, onSelect: option.onSelect, children: [text, end] }));
+}
+/**
+ * A row that ticks: a switch, on or off. It is Base UI's checkbox item, so
+ * a screen reader hears a `menuitemcheckbox` with `aria-checked` and knows
+ * which filters are on (0.20, K10 from mail's details pass); until then it
+ * was a plain row with a tick drawn on it. The look is the plain row's: the
+ * same class, the tick or the count drawn by the row itself, and the same
+ * pick that closes the menu and blinks. The app keeps the state, so the
+ * row is controlled and a pick runs `onSelect`.
+ */
+function SwitchRow({ checked, onSelect, children }) {
+    const marks = pickHandlers(true, onSelect, undefined);
+    return (_jsx(MenuPrimitive.CheckboxItem, { "data-slot": "menu-item", "data-variant": "default", className: "dl-menu-item", checked: checked, closeOnClick: true, onClick: marks.onClick, onPointerUp: marks.onPointerUp, children: children }));
 }
 function FacetRows({ facet }) {
     if (!facet.options?.length)

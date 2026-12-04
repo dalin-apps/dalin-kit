@@ -228,8 +228,8 @@ function pointerPick(event: ReactMouseEvent<Element>): boolean {
   return up !== null && up.row === event.currentTarget && Date.now() - up.at < 500;
 }
 
-/** The handlers that mark a pick, laid over the app's own. */
-function pickHandlers(
+/** The handlers that mark a pick, laid over the app's own. The filter's ticked rows take them too. */
+export function pickHandlers(
   closes: boolean,
   onClick: ((event: never) => void) | undefined,
   onPointerUp: ((event: never) => void) | undefined,

@@ -2,6 +2,7 @@
 
 import type { ComponentProps, ReactNode } from "react";
 import type { DalinApp } from "./apps.js";
+import { PRESS_CLASS } from "../helpers/press.js";
 import { cx } from "./cx.js";
 import { FamilySwitcher } from "./family-switcher.js";
 import { SearchGlyph } from "./icons.js";
@@ -19,10 +20,14 @@ export type PhoneHeaderIconProps = Omit<ComponentProps<"button">, "aria-label"> 
  * One plain icon on the phone's title row: a 20px glyph in a 44px target,
  * muted, with no box behind it at rest or when pressed. Pass the glyph as
  * its child. The header's search icon is one of these, drawn for you.
+ *
+ * It carries `dl-press`, so it takes the family's press from the pointer
+ * where the app runs `watchPress` (0.20): pressed as the finger lands, one
+ * settle on the lift. An app's own `:active` press must leave it out.
  */
 export function PhoneHeaderIcon({ label, className, type = "button", children, ...props }: PhoneHeaderIconProps): ReactNode {
   return (
-    <button type={type} data-slot="phone-header-icon" className={cx("dl-phone-icon", className)} aria-label={label} {...props}>
+    <button type={type} data-slot="phone-header-icon" className={cx("dl-phone-icon", PRESS_CLASS, className)} aria-label={label} {...props}>
       {children}
     </button>
   );

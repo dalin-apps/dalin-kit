@@ -2,7 +2,7 @@
 
 The parts the four dalin apps share: mail, calendar, notes and drive. Each app hand-built its own sidebar, toasts, menus and tokens, and they drifted. The kit holds what the owner has decided is the same everywhere, so a decision is made once and every app reads it.
 
-Version 0.19.0 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, the dot, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.19.0 is listed under "Moving an app from 0.18.1 to 0.19", "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
+Version 0.20.0 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, the dot, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.20.0 is listed under "Moving an app from 0.19 to 0.20", "Moving an app from 0.18.1 to 0.19", "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
 
 ## Install
 
@@ -70,6 +70,65 @@ Before 0.6 a third line set `--dl-focus-ring: var(--dl-accent)`. The kit defines
 The toast and the helpers import from `@dalin/kit`, and every component from `@dalin/kit/components`.
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
+
+## Moving an app from 0.19 to 0.20
+
+0.20 closes four gaps that mail's details pass found and could not close from the app side. An app that moves its pin gets three of them at once: a failure holds on the phone, a filter row says whether it is on, and search presses as the finger lands wherever the app runs `watchPress`. The keycap on a toast's button waits for an app to pass a key.
+
+| Detail | What the kit gives | What each app does |
+| --- | --- | --- |
+| A failure holds 4s on the phone, with a button or without (P10) | The phone's announce hold in `<Toaster>` | Nothing |
+| A filter row that ticks tells a screen reader whether it is on (K10) | A row with `checked` is Base UI's checkbox item, a `menuitemcheckbox` with `aria-checked` | Updates any test that finds those rows by the `menuitem` role |
+| Search presses as the finger lands (P6) | `dl-press` on the phone header's icons, the search rows and Cancel, and the pointer's mark on a palette row | Mail and calendar change only their pin. Notes and drive get it once they start `watchPress` |
+| A toast's button can show its key (K2) | `toastAction({ label, onClick, keyHint })` and the keycap in `toast.css` | Nothing, unless it wants the cap. Mail can pass `keyHint: "Z"` on its Undo |
+
+### A failure that holds on the phone
+
+On the phone a toast pops above the pill, holds, then dives behind it. A toast with a button held for 4s and anything else for 1.15s, so a refused write said with `toast.error` and no button was gone before it could be read. A failure now holds for 4s with a button or without, the hold the desktop already gave it. Success, info, warning, a bare toast and a progress toast keep 1.15s when they have no button, and any toast with a button keeps 4s. A burst holds as long as its longest toast, as before.
+
+No app changes anything. Every app's `toast.error` holds with the pin.
+
+### A filter row that says it is on
+
+`<FilterMenu>` drew a tick on a row whose `checked` was true and nothing else, so a screen reader read "Only people" the same way on and off. A row that passes `checked`, true or false, is now Base UI's checkbox item. A screen reader hears a checkbox in the menu (`role="menuitemcheckbox"`) and whether it is checked (`aria-checked`). A row with no `checked` stays a plain `menuitem`. Nothing a sighted reader sees changes: the row keeps its class, its tick or its count, the pick that closes the menu, and the blink.
+
+The rows change with the pin in every app. What an app checks is its tests, since a test that finds rows by the `menuitem` role no longer finds a switch row:
+
+- Mail: `universal-search.test.tsx` and `mobile-search-scope.test.tsx` find the flag rows, the scope rows and the Mailbox list with `[role="menuitem"]`. They read `[role^="menuitem"]` instead, as the kit's own tests do.
+- Calendar: the palette filter's "All calendars" row and its calendar rows pass `checked`, so a test that finds them by the `menuitem` role changes the same way.
+- Drive: the Source and Kind rows pass `checked`. `e2e/search-shots.spec.ts` finds "Folders 4" with `getByRole("menuitem")`, which becomes `getByRole("menuitemcheckbox")`.
+- Notes: its filter is a `choice`, whose rows were radio rows already. Nothing changes.
+
+### Search that presses as the finger lands
+
+The phone header's icons, the search sheet's rows, its create row and Cancel pressed from `:active`. A touch browser applies `:active` only once the tap is over, so mail's search glass and search rows shrank after the finger had lifted, while its tabs and its plus pressed as the finger landed. They carry `dl-press` now. Where the app runs `watchPress`, the control is 0.97 and brighter from the first frame of the press, and settles back once over 140ms on the lift, as a phone tab has since 0.14. Under reduced motion it only brightens and lets go at once. A key sends no pointer event, so a control the keyboard runs never moves. `phone.css` draws all of this itself and needs no other sheet.
+
+The watcher marks a palette row (`.dl-palette-row`) too, and the row keeps its own look: the highlight, one step darker, with no shrink and no settle. On a touch screen the desktop palette now shows its press under the finger as well.
+
+While a watcher runs, `:active` draws none of these. An app with no watcher keeps the `:active` press, as before.
+
+- Mail runs `watchPress` in `app-toaster.tsx`, and the phone shell's press in its `globals.css` already leaves `.dl-press` out. It changes only its pin.
+- Calendar runs `watchPress`, and its press in `phone.css` leaves `.dl-press` out. It changes only its pin.
+- Notes and drive run no watcher, so their header icons and search rows press from `:active` as they did. Once either starts `watchPress`, its own `:active` press has to leave `.dl-press` out, as mail's and calendar's do, or these controls press a second time after the lift. The steps are under "Moving an app from 0.13 to 0.14".
+
+The filter glyph at the end of the search field keeps its `:active` press. Base UI marks a menu's trigger `data-pressed` for as long as its menu is open, so the watcher's mark can't share that control.
+
+### A key on a toast's button
+
+A toast's Undo had nowhere to show its key. `toastAction` builds Sonner's action with an optional `keyHint`, a single key such as "Z":
+
+```tsx
+import { toast } from "sonner";
+import { toastAction } from "@dalin/kit";
+
+toast.success("Archived", {
+  action: toastAction({ label: "Undo", onClick: undo, keyHint: "Z" }),
+});
+```
+
+The kit draws the key as the family's keycap (`<Kbd>`), 8px after the label, in the desktop column alone. It is hidden on the phone, on a phone page with no pill, and on a screen whose pointer can't hover, since a key means nothing there. The cap is hidden from a screen reader, so the button is still named "Undo", and the key is said on the button as its `aria-keyshortcuts`. The cap's face comes from `menu.css`, which every app loads for its menus. With no `keyHint`, `toastAction` returns the action as written, and a toast built the old way, with `action: { label, onClick }`, looks as it did.
+
+No app has to pass a key. Mail can pass `keyHint: "Z"` on the Undo toasts that Z already undoes. Before it does, `newestUndo` in `src/lib/go-keys.ts` has to stop finding the button by its whole text, which reads "UndoZ" once the cap is in it. It can read the text with the `.dl-toast-key` part left out, or look for `aria-keyshortcuts="Z"`. Calendar, notes and drive pass a key only where a toast's action has one of its own.
 
 ## Moving an app from 0.18.1 to 0.19
 
@@ -794,6 +853,8 @@ const swipe = useStackSwipe({ zone: "pill", onTick: tick });
 ```
 
 Raise toasts with sonner's own `toast.success`, `toast.error`, `toast.warning`, `toast.info`, `toast.loading` and `toast.message`. Each kind gets its tint from the kit. For an Undo toast, `toastLine("Gate code", "archived")` puts the item's name first and lets it shorten, so the verb and the button always show whole.
+
+An action that runs from a key can show it: `action: toastAction({ label: "Undo", onClick: undo, keyHint: "Z" })` draws the key as a keycap after the label in the desktop column, and never on the phone (0.20, see "A key on a toast's button").
 
 ### `<Toaster>` props
 
@@ -1589,7 +1650,7 @@ import { FilterMenu, filterCount } from "@dalin/kit/components";
 />
 ```
 
-The menu holds, in order, an optional `choice` (a radio group under its label), the `facets`, then the `groups` of plain rows. A facet is a submenu on a computer. On a phone it is a page swapped into the same menu, with a back row at its top, since a submenu has nowhere to open on a narrow screen. A facet's `options` may be undefined while they load: `onFacetOpen` gets the facet's key when its list opens, and null when the list or the menu closes, so the app fetches counts only for what is on screen. A row's `count` sits at its right end; `filterCount(n, capped)` formats one, with a plus past a cap. A `checked` row shows a tick in place of a count.
+The menu holds, in order, an optional `choice` (a radio group under its label), the `facets`, then the `groups` of plain rows. A facet is a submenu on a computer. On a phone it is a page swapped into the same menu, with a back row at its top, since a submenu has nowhere to open on a narrow screen. A facet's `options` may be undefined while they load: `onFacetOpen` gets the facet's key when its list opens, and null when the list or the menu closes, so the app fetches counts only for what is on screen. A row's `count` sits at its right end; `filterCount(n, capped)` formats one, with a plus past a cap. A `checked` row shows a tick in place of a count. A row that passes `checked`, true or false, is a checkbox in the menu to a screen reader, with `aria-checked` saying whether it is on (0.20). A row that leaves `checked` out stays a plain row.
 
 A press on the glyph keeps focus where it was, so the caret stays in the field. A pick of the `choice` keeps the menu open unless the choice says `closes`, and as the menu closes it hands focus back to what had it when it opened (the field, or the glyph when the keyboard opened it), unless something else has taken it since, such as a dialog the pick opened, or `finalFocus` says otherwise (it is `<MenuContent>`'s prop, passed through). The hand-off waits for the menu to leave, however long that takes, and is over once it has: from then on the glyph keeps a focus the reader's own Tab gives it. The kit has no tooltip of its own, so `tooltip` wraps the trigger in the app's. The control is 28px with a 16px glyph on a computer, and 44px with a 20px glyph on a phone. Its menu stands two steps over the command palette, so it opens over the palette from its `filter` slot.
 
@@ -2018,7 +2079,7 @@ useEffect(() => watchPress(), []);
 
 It draws the phone's press from the pointer and not from `:active`. From `pointerdown` the pressed control carries `data-pressed` (`PRESSED_ATTR`), until the pointer lifts, is cancelled or slides off it. A lift on the control then marks it `data-released` (`RELEASED_ATTR`) for the 140ms settle, and the mark goes when the settle ends. `<html>` carries `data-dl-press` (`PRESS_WATCH_ATTR`) while a watcher runs, which is how `create.css` knows to leave `:active` alone on the phone.
 
-It marks the create button (`dl-create`, `dl-create-glass`, and the button around a glass layer) and any control with the class `dl-press` (`PRESS_CLASS`), and leaves one that is disabled or busy alone. `pressTarget(target)` is that rule for one event target. `watchPress({ reducedMotion })` takes the app's own motion reader for this watcher alone; left out, it follows the kit's. The steps for an app are under "Moving an app from 0.13 to 0.14".
+It marks the create button (`dl-create`, `dl-create-glass`, and the button around a glass layer), any control with the class `dl-press` (`PRESS_CLASS`) and a palette row (`dl-palette-row`), and leaves one that is disabled or busy alone. The phone header's icons, the search rows and Cancel carry `dl-press` from 0.20. `pressTarget(target)` is that rule for one event target. `watchPress({ reducedMotion })` takes the app's own motion reader for this watcher alone; left out, it follows the kit's. The steps for an app are under "Moving an app from 0.13 to 0.14".
 
 ### Focus handed back with no ring
 

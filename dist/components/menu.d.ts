@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode } from "react";
+import { type ComponentProps, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 /**
  * The family's menu: shadcn's Base UI dropdown menu, restyled once and
@@ -79,6 +79,11 @@ export declare const MENU_PICKED_ATTR = "data-picked";
  * close. Paint only: nothing waits on it.
  */
 export declare function markMenuPick(row: Element): void;
+/** The handlers that mark a pick, laid over the app's own. The filter's ticked rows take them too. */
+export declare function pickHandlers(closes: boolean, onClick: ((event: never) => void) | undefined, onPointerUp: ((event: never) => void) | undefined): {
+    onPointerUp: (event: ReactPointerEvent<Element>) => void;
+    onClick: (event: ReactMouseEvent<Element>) => void;
+};
 /**
  * A row. A click on it runs `onClick` at once and closes the menu, and a
  * row picked with the pointer blinks off for `--dl-t-pick` (60ms) before the
