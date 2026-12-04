@@ -14,14 +14,15 @@ export type ToastBandPeek = "cards" | "low" | null;
  * pill, and how far. Not over a line, where the band lies on the slivers
  * already. Not while the stack is fanned out, where each toast takes its
  * own taps. Not during a flight, when the other cards are faded out and the
- * toast in the air has a button of its own just above. Under a pinned toast
- * the edge of the first card behind it shows in the gap under the pin.
+ * toast in the air has a button of its own just above. Under pinned toasts
+ * the edge of the first card behind them shows in the gap under the lowest
+ * pin, and a stack that is all pins has no card there to show one.
  */
 export declare function peekOf(stack: {
     onLine: boolean;
     expanded: boolean;
     flying: boolean;
-    pinned: boolean;
+    pins: number;
     count: number;
 }): ToastBandPeek;
 /**

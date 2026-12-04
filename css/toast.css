@@ -457,9 +457,11 @@
   /* Where a toast stands clear of the dock: 14px over the pill. The announce
      happens there, a fanned stack starts there, and a pinned toast holds
      there. --notif-base is that height for the announce and the fan; it is
-     the floor, raised a card while a pinned toast holds the floor itself. */
+     the floor, raised a card for each pinned toast holding a place above
+     it. --notif-step is one card higher: a card's height and a 10px gap. */
   --notif-floor: calc(var(--dl-bar-h) + 14px);
   --notif-base: var(--notif-floor);
+  --notif-step: calc(var(--dl-bar-h) + 10px);
   /* The docked toast wears the bar's glass. Every rule below reads the three
      names the desktop reads, so they are pointed at the phone's here, on the
      list, and nothing else changes. `toast-solid` (the end of this file)
@@ -904,10 +906,20 @@
    Only while the stack is tucked: a fan-out lays it out with the rest. These
    rules come after OVER A LINE and outweigh the collapsed slot, the announce
    and the dive, so a pinned toast holds whatever the rest of the stack is
-   doing. */
+   doing.
+
+   STACKED PINS (0.21, W9 from mail's details pass). Mail holds two sends at
+   once, and an invitation answer can be held beside them, so two or three
+   pinned toasts can be up together. Each holds its own place, one card
+   (--notif-step) above the pinned toast older than it: the oldest on the
+   floor, the next one card higher, the third two cards higher. Every pill
+   and its button can be tapped. A fourth would share the third's place.
+   Sonner puts the newest card first in the list, so the pins older than a
+   card are the siblings after it, and --pin-slot counts them. A card being
+   removed holds no place, so the pins above it start down as it goes. */
 [data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone)
   [data-sonner-toast].toast-pinned[data-mounted="true"][data-expanded="false"]:not([data-removed="true"]) {
-  --y: translateY(calc(-1 * var(--notif-floor))) !important;
+  --y: translateY(calc(-1 * (var(--notif-floor) + var(--pin-slot, 0) * var(--notif-step)))) !important;
   opacity: 1 !important;
   animation: none !important;
   z-index: var(--dl-toast-over-z, 60) !important;
@@ -920,16 +932,99 @@
 [data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone) [data-sonner-toast].toast-pinned [data-button] {
   pointer-events: auto !important;
 }
-/* A toast that arrives meanwhile announces one card higher and dives past
-   the pinned one. So does a toast behind the pinned one that is announced
-   again (AGAIN above). */
-[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-stack-open):has(
-    [data-sonner-toast].toast-pinned[data-front="false"]
-  ),
-[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-stack-open):where(.toast-again):has(
-    [data-sonner-toast].toast-pinned:not([data-again])
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone)
+  [data-sonner-toast].toast-pinned[data-mounted="true"][data-expanded="false"]:not([data-removed="true"]):has(
+    ~ [data-sonner-toast].toast-pinned:not([data-removed="true"])
   ) {
-  --notif-base: calc(var(--notif-floor) + var(--dl-bar-h) + 10px);
+  --pin-slot: 1;
+}
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone)
+  [data-sonner-toast].toast-pinned[data-mounted="true"][data-expanded="false"]:not([data-removed="true"]):has(
+    ~ [data-sonner-toast].toast-pinned:not([data-removed="true"]) ~ [data-sonner-toast].toast-pinned:not([data-removed="true"])
+  ) {
+  --pin-slot: 2;
+}
+/* A pin released to its result (CALM) under a pin newer than it is announced
+   again in place (`toast-again`, `data-again`). For the hold its result
+   keeps the released pin's place, so the pins above it stay put and nothing
+   crosses. They settle as the result dives. */
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone).toast-announcing.toast-calm.toast-again
+  [data-sonner-toast].toast-pinned[data-mounted="true"][data-expanded="false"]:not([data-removed="true"]):has(
+    ~ [data-sonner-toast]:is(.toast-pinned, [data-again]):not([data-removed="true"])
+  ) {
+  --pin-slot: 1;
+}
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone).toast-announcing.toast-calm.toast-again
+  [data-sonner-toast].toast-pinned[data-mounted="true"][data-expanded="false"]:not([data-removed="true"]):has(
+    ~ [data-sonner-toast]:is(.toast-pinned, [data-again]):not([data-removed="true"])
+      ~ [data-sonner-toast]:is(.toast-pinned, [data-again]):not([data-removed="true"])
+  ) {
+  --pin-slot: 2;
+}
+/* THE SETTLE. When a pin goes, the pins above it come down a place over
+   --dl-t-base on the family's curve: as an older pin is dismissed (Undo),
+   and as an older pin's result dives. Under reduced motion they land at
+   once (`toast-still`, and Sonner's own rule for the system's setting). A
+   pin's rise from behind the dock keeps Sonner's transition. */
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone)
+  [data-sonner-toast].toast-pinned[data-mounted="true"][data-expanded="false"]:not([data-removed="true"]):has(
+    ~ [data-sonner-toast].toast-pinned[data-removed="true"]
+  ),
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone).toast-slotting.toast-calm.toast-again
+  [data-sonner-toast].toast-pinned[data-mounted="true"][data-expanded="false"]:not([data-removed="true"]):has(
+    ~ [data-sonner-toast][data-again]
+  ) {
+  transition:
+    transform var(--dl-t-base, 180ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    opacity 400ms,
+    height 400ms,
+    box-shadow 200ms;
+}
+/* A toast that arrives meanwhile announces above every pin and dives past
+   them: one card higher for each. So does a toast behind the pins that is
+   announced again (AGAIN above). A pin's own result announced again holds
+   the pin's place: one card higher for each pin older than it. */
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-stack-open):where(:not(.toast-again)):has(
+    [data-sonner-toast].toast-pinned[data-front="false"]:not([data-removed="true"])
+  ),
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-stack-open):where(.toast-again:not(.toast-calm)):has(
+    [data-sonner-toast].toast-pinned:not([data-again], [data-removed="true"])
+  ) {
+  --notif-base: calc(var(--notif-floor) + var(--notif-step));
+}
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-stack-open):where(:not(.toast-again)):has(
+    [data-sonner-toast].toast-pinned[data-front="false"]:not([data-removed="true"])
+      ~ [data-sonner-toast].toast-pinned:not([data-removed="true"])
+  ),
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-stack-open):where(.toast-again:not(.toast-calm)):has(
+    [data-sonner-toast].toast-pinned:not([data-again], [data-removed="true"])
+      ~ [data-sonner-toast].toast-pinned:not([data-again], [data-removed="true"])
+  ) {
+  --notif-base: calc(var(--notif-floor) + 2 * var(--notif-step));
+}
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-stack-open):where(:not(.toast-again)):has(
+    [data-sonner-toast].toast-pinned[data-front="false"]:not([data-removed="true"])
+      ~ [data-sonner-toast].toast-pinned:not([data-removed="true"])
+      ~ [data-sonner-toast].toast-pinned:not([data-removed="true"])
+  ),
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-stack-open):where(.toast-again:not(.toast-calm)):has(
+    [data-sonner-toast].toast-pinned:not([data-again], [data-removed="true"])
+      ~ [data-sonner-toast].toast-pinned:not([data-again], [data-removed="true"])
+      ~ [data-sonner-toast].toast-pinned:not([data-again], [data-removed="true"])
+  ) {
+  --notif-base: calc(var(--notif-floor) + 3 * var(--notif-step));
+}
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-stack-open):where(.toast-again.toast-calm):has(
+    [data-sonner-toast][data-again] ~ [data-sonner-toast].toast-pinned:not([data-removed="true"])
+  ) {
+  --notif-base: calc(var(--notif-floor) + var(--notif-step));
+}
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-stack-open):where(.toast-again.toast-calm):has(
+    [data-sonner-toast][data-again]
+      ~ [data-sonner-toast].toast-pinned:not([data-removed="true"])
+      ~ [data-sonner-toast].toast-pinned:not([data-removed="true"])
+  ) {
+  --notif-base: calc(var(--notif-floor) + 2 * var(--notif-step));
 }
 
 /* Appear for an arriving mobile toast: it rises up into place and settles at

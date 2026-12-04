@@ -71,6 +71,23 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.20 to 0.21
+
+0.21 closes one gap from mail's details pass (W9). Mail now holds two sends at once, and an invitation answer can be held during a message's hold, so two or three pinned toasts can be up together. On the desktop they stacked already. On the phone every pin held the same place 14px over the pill, so the second pill sat on the first and its Undo could not be tapped until the first one went.
+
+Each pinned toast on the phone now holds its own place. The oldest stands on the floor, 14px over the pill, as one pin always has. The next stands one card higher, a card's height and a 10px gap, and the third one card higher again. Every pill and its Undo can be tapped. A toast that arrives meanwhile announces above all of them and dives past them.
+
+When a pin goes, the pins above it come down a place over `--dl-t-base` (180ms) on `--dl-ease`. An Undo starts them down as the pin leaves. A pin that settles to its result, such as "Sent", holds its place for the hold, so nothing crosses it, and the pins above come down as it dives. Under reduced motion they land at once. A lone pin, the desktop column and every other toast look and move as they did.
+
+| App | What changes |
+| --- | --- |
+| Mail | Nothing but the pin. `undo-send.tsx` and `invite-answer.tsx` already raise each hold under its own id with `PINNED_TOAST`, and the kit gives each one its place |
+| Calendar | Nothing but the pin. It raises no pinned toast |
+| Drive | Nothing but the pin. It raises no pinned toast |
+| Notes | Nothing but the pin. It raises no pinned toast |
+
+A fourth pin would share the third's place. No app holds four.
+
 ## Moving an app from 0.19 to 0.20
 
 0.20 closes four gaps that mail's details pass found and could not close from the app side. An app that moves its pin gets three of them at once: a failure holds on the phone, a filter row says whether it is on, and search presses as the finger lands wherever the app runs `watchPress`. The keycap on a toast's button waits for an app to pass a key.
@@ -957,7 +974,7 @@ toast("Sending in 5s", {
 });
 ```
 
-A pinned toast (the class `toast-pinned`) stays in view until it is dismissed or loses the class. On the desktop it never tucks. On the phone it holds 14px above the pill with its content showing and its button pressable, and a toast that arrives meanwhile announces one card higher. It is for a toast whose button is the point of it, such as a send counting down.
+A pinned toast (the class `toast-pinned`) stays in view until it is dismissed or loses the class. On the desktop it never tucks. On the phone it holds 14px above the pill with its content showing and its button pressable. A second pinned toast holds one card higher and a third one card higher again, so every button can be tapped. When one goes, the pins above it settle down a place. A toast that arrives meanwhile announces above every pin. It is for a toast whose button is the point of it, such as a send counting down.
 
 A pinned toast's arrival is not an announce. It is in view already, so nothing pops and the cards behind it are not hidden for a hold. When it is released to its result under the same id, the result holds where the pinned toast stood and then tucks:
 

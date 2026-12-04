@@ -1,7 +1,7 @@
 "use client";
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useToastCovered, useToastDockState, useToastPillPresence } from "./toast-dock.js";
-import { toggleToastsExpanded, useToastCount, useToastFlying, useToastPinned, useToastsExpanded } from "./toast-stack.js";
+import { toggleToastsExpanded, useToastCount, useToastFlying, useToastPins, useToastsExpanded } from "./toast-stack.js";
 import { usePhoneLayout } from "./use-phone-layout.js";
 import { stackTick, useStackSwipe } from "./use-stack-swipe.js";
 /** How many cards Sonner shows behind the phone's dock: its own default. */
@@ -11,14 +11,15 @@ const PHONE_VISIBLE = 3;
  * pill, and how far. Not over a line, where the band lies on the slivers
  * already. Not while the stack is fanned out, where each toast takes its
  * own taps. Not during a flight, when the other cards are faded out and the
- * toast in the air has a button of its own just above. Under a pinned toast
- * the edge of the first card behind it shows in the gap under the pin.
+ * toast in the air has a button of its own just above. Under pinned toasts
+ * the edge of the first card behind them shows in the gap under the lowest
+ * pin, and a stack that is all pins has no card there to show one.
  */
 export function peekOf(stack) {
     if (stack.onLine || stack.expanded || stack.flying || stack.count === 0)
         return null;
-    if (stack.pinned)
-        return stack.count > 1 ? "low" : null;
+    if (stack.pins > 0)
+        return stack.count > stack.pins ? "low" : null;
     return "cards";
 }
 /**
@@ -65,7 +66,7 @@ export function ToastBand({ label = "Show notifications", ...host }) {
     const phone = usePhoneLayout();
     const dock = useToastDockState();
     const covered = useToastCovered();
-    const pinned = useToastPinned();
+    const pins = useToastPins();
     const flying = useToastFlying();
     const swipe = useStackSwipe({ zone: "band", ...host });
     // The band is mounted beside the bar, so it says a pill is on the page.
@@ -77,14 +78,14 @@ export function ToastBand({ label = "Show notifications", ...host }) {
     // space, which the chip now owns. Not on the bottom edge, where no sliver
     // shows, and not under a pinned toast, whose button sits right over them.
     const onLine = dock !== null && !covered;
-    if (onLine && (dock.line === 0 || pinned))
+    if (onLine && (dock.line === 0 || pins > 0))
         return null;
     const cards = Math.min(count, PHONE_VISIBLE);
     // Behind the pill the stack's top edge shows above the band's own box,
     // so the band reaches up over it (`data-peek`, toast.css). Under a pinned
-    // toast only the first card's edge shows, in the gap under the pin, and a
-    // pinned toast alone has no card behind it to show one.
-    const peek = peekOf({ onLine, expanded, flying, pinned, count });
+    // toast only the first card's edge shows, in the gap under the pin, and
+    // pinned toasts alone have no card behind them to show one.
+    const peek = peekOf({ onLine, expanded, flying, pins, count });
     const style = (onLine ? { "--dl-dock-line": `${dock.line}px`, "--toast-band-cards": cards } : peek ? { "--toast-band-cards": cards } : undefined);
     return (_jsx("button", { type: "button", className: onLine ? "toast-band toast-band-line" : "toast-band", style: style, "aria-label": label, "aria-expanded": expanded, "data-peek": peek ?? undefined, 
         // Under a cover the band is out of reach of a finger and should be out

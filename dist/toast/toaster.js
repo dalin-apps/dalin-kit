@@ -2,7 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Toaster as SonnerToaster, useSonner } from "sonner";
-import { setToastCount, setToastFlying, setToastPinned, setToastsExpanded, useToastsExpanded, } from "./toast-stack.js";
+import { setToastCount, setToastFlying, setToastPins, setToastsExpanded, useToastsExpanded, } from "./toast-stack.js";
 import { measureToastCover, refreshToastDock, setNamedToastCover, useToastDockState, useToastPill, } from "./toast-dock.js";
 import { holdTabStops } from "./tab-stops.js";
 import { watchCutTitles } from "./title-hint.js";
@@ -595,10 +595,10 @@ export function Toaster({ gateOpen = true, phoneMaxWidth, className: appClassNam
     useEffect(() => {
         setToastCount(toasts.length);
     }, [toasts.length]);
-    const anyPinned = toasts.some((t) => faceOf(t).pinned);
+    const pins = toasts.filter((t) => faceOf(t).pinned).length;
     useEffect(() => {
-        setToastPinned(anyPinned);
-    }, [anyPinned]);
+        setToastPins(pins);
+    }, [pins]);
     // Reset the toggle once the stack empties so the next toast starts tucked
     // behind the card rather than already fanned out.
     useEffect(() => {

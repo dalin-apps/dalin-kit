@@ -7,8 +7,8 @@ export declare function readToastCount(): number;
 export declare function useToastsExpanded(): boolean;
 export declare function setToastCount(value: number): void;
 export declare function useToastCount(): number;
-export declare function setToastPinned(value: boolean): void;
-export declare function useToastPinned(): boolean;
+export declare function setToastPins(value: number): void;
+export declare function useToastPins(): number;
 export declare function setToastFlying(value: boolean): void;
 export declare function useToastFlying(): boolean;
 //# sourceMappingURL=toast-stack.d.ts.map

@@ -101,10 +101,12 @@ describe("a pinned toast on the desktop", () => {
 
 describe("a pinned toast on the phone", () => {
   const PINNED = `${PHONE} [data-sonner-toast].toast-pinned[data-mounted="true"][data-expanded="false"]:not([data-removed="true"])`;
-  const [pinned, body] = rulesWith(css, PINNED).find(([selector]) => !selector.endsWith("> *"))!;
+  const [pinned, body] = rulesWith(css, PINNED).find(([selector]) => selector.endsWith(':not([data-removed="true"])'))!;
 
   it("holds the floor above the dock, content showing, with no animation", () => {
-    expect(body).toContain("--y: translateY(calc(-1 * var(--notif-floor))) !important");
+    expect(body).toContain(
+      "--y: translateY(calc(-1 * (var(--notif-floor) + var(--pin-slot, 0) * var(--notif-step)))) !important",
+    );
     expect(body).toContain("opacity: 1 !important");
     expect(body).toContain("animation: none !important");
   });
@@ -147,6 +149,8 @@ describe("a pinned toast on the phone", () => {
   it("raises the announce a card while it holds the floor, unless the stack is fanned", () => {
     const [selector, raise] = rulesWith(css, ":has( [data-sonner-toast].toast-pinned")[0]!;
     expect(selector).toContain(":not(.toast-stack-open)");
-    expect(raise).toContain("--notif-base: calc(var(--notif-floor) + var(--dl-bar-h) + 10px)");
+    expect(raise).toContain("--notif-base: calc(var(--notif-floor) + var(--notif-step))");
+    const base = rulesWith(css, PHONE).find(([list]) => list === PHONE)![1];
+    expect(base).toContain("--notif-step: calc(var(--dl-bar-h) + 10px)");
   });
 });

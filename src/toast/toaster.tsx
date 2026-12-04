@@ -7,7 +7,7 @@ import type { ToastT } from "sonner";
 import {
   setToastCount,
   setToastFlying,
-  setToastPinned,
+  setToastPins,
   setToastsExpanded,
   useToastsExpanded,
 } from "./toast-stack.js";
@@ -761,10 +761,10 @@ export function Toaster({
   useEffect(() => {
     setToastCount(toasts.length);
   }, [toasts.length]);
-  const anyPinned = toasts.some((t) => faceOf(t).pinned);
+  const pins = toasts.filter((t) => faceOf(t).pinned).length;
   useEffect(() => {
-    setToastPinned(anyPinned);
-  }, [anyPinned]);
+    setToastPins(pins);
+  }, [pins]);
 
   // Reset the toggle once the stack empties so the next toast starts tucked
   // behind the card rather than already fanned out.
