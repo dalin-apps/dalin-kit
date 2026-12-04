@@ -107,9 +107,12 @@ export const PINNED_TOAST = PINNED_CLASS;
 /** The phone's announce hold. A toast with a button holds as long as the
  *  desktop's does, because the announce is the only window its button can
  *  be pressed in (toast.css); once it tucks behind the pill the
- *  stack has to be fanned out first. */
+ *  stack has to be fanned out first. A failure holds as long too, with a
+ *  button or without (0.20, P10 in mail's details pass): a refused write
+ *  said in 1.15s was gone before it could be read. Every other kind keeps
+ *  the short hold. */
 function mobileHold(arrived) {
-    return arrived.some((t) => t.action) ? DESKTOP_ATTENTION_MS : ANNOUNCE_MS;
+    return arrived.some((t) => t.action || t.type === "error") ? DESKTOP_ATTENTION_MS : ANNOUNCE_MS;
 }
 /** The desktop's hold in the corner, where a failure counts as a question. */
 function desktopHold(arrived) {

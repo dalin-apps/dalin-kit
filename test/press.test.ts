@@ -93,10 +93,34 @@ describe("the phone's header icons, search rows and Cancel", () => {
     expect(body).not.toMatch(/background|box-shadow|outline/);
   });
 
-  it("only brighten under reduced motion, either switch", () => {
-    const still = rulesWith(css, ".dl-phone-search-row):active").filter(([, b]) => b.includes("scale: none"));
+  it("only brighten under reduced motion, either switch, from the pointer's mark or from :active", () => {
+    const still = rulesWith(css, ".dl-phone-search-row):is(:active, [data-pressed])").filter(([, b]) => b.includes("scale: none"));
     expect(still).toHaveLength(2);
-    for (const [selector] of still) expect(outweighs(selector, list), selector).toBe(true);
+    for (const [selector] of still) {
+      for (const press of splitList(list)) expect(outweighs(selector, press), `${selector} over ${press}`).toBe(true);
+    }
+  });
+
+  it("take the press from the pointer while a watcher runs, and from :active only where none does (0.20)", () => {
+    const presses = splitList(list);
+    expect(presses).toHaveLength(2);
+    expect(presses[0]!.startsWith(":where(html:not([data-dl-press])) ")).toBe(true);
+    expect(presses[0]).toContain(":active");
+    expect(presses[1]).toBe(`:is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row)[data-pressed]${READY})`);
+    // No :active press is left that a running watcher would not switch off.
+    for (const [selector] of rulesWith(css, ":active").filter(([, b]) => b.includes("scale: var"))) {
+      for (const one of splitList(selector).filter((s) => s.includes(":active"))) expect(one).toContain("html:not([data-dl-press])");
+    }
+  });
+
+  it("settle once on the lift, on the family's keyframes, and not under reduced motion", () => {
+    const settle = rulesWith(css, ":is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row)[data-released]").find(
+      ([selector]) => selector === ":is(.dl-phone-icon, .dl-phone-search-cancel, .dl-phone-search-row)[data-released]",
+    )![1];
+    expect(settle).toContain("animation: dl-press-settle var(--dl-t-tab-settle, 140ms)");
+    expect(css).toMatch(/@keyframes dl-press-settle \{\s*from \{\s*scale: var\(--dl-press-scale, 0\.97\);/);
+    const off = rulesWith(css, ".dl-phone-search-row)[data-released]").filter(([, b]) => b.includes("animation: none"));
+    expect(off.map(([s]) => s.split(" ")[0])).toEqual(['html[data-dl-motion="reduce"]', 'html:not([data-dl-motion="full"])']);
   });
 
   it("keep the icon's press: white, no box, the lens left open", () => {

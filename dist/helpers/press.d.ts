@@ -26,9 +26,12 @@
  *
  * It marks the kit's create button (`.dl-create`, `.dl-create-glass`, and
  * the button around a glass layer) and anything the app marks `dl-press`,
- * which is how a phone tab takes it: the bar is each app's own markup. A
- * control that is disabled or busy is left alone. A key press sends no
- * pointer event, so nothing started from the keyboard moves.
+ * which is how a phone tab takes it: the bar is each app's own markup. The
+ * kit's own phone header icons, search rows and Cancel carry `dl-press`
+ * from 0.20. A palette row (`.dl-palette-row`) is marked too, and keeps its
+ * own look for the mark: the highlight, one step darker, with no shrink
+ * (palette.css). A control that is disabled or busy is left alone. A key
+ * press sends no pointer event, so nothing started from the keyboard moves.
  *
  * They are attributes and not classes because React owns an element's
  * class, and writes it afresh when a prop changes, in the middle of a press.

@@ -261,6 +261,25 @@
   outline-offset: calc(-1 * var(--dl-focus-w, 2px)) !important;
   box-shadow: 0 8px 24px oklch(0 0 0 / 0.35) !important;
 }
+/* The action's key (0.20, K2 from mail's details pass): `toastAction({
+   keyHint: "Z" })` draws the key as the family's keycap after the label,
+   8px from it. The cap's face is menu.css's `.dl-kbd-key`, which every app
+   loads for its menus. It shows in the desktop column alone: a phone, a
+   phone page with no pill, and a screen with no pointer that hovers have
+   no keys to press. */
+[data-sonner-toast] [data-button] .dl-toast-key {
+  display: inline-flex;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+[data-sonner-toaster]:not(.toast-tuck) [data-sonner-toast] [data-button] .dl-toast-key {
+  display: none;
+}
+@media (hover: none) {
+  [data-sonner-toast] [data-button] .dl-toast-key {
+    display: none;
+  }
+}
 /* A disabled action: the family's disabled look (2026-11-23), 45% opaque
    with the normal cursor, and no hover or press (the rules above leave it
    out). */

@@ -28,9 +28,12 @@ import { reducesMotion } from "./motion.js";
  *
  * It marks the kit's create button (`.dl-create`, `.dl-create-glass`, and
  * the button around a glass layer) and anything the app marks `dl-press`,
- * which is how a phone tab takes it: the bar is each app's own markup. A
- * control that is disabled or busy is left alone. A key press sends no
- * pointer event, so nothing started from the keyboard moves.
+ * which is how a phone tab takes it: the bar is each app's own markup. The
+ * kit's own phone header icons, search rows and Cancel carry `dl-press`
+ * from 0.20. A palette row (`.dl-palette-row`) is marked too, and keeps its
+ * own look for the mark: the highlight, one step darker, with no shrink
+ * (palette.css). A control that is disabled or busy is left alone. A key
+ * press sends no pointer event, so nothing started from the keyboard moves.
  *
  * They are attributes and not classes because React owns an element's
  * class, and writes it afresh when a prop changes, in the middle of a press.
@@ -47,8 +50,8 @@ export const PRESS_CLASS = "dl-press";
 const SETTLE_NAME = "dl-press-settle";
 /** A settle that never reported its end (no stylesheet, a hidden control) is let go after this. */
 const SETTLE_LIMIT_MS = 400;
-const MARKED = `.${PRESS_CLASS}, .dl-create, .dl-create-glass`;
-const IDLE = ':disabled, [aria-disabled="true"], [aria-busy="true"]';
+const MARKED = `.${PRESS_CLASS}, .dl-create, .dl-create-glass, .dl-palette-row`;
+const IDLE = ':disabled, [aria-disabled="true"], [aria-busy="true"], [data-disabled]';
 
 /** How many watchers are running: the mark on `<html>` goes with the last. */
 let watchers = 0;

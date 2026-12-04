@@ -139,8 +139,8 @@ function pointerPick(event) {
     const up = lastPointerUp;
     return up !== null && up.row === event.currentTarget && Date.now() - up.at < 500;
 }
-/** The handlers that mark a pick, laid over the app's own. */
-function pickHandlers(closes, onClick, onPointerUp) {
+/** The handlers that mark a pick, laid over the app's own. The filter's ticked rows take them too. */
+export function pickHandlers(closes, onClick, onPointerUp) {
     return {
         onPointerUp: (event) => {
             lastPointerUp = { row: event.currentTarget, at: Date.now() };

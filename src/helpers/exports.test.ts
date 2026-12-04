@@ -78,6 +78,8 @@ describe("@dalin/kit", () => {
     "useStackSwipe",
     "useToastDock",
     "PINNED_TOAST",
+    "toastAction",
+    "TOAST_KEY_CLASS",
     "PROGRESS_TOAST",
     "COUNTDOWN_TOAST",
     "ToastSpinner",

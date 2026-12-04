@@ -111,7 +111,7 @@ describe("C6: an app's own grouping inside a source's answer", () => {
       />,
     );
     const section = one(".dl-phone-search-section")!;
-    expect([...section.children].map((el) => el.className || el.tagName)).toEqual([
+    expect([...section.children].map((el) => el.className.replace(" dl-press", "") || el.tagName)).toEqual([
       "dl-phone-search-heading",
       "day",
       "dl-phone-search-row",
