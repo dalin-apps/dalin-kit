@@ -95,7 +95,7 @@ describe("<PhoneHeader>", () => {
     await mount(<PhoneHeader wordmark="notes" switcher />);
     expect(one('.dl-phone-mark [data-slot="family-switcher"]')).not.toBeNull();
     await click(one('[data-slot="family-switcher"]'));
-    expect(all('.dl-switcher [role="menuitem"]')).toHaveLength(4);
+    expect(all('.dl-switcher [role="menuitem"]')).toHaveLength(5);
     await mount(<PhoneHeader wordmark="notes" />);
     expect(one('[data-slot="family-switcher"]')).toBeNull();
   });

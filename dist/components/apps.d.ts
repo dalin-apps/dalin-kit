@@ -1,10 +1,10 @@
 /**
- * The four dalin apps: the name each wordmark ends in, the accent its period
+ * The five dalin apps: the name each wordmark ends in, the accent its period
  * is drawn in, and where it lives. The accents are each app's own
  * `--dl-accent`, written out here because a wordmark for another app (the
  * family switcher's rows) is drawn inside an app whose accent is its own.
  */
-export type DalinApp = "mail" | "calendar" | "notes" | "drive";
+export type DalinApp = "mail" | "calendar" | "notes" | "drive" | "mixing";
 export type DalinAppInfo = {
     id: DalinApp;
     /** The word after the period: "mail" in "dalin. mail". */
@@ -14,7 +14,7 @@ export type DalinAppInfo = {
     /** Where the app is served. */
     href: string;
 };
-/** In the family's order: mail, calendar, notes, drive. */
+/** In the family's order: mail, calendar, notes, drive, mixing. */
 export declare const DALIN_APPS: readonly DalinAppInfo[];
 /** One app's entry. */
 export declare function dalinApp(id: DalinApp): DalinAppInfo;

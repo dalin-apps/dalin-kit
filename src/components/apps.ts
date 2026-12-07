@@ -1,10 +1,10 @@
 /**
- * The four dalin apps: the name each wordmark ends in, the accent its period
+ * The five dalin apps: the name each wordmark ends in, the accent its period
  * is drawn in, and where it lives. The accents are each app's own
  * `--dl-accent`, written out here because a wordmark for another app (the
  * family switcher's rows) is drawn inside an app whose accent is its own.
  */
-export type DalinApp = "mail" | "calendar" | "notes" | "drive";
+export type DalinApp = "mail" | "calendar" | "notes" | "drive" | "mixing";
 
 export type DalinAppInfo = {
   id: DalinApp;
@@ -16,12 +16,14 @@ export type DalinAppInfo = {
   href: string;
 };
 
-/** In the family's order: mail, calendar, notes, drive. */
+/** In the family's order: mail, calendar, notes, drive, mixing. */
 export const DALIN_APPS: readonly DalinAppInfo[] = [
   { id: "mail", name: "mail", accent: "oklch(0.64 0.28 285)", href: "https://mail.dalin.pro" },
   { id: "calendar", name: "calendar", accent: "oklch(0.64 0.16 50)", href: "https://calendar.dalin.pro" },
   { id: "notes", name: "notes", accent: "oklch(0.85 0.175 95)", href: "https://notes.dalin.pro" },
   { id: "drive", name: "drive", accent: "oklch(0.64 0.16 240)", href: "https://drive.dalin.pro" },
+  // Mixing's rose, the owner's pick on 2026-12-04, as its sheet sets it.
+  { id: "mixing", name: "mixing", accent: "#e46c8a", href: "https://mixing.dalin.pro" },
 ];
 
 /** One app's entry. */

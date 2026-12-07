@@ -50,10 +50,17 @@
 .dl-wordmark-dot {
   color: var(--dl-wordmark-dot, var(--dl-accent, currentColor));
 }
+/* Each rolled part is clipped across and never down. A wordmark is set at a
+   line height of one, so a part clipped on both axes cut off any letter
+   that reaches below the line: the tail of the "g" in "mixing". `clip`
+   clips one axis and leaves the other visible, which `hidden` can't; a
+   browser without `clip` keeps the `hidden` above it. */
 .dl-wordmark-rest,
 .dl-wordmark-product-wrap {
   display: inline-block;
   overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   white-space: nowrap;
 }
 /* The italic and its padding sit on the inner element, so the room the
@@ -89,7 +96,7 @@
     max-width: 4.2ch;
   }
 }
-/* 10ch holds "calendar", the longest of the four names, with its padding. */
+/* 10ch holds "calendar", the longest of the five names, with its padding. */
 @keyframes dl-wordmark-product {
   from {
     max-width: 0;
@@ -135,6 +142,9 @@
 }
 .dl-wordmark[data-app="drive"] {
   --dl-wordmark-name-ch: 5ch;
+}
+.dl-wordmark[data-app="mixing"] {
+  --dl-wordmark-name-ch: 6.3ch;
 }
 @keyframes dl-wordmark-rest-short {
   from {
