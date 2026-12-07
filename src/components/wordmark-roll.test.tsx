@@ -162,7 +162,7 @@ describe("wordmark.css, the short roll", () => {
   it("holds a width for each app's name, a little over the word", () => {
     expect(
       DALIN_APPS.map((app) => /--dl-wordmark-name-ch: ([\d.]+)ch/.exec(ruleFor(css, `.dl-wordmark[data-app="${app.id}"]`))?.[1]),
-    ).toEqual(["4.5", "7.9", "5.1", "5"]);
+    ).toEqual(["4.5", "7.9", "5.1", "5", "6.3"]);
   });
 
   it("is stilled by the rules that still the full roll: the motion switch and the system's setting", () => {

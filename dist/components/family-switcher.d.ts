@@ -49,7 +49,7 @@ export declare const SWITCHER_BOUNDARY = "aside, [data-sidebar]";
  */
 export declare function offsetPastBoundary(trigger: DOMRect, boundary: DOMRect | null, gap: number): number;
 /**
- * The family switcher: the app's wordmark as the way to the other three.
+ * The family switcher: the app's wordmark as the way to the other four.
  *
  * Nothing shows at rest; the wordmark is the wordmark. Pointing at it, or
  * pressing it, opens the family's frosted menu to its right, from its top,
@@ -57,7 +57,7 @@ export declare function offsetPastBoundary(trigger: DOMRect, boundary: DOMRect |
  * the top of the next column, at the same x in every app. Never under the
  * wordmark, where it covered mail's Compose and notes' search, and never
  * over the sidebar's search glass or refresh beside it. The menu
- * lists the four apps as their own wordmarks, each period in that app's
+ * lists the five apps as their own wordmarks, each period in that app's
  * accent, with a check on the app you are in. Every row is a link to the
  * app, so a middle click or a long press does what it does on a link.
  *

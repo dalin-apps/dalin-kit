@@ -1,8 +1,8 @@
 # @dalin/kit
 
-The parts the four dalin apps share: mail, calendar, notes and drive. Each app hand-built its own sidebar, toasts, menus and tokens, and they drifted. The kit holds what the owner has decided is the same everywhere, so a decision is made once and every app reads it.
+The parts the five dalin apps share: mail, calendar, notes, drive and mixing. Each app hand-built its own sidebar, toasts, menus and tokens, and they drifted. The kit holds what the owner has decided is the same everywhere, so a decision is made once and every app reads it.
 
-Version 0.20.0 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, the dot, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.20.0 is listed under "Moving an app from 0.19 to 0.20", "Moving an app from 0.18.1 to 0.19", "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
+Version 0.22.0 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, the dot, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.22.0 is listed under "Moving an app from 0.21 to 0.22", "Moving an app from 0.20 to 0.21", "Moving an app from 0.19 to 0.20", "Moving an app from 0.18.1 to 0.19", "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
 
 ## Install
 
@@ -14,7 +14,7 @@ It imports as `@dalin/kit`. The built `dist/` is committed, so an install needs 
 
 The package has two code entries. `@dalin/kit` is the toast and the helpers, and loads nothing of Base UI. `@dalin/kit/components` is everything built on Base UI: the wordmark and family switcher, menus, the palette, the empty state, the phone parts and the sheet. In 0.3 the root exported the components as well, so importing the toast loaded Base UI. An app moving to 0.4 changes those imports to `@dalin/kit/components`. `@dalin/kit/toast` and `@dalin/kit/helpers` are each half of the root alone.
 
-The kit is tested on sonner 2.0.7, which the four apps lock, and on 2.0.8. The components are tested on Base UI 1.9.0, which all four apps ship.
+The kit is tested on sonner 2.0.7, which the five apps lock, and on 2.0.8. The components are tested on Base UI 1.9.0, which all five apps ship.
 
 ## Adopt it in an app
 
@@ -70,6 +70,24 @@ Before 0.6 a third line set `--dl-focus-ring: var(--dl-accent)`. The kit defines
 The toast and the helpers import from `@dalin/kit`, and every component from `@dalin/kit/components`.
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
+
+## Moving an app from 0.21 to 0.22
+
+0.22 adds mixing to the family. dalin mixing, the mixer at https://mixing.dalin.pro, is the fifth app on the kit. Until now its sidebar drew the wordmark by hand, because `<Wordmark>` and `<FamilySwitcher>` knew only four names.
+
+`DalinApp` takes `"mixing"`, and `DALIN_APPS` lists it last with its address and its rose accent, `#e46c8a`, the owner's pick on 2026-12-04. Every switcher's menu now has five rows, mixing's under drive's. Its short roll ends on a width of its own, `--dl-wordmark-name-ch: 6.3ch`.
+
+The wordmark no longer cuts a letter that reaches below the line. Each rolled part clipped on both axes, and at a line height of one that cut off the tail of the "g" in "mixing". The parts now clip across with `overflow-x: clip` and leave the foot of the line visible, so the roll and the folded "d." work as they did. A browser without `clip` keeps the old `overflow: hidden`. The other four names have no letter below the line, so they draw as before.
+
+| App | What changes |
+| --- | --- |
+| Mail | Nothing but the pin. Its switcher lists mixing |
+| Calendar | Nothing but the pin. Its switcher lists mixing |
+| Drive | Nothing but the pin. Its switcher lists mixing |
+| Notes | Nothing but the pin. Its switcher lists mixing |
+| Mixing | Moves its pin from 0.18.1 and takes each section from "Moving an app from 0.18.1 to 0.19" on. It deletes the wordmark it built by hand in `sidebar.tsx` and renders `<FamilySwitcher app="mixing" size={32} />` there. It also deletes the `padding-block` rule in `mixing.css` that made room for the "g" |
+
+A `hrefs` override names mixing as it names any app: `{ mixing: "http://localhost:3000" }`.
 
 ## Moving an app from 0.20 to 0.21
 
@@ -1226,7 +1244,7 @@ That is "dalin" in Georgia, the period in the app's accent and the app's name in
 
 | Prop | Default | What it does |
 | --- | --- | --- |
-| `app` | required | `"mail"`, `"calendar"`, `"notes"` or `"drive"`. |
+| `app` | required | `"mail"`, `"calendar"`, `"notes"`, `"drive"` or `"mixing"`. |
 | `size` | the font size around it | A number of px, or a CSS length. The sidebar and the phone's home title use 32. |
 | `accent` | the host app's `--dl-accent` | The period's colour. `"own"` is the named app's accent, whatever app draws it. Any other value is used as the colour. |
 | `folded` | `false` | Shows "d." alone, for a folded sidebar. |
@@ -1235,7 +1253,7 @@ That is "dalin" in Georgia, the period in the app's accent and the app's name in
 
 Give the wordmark a `key` that changes to play the roll again, as an app does each time its sidebar unfolds. From 0.19 the full roll is for a launch alone, and an unfold after it plays the short one: "alin" over 360ms and the name over 300ms, 120ms behind. `useWordmarkRoll(shown)` says which, called from a component that stays mounted across the fold (see "Moving an app from 0.18.1 to 0.19"). The short roll plays after a key too, which is the owner's pick and the one exception to the keyboard rule. Nothing rolls under reduced motion. That is the app's own switch where the `<Toaster>` was told of it (see "One place for the motion switch"), and the system's setting otherwise, so an app no longer turns `rollOut` off by hand.
 
-`DALIN_APPS` is the four apps in order, each with its name, its accent and its address. `dalinApp(id)` is one of them.
+`DALIN_APPS` is the five apps in order, each with its name, its accent and its address. `dalinApp(id)` is one of them.
 
 ## The family switcher
 
@@ -1245,9 +1263,9 @@ import { FamilySwitcher } from "@dalin/kit/components";
 <FamilySwitcher app="mail" size={32} folded={folded} />
 ```
 
-It goes where the sidebar's `<Wordmark>` was. Nothing shows at rest. Pointing at the wordmark for 150ms, or pressing it, opens the frosted menu to the right of the wordmark, from its top, with an arrow. That is the owner's pick on 2026-11-22: the menu stands over the top of the next column and never under the wordmark, where it covered mail's Compose and notes' search. From 0.5 it opens past the sidebar. Its left edge sits 10px beyond the sidebar's right edge, where the arrow's tip meets that edge, so the menu lands at the same x in every app (250 beside a 240px sidebar). In 0.4 it opened 10px past the end of the wordmark, at an x that changed with the app's name, over the sidebar's search glass and refresh. The sidebar is the closest `<aside>` or `[data-sidebar]` around the wordmark, measured as the menu opens, so a resized or folded one is read as it stands. With no room on the right it flips to the left, and it never drops to the other axis. The menu lists the four apps as their own wordmarks, each period in that app's accent, with a check on the app you are in.
+It goes where the sidebar's `<Wordmark>` was. Nothing shows at rest. Pointing at the wordmark for 150ms, or pressing it, opens the frosted menu to the right of the wordmark, from its top, with an arrow. That is the owner's pick on 2026-11-22: the menu stands over the top of the next column and never under the wordmark, where it covered mail's Compose and notes' search. From 0.5 it opens past the sidebar. Its left edge sits 10px beyond the sidebar's right edge, where the arrow's tip meets that edge, so the menu lands at the same x in every app (250 beside a 240px sidebar). In 0.4 it opened 10px past the end of the wordmark, at an x that changed with the app's name, over the sidebar's search glass and refresh. The sidebar is the closest `<aside>` or `[data-sidebar]` around the wordmark, measured as the menu opens, so a resized or folded one is read as it stands. With no room on the right it flips to the left, and it never drops to the other axis. The menu lists the five apps as their own wordmarks, each period in that app's accent, with a check on the app you are in.
 
-Every row is a link: `https://mail.dalin.pro`, `https://calendar.dalin.pro`, `https://notes.dalin.pro` and `https://drive.dalin.pro`. A middle click or a long press does what it does on any link.
+Every row is a link: `https://mail.dalin.pro`, `https://calendar.dalin.pro`, `https://notes.dalin.pro`, `https://drive.dalin.pro` and `https://mixing.dalin.pro`. A middle click or a long press does what it does on any link.
 
 The wordmark is a button, so a keyboard reaches it. Enter or Space opens the menu, the arrows move through it, Enter follows a row, and Escape closes it and gives focus back. The menu is not modal: one that a resting pointer opened must not lock the page's scroll.
 

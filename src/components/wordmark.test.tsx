@@ -6,7 +6,7 @@
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { readCss, ruleFor } from "../../test/css.js";
+import { readCss, ruleFor, ruleNaming } from "../../test/css.js";
 import { DALIN_APPS, dalinApp } from "./apps.js";
 import { Wordmark } from "./wordmark.js";
 
@@ -18,13 +18,14 @@ function render(node: React.ReactElement): HTMLElement {
   return host.firstElementChild as HTMLElement;
 }
 
-describe("the four apps", () => {
-  it("are mail, calendar, notes and drive, each with its accent and its address", () => {
+describe("the five apps", () => {
+  it("are mail, calendar, notes, drive and mixing, each with its accent and its address", () => {
     expect(DALIN_APPS.map((app) => [app.id, app.accent, app.href])).toEqual([
       ["mail", "oklch(0.64 0.28 285)", "https://mail.dalin.pro"],
       ["calendar", "oklch(0.64 0.16 50)", "https://calendar.dalin.pro"],
       ["notes", "oklch(0.85 0.175 95)", "https://notes.dalin.pro"],
       ["drive", "oklch(0.64 0.16 240)", "https://drive.dalin.pro"],
+      ["mixing", "#e46c8a", "https://mixing.dalin.pro"],
     ]);
     expect(dalinApp("notes").name).toBe("notes");
   });
@@ -100,6 +101,16 @@ describe("wordmark.css", () => {
     expect(ruleFor(css, ".dl-wordmark[data-folded] :is(.dl-wordmark-rest, .dl-wordmark-product-wrap)")).toContain("max-width: 0");
     expect(ruleFor(css, ".dl-wordmark[data-roll] .dl-wordmark-rest")).toContain("dl-wordmark-rest 1.1s");
     expect(ruleFor(css, ".dl-wordmark[data-roll] .dl-wordmark-product-wrap")).toMatch(/dl-wordmark-product 0\.95s .* 0\.5s both/);
+  });
+
+  it("clips a rolled part across and never down, so a letter below the line keeps its tail", () => {
+    // The "g" of "mixing" reaches below a line one em tall. Clipping both axes cut it off.
+    const parts = ruleNaming(css, ".dl-wordmark-product-wrap");
+    expect(parts).toContain("overflow-x: clip");
+    expect(parts).toContain("overflow-y: visible");
+    // Before `clip`, the declaration a browser without it keeps.
+    expect(parts.indexOf("overflow: hidden")).toBeLessThan(parts.indexOf("overflow-x: clip"));
+    expect(render(<Wordmark app="mixing" />).textContent).toBe("dalin.mixing");
   });
 
   it("does not roll while the app's motion switch says Reduce", () => {
