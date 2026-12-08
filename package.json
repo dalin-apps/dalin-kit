@@ -56,7 +56,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "prepublishOnly": "npm run build",
-    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "typecheck": "tsrs --noEmit -p tsconfig.check.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "check:dist": "npm run build && git diff --exit-code -- dist"
@@ -90,6 +90,7 @@
     "react-dom": "19.2.4",
     "sonner": "2.0.7",
     "sonner-next": "npm:sonner@2.0.8",
+    "tsrs": "7.1.0-rc.1",
     "typescript": "^5.6.0",
     "vitest": "^4.1.8"
   }
