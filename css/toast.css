@@ -140,6 +140,11 @@
 [data-sonner-toaster][data-sonner-theme] {
   font-family: inherit;
 }
+[data-sonner-toast],
+[data-sonner-toast] * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
 .toast-warning,
 .toast-bare-warning:where(:not([data-type]), [data-type="default"]) {
   background: linear-gradient(oklch(0.75 0.15 80 / 0.22), oklch(0.75 0.15 80 / 0.22)),

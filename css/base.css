@@ -14,6 +14,12 @@
    sheets (see menu.css), so an app's own unlayered ::selection still wins
    until the app deletes it. */
 @layer dalin {
+[data-sonner-toast],
+[data-sonner-toast] * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
 ::selection {
   background: var(--dl-selection-bg, var(--dl-accent));
   color: var(--dl-selection-fg, var(--dl-accent-fg, oklch(0.16 0 0)));
