@@ -26,4 +26,5 @@ export { RowBar } from "./row-bar.js";
 export { BarChart, ChartKey } from "./bar-chart.js";
 export { axisMarks, niceCeil, placeTip, scaleTicks, stackTotals } from "./chart-scale.js";
 export { ScrollArea } from "./scroll-area.js";
+export { Scrollbars } from "./scrollbars.js";
 //# sourceMappingURL=index.js.map

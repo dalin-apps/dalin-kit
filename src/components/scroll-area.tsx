@@ -36,6 +36,9 @@ export function ScrollArea({
       <Area.Scrollbar data-slot="scroll-area-scrollbar">
         <Area.Thumb data-slot="scroll-area-thumb" />
       </Area.Scrollbar>
+      <Area.Scrollbar orientation="horizontal" data-slot="scroll-area-scrollbar">
+        <Area.Thumb data-slot="scroll-area-thumb" />
+      </Area.Scrollbar>
       <Area.Corner />
     </Area.Root>
   );

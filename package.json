@@ -1,6 +1,6 @@
 {
   "name": "@dalin/kit",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "The shared design base of the dalin apps: tokens, the toast, the create button, the wordmark and family switcher, frosted menus, the command palette and its parts, the phone header and search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the dot, and the helpers each app had copied.",
   "type": "module",
   "license": "MIT",
@@ -38,6 +38,10 @@
       "import": "./dist/components/index.js"
     },
     "./tokens.css": "./css/tokens.css",
+    "./scrollbar-frame": {
+      "types": "./dist/scrollbar-frame.d.ts",
+      "import": "./dist/scrollbar-frame.js"
+    },
     "./scroll-area.css": "./css/scroll-area.css",
     "./base.css": "./css/base.css",
     "./toast.css": "./css/toast.css",
@@ -55,7 +59,7 @@
     "./dot.css": "./css/dot.css"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "build": "rm -rf dist && tsc -p tsconfig.json && node scripts/scrollbar-frame.mjs",
     "prepublishOnly": "npm run build",
     "typecheck": "tsrs --noEmit -p tsconfig.check.json",
     "test": "vitest run",

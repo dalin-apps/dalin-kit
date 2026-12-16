@@ -41,6 +41,14 @@
     background: #454545;
   }
 
+  [data-dl-scroll-area] > [data-slot="scroll-area-scrollbar"][data-orientation="horizontal"] {
+    flex-direction: column;
+    width: auto;
+    height: 10px;
+    border-inline-start: 0;
+    border-top: 1px solid transparent;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     [data-dl-scroll-area] > [data-slot="scroll-area-scrollbar"] {
       transition-duration: 0s;

@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { installScrollbars } from "../src/scrollbars.js";
+
+let stop: () => void;
+let pane: HTMLDivElement;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  stop = installScrollbars();
+  pane = document.createElement("div");
+  pane.style.overflowX = pane.style.overflowY = "auto";
+  document.body.append(pane);
+  Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => pane });
+  for (const [key, value] of Object.entries({
+    offsetWidth: 200, offsetHeight: 200, clientWidth: 200, clientHeight: 200,
+    scrollWidth: 800, scrollHeight: 800,
+  })) Object.defineProperty(pane, key, { value });
+  pane.getBoundingClientRect = () => new DOMRect(0, 0, 200, 200);
+  pane.setPointerCapture = vi.fn();
+  pane.scrollTo = vi.fn();
+});
+
+afterEach(() => {
+  stop();
+  pane.remove();
+  Reflect.deleteProperty(document, "elementFromPoint");
+  vi.useRealTimers();
+});
+
+function pointer(type: string, clientX: number, clientY: number) {
+  return pane.dispatchEvent(new PointerEvent(type, {
+    clientX, clientY, pointerId: 1, isPrimary: true, pointerType: "mouse", bubbles: true, cancelable: true,
+  }));
+}
+
+it.each(["vertical", "horizontal"])("grabs the %s thumb without a prior hover", (axis) => {
+  const vertical = axis === "vertical";
+  expect(pointer("pointerdown", vertical ? 195 : 12, vertical ? 12 : 195)).toBe(false);
+  pointer("pointermove", 100, 100);
+  expect(pane.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({
+    [vertical ? "top" : "left"]: expect.any(Number),
+  }));
+  expect(vi.mocked(pane.scrollTo).mock.calls.at(-1)?.[0]).toMatchObject({ behavior: "instant" });
+  pointer("pointercancel", 100, 100);
+  expect(pane.style.scrollSnapType).toBe("");
+  vi.advanceTimersByTime(800);
+  expect(document.querySelector("[data-dl-scrollbars]")).toBeNull();
+});
+
+it("leaves content and the kit viewport to their own pointer handlers", () => {
+  expect(pointer("pointerdown", 50, 50)).toBe(true);
+  pane.dataset.slot = "scroll-area-viewport";
+  expect(pointer("pointerdown", 195, 15)).toBe(true);
+  expect(pane.setPointerCapture).not.toHaveBeenCalled();
+});
+
+it("removes the overlay and event listeners on unmount", () => {
+  pane.dispatchEvent(new Event("scroll"));
+  expect(document.querySelector("[data-dl-scrollbars]")).toBeTruthy();
+  stop();
+  pane.dispatchEvent(new Event("scroll"));
+  expect(document.querySelector("[data-dl-scrollbars]")).toBeNull();
+});
