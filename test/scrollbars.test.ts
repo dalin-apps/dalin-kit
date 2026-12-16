@@ -79,3 +79,42 @@ it.each([true, false])("keeps both tracks draggable at full width with mobile=%s
   pointer("pointerup", 191, 10);
   expect(pointer("pointerdown", 10, 191)).toBe(false);
 });
+
+it("starts the vertical scrollbar below an overlaying or sticky header", () => {
+  const header = document.createElement("header");
+  const icon = document.createElement("button");
+  header.append(icon);
+  header.getBoundingClientRect = () => new DOMRect(0, 0, 200, 54);
+  document.body.append(header);
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: (_x: number, y: number) => (y < 54 ? icon : pane),
+  });
+  try {
+    pane.dispatchEvent(new Event("scroll"));
+    const thumb = document.querySelector("[data-dl-scrollbars]")!.shadowRoot!.children[0] as HTMLElement;
+    expect(thumb.style.transform).toBe("translate(192px,55px)");
+    // Tapping inside the header's right edge is not stolen by the scrollbar.
+    expect(pointer("pointerdown", 195, 24)).toBe(true);
+    expect(pointer("pointerdown", 195, 60)).toBe(false);
+    pointer("pointerup", 195, 60);
+  } finally {
+    header.remove();
+  }
+
+  const sticky = document.createElement("div");
+  sticky.style.position = "sticky";
+  sticky.getBoundingClientRect = () => new DOMRect(0, 0, 200, 40);
+  pane.append(sticky);
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: (_x: number, y: number) => (y < 40 ? sticky : pane),
+  });
+  try {
+    pane.dispatchEvent(new Event("scroll"));
+    const thumb = document.querySelector("[data-dl-scrollbars]")!.shadowRoot!.children[0] as HTMLElement;
+    expect(thumb.style.transform).toBe("translate(192px,41px)");
+  } finally {
+    sticky.remove();
+  }
+});

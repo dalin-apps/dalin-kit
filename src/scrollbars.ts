@@ -64,6 +64,37 @@ export function installScrollbars() {
     const right = left + w * sx;
     const bottom = top + h * sy;
     const rtl = css.direction === "rtl";
+    let yTop = top;
+    if (y && typeof document.elementFromPoint === "function") {
+      // Never paint or intercept over an overlaying or sticky header at the top edge.
+      const probeX = rtl ? left + 5 : right - 5;
+      const maxCover = (bottom - top) * 0.5;
+      for (let i = 0; i < 4; i++) {
+        const cover = document.elementFromPoint(probeX, yTop + 1);
+        if (!(cover instanceof HTMLElement)) break;
+        let header: HTMLElement | null = null;
+        if (!el.contains(cover)) {
+          let cur: HTMLElement | null = cover;
+          while (cur && cur !== document.body && cur.parentElement && !cur.parentElement.contains(el)) {
+            cur = cur.parentElement;
+          }
+          if (cur && cur !== document.body && !cur.contains(el)) header = cur;
+        } else if (cover !== el) {
+          let cur: HTMLElement | null = cover;
+          while (cur && cur !== el) {
+            if (getComputedStyle(cur).position === "sticky") {
+              header = cur;
+              break;
+            }
+            cur = cur.parentElement;
+          }
+        }
+        if (!header) break;
+        const rect = header.getBoundingClientRect();
+        if (rect.top > yTop + 4 || rect.bottom <= yTop || rect.bottom - top > maxCover) break;
+        yTop = rect.bottom;
+      }
+    }
     const bars: Bar[] = [];
     function add(horizontal: boolean, start: number, end: number, edge: number, range: number, extent: number, offset: number, reversed: boolean) {
       const length = end - start;
@@ -72,7 +103,7 @@ export function installScrollbars() {
       const ratio = Math.max(0, Math.min(1, reversed ? 1 + offset / range : offset / range));
       bars.push({ el, horizontal, start, end, edge, range, size, reversed, position: start + ratio * (length - size) });
     }
-    if (y) add(false, top + 1, bottom - (x ? 11 : 1), rtl ? left : right - 10, dy, h, el.scrollTop, css.flexDirection === "column-reverse");
+    if (y) add(false, yTop + 1, bottom - (x ? 11 : 1), rtl ? left : right - 10, dy, h, el.scrollTop, css.flexDirection === "column-reverse");
     if (x) add(true, left + (y && rtl ? 11 : 1), right - (y && !rtl ? 11 : 1), bottom - 10, dx, w, el.scrollLeft, rtl);
     return bars;
   }
