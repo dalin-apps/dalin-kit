@@ -25,4 +25,5 @@ export { Meter, MeterWord, type MeterProps, type MeterWordProps } from "./meter.
 export { RowBar, type RowBarProps } from "./row-bar.js";
 export { BarChart, ChartKey, type BarChartProps, type BarSeries, type ChartKeyItem } from "./bar-chart.js";
 export { axisMarks, niceCeil, placeTip, scaleTicks, stackTotals, type TipPlace } from "./chart-scale.js";
+export { ScrollArea, type ScrollAreaProps } from "./scroll-area.js";
 //# sourceMappingURL=index.d.ts.map

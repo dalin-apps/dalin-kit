@@ -25,4 +25,5 @@ export { Meter, MeterWord } from "./meter.js";
 export { RowBar } from "./row-bar.js";
 export { BarChart, ChartKey } from "./bar-chart.js";
 export { axisMarks, niceCeil, placeTip, scaleTicks, stackTotals } from "./chart-scale.js";
+export { ScrollArea } from "./scroll-area.js";
 //# sourceMappingURL=index.js.map

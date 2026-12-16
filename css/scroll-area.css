@@ -1,0 +1,49 @@
+@layer dalin {
+  [data-dl-scroll-area] {
+    position: relative;
+  }
+
+  [data-dl-scroll-area] > [data-slot="scroll-area-viewport"] {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+
+  [data-dl-scroll-area] > [data-slot="scroll-area-viewport"]:focus-visible {
+    outline: 2px solid var(--dl-focus-ring, currentColor);
+    outline-offset: -2px;
+  }
+
+  [data-dl-scroll-area] > [data-slot="scroll-area-viewport"] > [data-slot="scroll-area-content"] {
+    min-height: 100%;
+  }
+
+  /* Only the paint fades. The track and thumb still accept the first press. */
+  [data-dl-scroll-area] > [data-slot="scroll-area-scrollbar"] {
+    z-index: 1;
+    display: flex;
+    box-sizing: border-box;
+    width: 10px;
+    padding: 1px;
+    border-inline-start: 1px solid transparent;
+    opacity: 0;
+    transition: opacity 160ms ease 600ms;
+  }
+
+  [data-dl-scroll-area] > [data-slot="scroll-area-scrollbar"]:is(:hover, :active, [data-scrolling]) {
+    opacity: 1;
+    transition: none;
+  }
+
+  [data-dl-scroll-area] > [data-slot="scroll-area-scrollbar"] > [data-slot="scroll-area-thumb"] {
+    flex: 1;
+    border-radius: 999px;
+    background: #454545;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-dl-scroll-area] > [data-slot="scroll-area-scrollbar"] {
+      transition-duration: 0s;
+    }
+  }
+}
