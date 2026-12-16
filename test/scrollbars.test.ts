@@ -25,6 +25,7 @@ afterEach(() => {
   stop();
   pane.remove();
   Reflect.deleteProperty(document, "elementFromPoint");
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -61,4 +62,20 @@ it("removes the overlay and event listeners on unmount", () => {
   stop();
   pane.dispatchEvent(new Event("scroll"));
   expect(document.querySelector("[data-dl-scrollbars]")).toBeNull();
+});
+
+it.each([true, false])("keeps both tracks draggable at full width with mobile=%s", (mobile) => {
+  stop();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: mobile && query.includes("pointer: coarse"),
+  }));
+  stop = installScrollbars();
+  pane.dispatchEvent(new Event("scroll"));
+  const thumbs = document.querySelector("[data-dl-scrollbars]")!.shadowRoot!.children;
+  const thickness = mobile ? "3px" : "7px";
+  expect((thumbs[0] as HTMLElement).style.width).toBe(thickness);
+  expect((thumbs[1] as HTMLElement).style.height).toBe(thickness);
+  expect(pointer("pointerdown", 191, 10)).toBe(false);
+  pointer("pointerup", 191, 10);
+  expect(pointer("pointerdown", 10, 191)).toBe(false);
 });

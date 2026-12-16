@@ -49,6 +49,20 @@
     border-top: 1px solid transparent;
   }
 
+  @media (max-width: 767px), (pointer: coarse) {
+    /* Keep the whole thumb draggable while only its middle 3px show. */
+    [data-dl-scroll-area] > [data-slot="scroll-area-scrollbar"] > [data-slot="scroll-area-thumb"] {
+      box-sizing: border-box;
+      background-clip: padding-box;
+      border-inline: 2px solid transparent;
+    }
+
+    [data-dl-scroll-area] > [data-slot="scroll-area-scrollbar"][data-orientation="horizontal"] > [data-slot="scroll-area-thumb"] {
+      border-inline: 0;
+      border-block: 2px solid transparent;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     [data-dl-scroll-area] > [data-slot="scroll-area-scrollbar"] {
       transition-duration: 0s;

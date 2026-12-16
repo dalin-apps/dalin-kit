@@ -4,6 +4,10 @@ export function installScrollbars() {
   const capture = { capture: true, signal: controller.signal };
   const passive = { ...capture, passive: true };
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  // A narrow message frame on desktop still belongs to a desktop.
+  const mobile = window.matchMedia?.(
+    window === window.top ? "(max-width: 767px), (pointer: coarse)" : "(pointer: coarse)",
+  );
   const style = document.createElement("style");
   style.textContent = `
     @media screen {
@@ -100,16 +104,18 @@ export function installScrollbars() {
     if (!bars.length) return hide();
     const parent = el.closest(":is(dialog:modal, :popover-open)") ?? document.body;
     if (layer.parentElement !== parent) parent.append(layer);
+    const thickness = mobile?.matches ? 3 : 7;
+    const inset = Math.ceil((10 - thickness) / 2);
     for (const [i, thumb] of thumbs.entries()) {
       const bar = bars[i];
       thumb.hidden = !bar;
       if (!bar) continue;
       const { horizontal, position, edge, size } = bar;
-      thumb.style.width = horizontal ? size + "px" : "7px";
-      thumb.style.height = horizontal ? "7px" : size + "px";
+      thumb.style.width = horizontal ? size + "px" : thickness + "px";
+      thumb.style.height = horizontal ? thickness + "px" : size + "px";
       thumb.style.transform = horizontal
-        ? `translate(${position}px,${edge + 2}px)`
-        : `translate(${edge + 2}px,${position}px)`;
+        ? `translate(${position}px,${edge + inset}px)`
+        : `translate(${edge + inset}px,${position}px)`;
     }
   }
 
