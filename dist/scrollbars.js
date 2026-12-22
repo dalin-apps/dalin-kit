@@ -136,6 +136,11 @@ export function installScrollbars() {
         const parent = el.closest(":is(dialog:modal, :popover-open)") ?? document.body;
         if (layer.parentElement !== parent)
             parent.append(layer);
+        // Bars are measured in screen pixels, but the layer paints inside its parent,
+        // so a CSS zoom on an ancestor (a frame zooming its own root) would scale every
+        // thumb a second time. Cancel it so the layer draws at the screen's scale.
+        const zoom = parent.currentCSSZoom ?? 1;
+        layer.style.zoom = zoom > 0 && zoom !== 1 ? String(1 / zoom) : "";
         const thickness = mobile?.matches ? 3 : 7;
         const inset = Math.ceil((10 - thickness) / 2);
         for (const [i, thumb] of thumbs.entries()) {

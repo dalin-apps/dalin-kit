@@ -118,3 +118,15 @@ it("starts the vertical scrollbar below an overlaying or sticky header", () => {
     sticky.remove();
   }
 });
+
+it("cancels an ancestor's CSS zoom on the paint layer", () => {
+  // A frame that zooms its own root (notes' html reading zoom) would otherwise
+  // scale the screen-pixel thumbs a second time.
+  Object.defineProperty(document.body, "currentCSSZoom", { configurable: true, value: 0.8 });
+  pane.dispatchEvent(new Event("scroll"));
+  const layer = document.querySelector<HTMLElement>("[data-dl-scrollbars]")!;
+  expect(layer.style.zoom).toBe(String(1 / 0.8));
+  Reflect.deleteProperty(document.body, "currentCSSZoom");
+  pane.dispatchEvent(new Event("scroll"));
+  expect(layer.style.zoom).toBe("");
+});
