@@ -207,6 +207,15 @@
      animates when the action started from the keyboard: the app skips the
      transition there, since no token can know what started it. */
   --dl-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* The move (0.25). --dl-ease is for something arriving or leaving: it
+     starts at speed and settles, so an open answers at once. Something that
+     is already on screen and travels to a new place (the segmented control's
+     lift, a fanned toast stack tucking, a pin coming down a place) reads
+     better when it gathers speed first, so the eye can follow it from where
+     it was. It ends on --dl-ease's own tail (0.2, 1), so a move lands as
+     softly as an open does. The curve is the one the phone toast's dive
+     already used. Never ease-in for an entrance. */
+  --dl-ease-move: cubic-bezier(0.45, 0, 0.2, 1);
   --dl-t-hover: 120ms;
   --dl-t-open: 150ms;
   --dl-t-close: 110ms;

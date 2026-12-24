@@ -738,6 +738,95 @@
   --y: translateY(calc(var(--lift) * (var(--offset) + var(--notif-base)))) !important;
 }
 
+/* WIDE (0.25, PH-10 from notes' details pass). Tucked, a toast is the pill's
+   footprint, as the pill is the front card. A toast whose words are showing
+   (a fanned stack, the announce, a pin) grows to its words, up to the screen
+   less 16px a side, and stays centred on the pill. At the pill's width, two
+   toasts about two pages cut to the same "Daily lo... archived". Never
+   narrower than the pill, so a short one still reads as the pill's shape.
+   The width follows the stack's settled state, not a finger: it changes when
+   the stack fans or tucks, never mid-swipe. Not over a line, where the box
+   is the pill's width plus the announce's spill and clips the rest. Where a
+   browser can interpolate a keyword width (`interpolate-size`) the change
+   rides the stack's own transition; elsewhere it lands at once. */
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over) {
+  interpolate-size: allow-keywords;
+}
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over) [data-sonner-toast] {
+  left: 50%;
+  translate: -50% 0;
+}
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over)
+  [data-sonner-toast]:is([data-expanded="true"], .toast-pinned) {
+  width: max-content !important;
+  min-width: 100% !important;
+  max-width: calc(100vw - 32px) !important;
+}
+/* The announce is drawn a size up (--notif-pop), so its box stops that much
+   short, and the grown toast still ends 16px from each edge. */
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over).toast-announcing:where(:not(.toast-again))
+  [data-sonner-toast][data-front="true"],
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over).toast-announcing:where(.toast-again)
+  [data-sonner-toast][data-again] {
+  width: max-content !important;
+  min-width: 100% !important;
+  max-width: calc((100vw - 32px) / var(--notif-pop)) !important;
+}
+
+/* THE FAN AND THE TUCK move cards that are on screen already, so they ride
+   the move curve (0.25) over Sonner's 400ms, width included. The transition
+   is read from where a card is going, so a card being removed leaves on
+   Sonner's own, and a pin keeps the settle it has below. */
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over)
+  [data-sonner-toast][data-mounted="true"]:not([data-removed="true"], .toast-pinned) {
+  transition:
+    transform 400ms var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1)),
+    opacity 400ms,
+    height 400ms,
+    box-shadow 200ms,
+    width 400ms var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1));
+}
+
+/* FOLLOWING THE FINGER (0.25, PH-11). While a swipe on the pill is live,
+   useStackSwipe writes --fan on this list: 0 is the tucked stack, 1 the
+   fanned one. Every card stands that far between its two places, so the
+   stack follows the finger both ways and nothing is decided until the finger
+   lifts. At 0 the rule is the COLLAPSED rule above, the pill's lift
+   included, and at 1 the EXPANDED rule, so claiming a swipe moves nothing.
+   The words fade in with the fan. Not during an announce or a dive, which
+   own the cards, nor over a line, and a pin holds its own place. */
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone)[data-pulling]:not(.toast-over, .toast-announcing, .toast-slotting)
+  [data-sonner-toast][data-y-position="bottom"][data-mounted="true"]:not([data-removed="true"], .toast-pinned) {
+  --slot: calc(var(--toasts-before) + 1);
+  --y: translateY(
+      calc(
+        (1 - var(--fan, 0)) * (-1 * var(--notif-peek) * var(--slot) - var(--pull-lift, 0px)) + var(--fan, 0) *
+          var(--lift) * (var(--offset) + var(--notif-base))
+      )
+    )
+    scale(calc(1 - 0.05 * var(--slot) * (1 - var(--fan, 0)))) !important;
+}
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone)[data-pulling]:not(.toast-over, .toast-announcing, .toast-slotting)
+  [data-sonner-toast][data-y-position="bottom"][data-mounted="true"]:not([data-removed="true"], .toast-pinned)
+  > * {
+  opacity: var(--fan, 0) !important;
+  /* Sonner fades the words over 400ms, which would trail the finger. */
+  transition: none !important;
+}
+/* Once the finger lifts, the stack goes the rest of the way to where the
+   release sent it (or back) on --dl-ease: it is carrying on a motion the
+   finger started, so it leaves at speed, as a released sheet does. The hook
+   writes `data-swipe-settle` for that one transition. */
+[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone)[data-swipe-settle]:not(.toast-over)
+  [data-sonner-toast][data-y-position="bottom"][data-mounted="true"]:not([data-removed="true"], .toast-pinned) {
+  transition:
+    transform 400ms var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    opacity 400ms,
+    height 400ms,
+    box-shadow 200ms,
+    width 400ms var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+
 /* ANNOUNCE: a freshly-arrived toast pops in centred above the bar, a size
    up on the pill (--notif-pop), and holds for ~1s (timing/class from
    <Toaster>). The arriving toast is always Sonner's front (newest) one:
@@ -796,7 +885,7 @@
   [data-sonner-toast][data-front="true"]:not([data-removed="true"]),
 [data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone).toast-slotting:where(.toast-again)
   [data-sonner-toast][data-again]:not([data-removed="true"]) {
-  animation: notif-slot-in 480ms cubic-bezier(0.45, 0, 0.2, 1) both;
+  animation: notif-slot-in 480ms var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1)) both;
 }
 [data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone).toast-slotting:where(:not(.toast-again))
   [data-sonner-toast][data-front="false"]:not([data-removed="true"]),
@@ -882,7 +971,7 @@
   [data-sonner-toast][data-front="true"]:not([data-removed="true"]),
 [data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone).toast-over.toast-slotting:where(.toast-again)
   [data-sonner-toast][data-again]:not([data-removed="true"]) {
-  animation: notif-slot-under 700ms cubic-bezier(0.45, 0, 0.2, 1) both;
+  animation: notif-slot-under 700ms var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1)) both;
 }
 /* Over a line that is not a cover the dive stops on the front sliver: the
    pill's own tuck (notif-slot-in), a card's height further down. */
@@ -890,7 +979,7 @@
   [data-sonner-toast][data-front="true"]:not([data-removed="true"]),
 [data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone).toast-over.toast-over-line.toast-slotting:where(.toast-again)
   [data-sonner-toast][data-again]:not([data-removed="true"]) {
-  animation: notif-slot-line 480ms cubic-bezier(0.45, 0, 0.2, 1) both;
+  animation: notif-slot-line 480ms var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1)) both;
 }
 /* The older cards do not riffle back into view over a cover. Over a line
    that is not one they do, by the pill's rule (SLOT above), so this rule
@@ -967,8 +1056,9 @@
   --pin-slot: 2;
 }
 /* THE SETTLE. When a pin goes, the pins above it come down a place over
-   --dl-t-base on the family's curve: as an older pin is dismissed (Undo),
-   and as an older pin's result dives. Under reduced motion they land at
+   --dl-t-base on the move curve (--dl-ease-move, 0.25), since they are on
+   screen already: as an older pin is dismissed (Undo), and as an older pin's
+   result dives. Under reduced motion they land at
    once (`toast-still`, and Sonner's own rule for the system's setting). A
    pin's rise from behind the dock keeps Sonner's transition. */
 [data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone)
@@ -980,7 +1070,7 @@
     ~ [data-sonner-toast][data-again]
   ) {
   transition:
-    transform var(--dl-t-base, 180ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    transform var(--dl-t-base, 180ms) var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1)),
     opacity 400ms,
     height 400ms,
     box-shadow 200ms;

@@ -2,7 +2,7 @@
 
 The parts the five dalin apps share: mail, calendar, notes, drive and mixing. Each app hand-built its own sidebar, toasts, menus and tokens, and they drifted. The kit holds what the owner has decided is the same everywhere, so a decision is made once and every app reads it.
 
-Version 0.22.0 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, the dot, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.22.0 is listed under "Moving an app from 0.21 to 0.22", "Moving an app from 0.20 to 0.21", "Moving an app from 0.19 to 0.20", "Moving an app from 0.18.1 to 0.19", "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
+Version 0.25.0 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, the dot, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.25.0 is listed under "Moving an app from 0.24 to 0.25", "Moving an app from 0.21 to 0.22", "Moving an app from 0.20 to 0.21", "Moving an app from 0.19 to 0.20", "Moving an app from 0.18.1 to 0.19", "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
 
 ## Install
 
@@ -70,6 +70,61 @@ Before 0.6 a third line set `--dl-focus-ring: var(--dl-accent)`. The kit defines
 The toast and the helpers import from `@dalin/kit`, and every component from `@dalin/kit/components`.
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
+
+## Moving an app from 0.24 to 0.25
+
+0.25 closes three gaps from notes' details pass. Two are in the phone's toast stack and reach every app with a bottom bar as soon as it moves its pin. The third is a token for things that move while they are on screen.
+
+### A fanned toast shows its words (PH-10)
+
+On the phone every toast was the nav pill's width, docked or not. Fanned out, two Undo toasts about two pages both read "Daily lo... archived | Undo", because the title gave way so the verb and the button could show, while most of the screen's width sat unused.
+
+A toast whose words show now grows to them: every card of a fanned stack, the toast announcing above the bar, and a pinned toast. It stays centred on the pill, it is never narrower than the pill, and it ends at least 16px from each edge of the screen (`calc(100vw - 32px)`). The announce is drawn a size up, so its box stops that much short and still clears the edges. A title too long even for that ends in an ellipsis, as before.
+
+Tucked behind the pill, a toast keeps the pill's exact footprint, so the stack looks as it did. The width follows the stack's settled state, not a finger: it changes when the stack fans or tucks. A browser that can interpolate a keyword width (`interpolate-size`, Chrome 129 and later) eases the change over the stack's own 400ms; any other browser changes the width at once. Over a line (`useToastDock` with a parked chip, a sheet or a dialog) nothing changes, since that box is the pill's width and clips the rest.
+
+Each card is centred with `left: 50%` and `translate: -50% 0`. An app that sets `translate` or `left` on a phone toast of its own would move it off the pill; none of the five does.
+
+### The swipe decides on release (PH-11)
+
+The stack fanned out the moment a finger crossed a line 12px above the pill, partway through the drag, and pulling back down did nothing: the cards kept rising.
+
+Now the cards follow the finger both ways and nothing happens until it lifts. The travel is the pill's own height past the 10px slop, so the front card keeps pace with the finger. On the release, a stack past half the travel goes the rest of the way and one short of half goes back to where it was. A flick faster than 0.5px per ms decides by its direction alone, whatever the distance: up fans, down sends it back, and the same holds the other way for a tuck. That speed and the way it is read are the sheet's (`sheetReleaseVelocity`), so a flick means the same on a toast stack as on a sheet. A cancelled touch, which the system took, never sends the stack.
+
+The tick (`onTick`, `onFan`, `onTuck`) plays on the release that sends the stack, and not at all when it goes back. The tap on a tab is untouched: nothing is decided until a press has travelled the slop, as before.
+
+While the finger is down the hook writes `--fan` on Sonner's list (0 tucked, 1 fanned), and `toast.css` stands every card that far between its two places, with its words fading in as it rises. After the release the list carries `data-swipe-settle` for the 400ms the cards take to land, on `--dl-ease`, since they are carrying on a motion the finger started. Under reduced motion they land at once. During an announce or a dive, over a line, and on a pill that draws no pull (`pullOn`), the cards stay put under the finger and the release still decides. A pinned toast holds its own place throughout.
+
+What the hook writes on the pill is unchanged in kind. `--pull` now runs from 0 to 1 over the travel rather than to a line, and `data-pull="swell"` comes on the release that sends the stack rather than mid-drag. An app's lens drawn from those needs no change.
+
+### A curve for moves (MO-17)
+
+`--dl-ease` starts at speed and settles. That suits something arriving or leaving, such as an open, a close or a hover, because it answers at once. It suits a thing already on screen that travels somewhere less well: it leaves before the eye has found it. `--dl-ease-move` is `cubic-bezier(0.45, 0, 0.2, 1)`, an ease-in-out. It gathers speed first so the eye can follow the thing from where it was, and it ends on `--dl-ease`'s own tail, (0.2, 1), so a move lands as softly as an open does. It is not a new curve to the family: the phone toast's dive into the stack has used it since the kit's first version, and now it has a name.
+
+The rule: ease-out (`--dl-ease`) for arrivals and exits, ease-in-out (`--dl-ease-move`) for things that move while on screen, and never ease-in for an entrance. A move that carries on a motion the finger started, such as a released sheet or a released swipe, keeps `--dl-ease`, since it is already moving when the curve begins.
+
+The kit's own moves now ride it:
+
+| Where | What moves |
+| --- | --- |
+| `seg.css` | The segmented control's lift sliding to a new pick, `transform` and `width` |
+| `toast.css` | The phone stack fanning out and tucking from a tap on the band, `transform` and the new `width` |
+| `toast.css` | The pins above one that goes coming down a place (0.21) |
+| `toast.css` | The dives into the stack, `notif-slot-in`, `notif-slot-under` and `notif-slot-line`, which used the curve as a literal |
+
+The desktop column's pull-out and tuck keep `--dl-ease`: the pull-out answers the pointer, so it has to start at speed, as notes tuned it before the kit existed. The wordmark's roll, the sheet, menus and the palette are arrivals and exits and keep it too.
+
+### What each app does
+
+| App | Toast width and swipe | The move curve |
+| --- | --- | --- |
+| Notes | Nothing but the pin | Points three rules at `--dl-ease-move` at their current durations: the sidebar fold (`grid-template-columns` in `css/01-shell-sidebar.css`, near line 59), the tree chevron's turn (`.tree-chevron` transform, near line 1817) and the drag morph's resize (`width` and `height`, near line 2884) |
+| Mail | Nothing but the pin | The column fold in `mail-columns.css` (`--col-ease` on `grid-template-columns`, lines 29 and 40) moves panes already on screen and can point `--col-ease` at `--dl-ease-move`. The row hold fill (`.row-hold-fill`) is a fill growing under a held finger and keeps `--dl-ease` |
+| Calendar | Nothing but the pin | The sidebar fold (`grid-template-columns` in `calendar.css`, near line 402) |
+| Drive | Nothing but the pin | The sidebar fold (`grid-template-columns` in `drive.css`, near line 2299). The sorted column's arrow turn keeps its demoed `cubic-bezier(0.65, 0, 0.35, 1)` unless the owner moves it |
+| Mixing | Nothing but the pin | Nothing found that moves on screen |
+
+The line numbers are where a search found each rule on 2026-12-24. An app's own `--ease` that copies `--dl-ease` stays as it is for its arrivals and exits; only the rules above change. A curve change needs no reduced-motion work of its own: each rule keeps the duration and the stills it already has.
 
 ## Moving an app from 0.21 to 0.22
 
@@ -798,7 +853,8 @@ Everything else is additive: `covered`, `beforeQuery` and a row's `meta` on `<Ph
 | `--dl-r-sheet` | 14px | Dialogs and phone sheets |
 | `--dl-r-create` | 8px | The create button |
 | `--dl-create-h` | 44px | The create button's height |
-| `--dl-ease` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | Every transition |
+| `--dl-ease` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | Something arriving or leaving: a hover, an open, a close, and a motion a finger started |
+| `--dl-ease-move` | `cubic-bezier(0.45, 0, 0.2, 1)` | Something already on screen that moves to a new place. New in 0.25 |
 | `--dl-t-hover` | 120ms | Hover |
 | `--dl-t-open` | 150ms | A menu or dialog opening |
 | `--dl-t-close` | 110ms | The same closing |
@@ -820,6 +876,8 @@ Everything else is additive: `covered`, `beforeQuery` and a row's `meta` on `<Ph
 | `--dl-z-palette`, `--dl-z-tooltip` | 90, 95 | The command palette's dim, its panel one over; a tooltip |
 
 `--dl-accent-text` is new in 0.1. The accent is a fill colour: as 14px text on a 14% tint of itself it reads 3.5 to 4.4:1 in mail, calendar and drive. The token raises its lightness to at least 0.80 and keeps its hue and chroma, which clears 4.5:1 on that tint over the panes (`#151515` to `#1c1c1c`) and over `#2f2f2f`. The floor was 0.78 until 0.5, where mail's violet read 4.46:1 on its tint over `#2f2f2f`. At 0.80 the four accents read 4.77:1 (mail), 5.48:1 (calendar), 6.13:1 (notes) and 5.95:1 (drive) there, each with its channels clipped, the weaker of the two ways a browser may draw it. Read it for text and keep `--dl-accent` for fills, rings and tints. It needs relative colour syntax.
+
+Pick the curve by what the thing is doing. Ease-out (`--dl-ease`) for arrivals and exits, ease-in-out (`--dl-ease-move`) for things that move while on screen, and never ease-in for an entrance. A motion a finger started, such as a released sheet, keeps `--dl-ease`, since it is already moving when the curve begins (see "A curve for moves").
 
 One rule has no token. Nothing animates when the action started from the keyboard, and `watchInputModality` (below) keeps the attribute a stylesheet reads for that. The kit's own menus, popovers and palette follow it already, and from 0.4 they follow the app's own motion switch too. The wordmark's short roll is the one named exception (see "The wordmark").
 
@@ -1051,14 +1109,16 @@ A bare toast under a default kind carries `toast-bare` and `toast-bare-info`, ne
 
 The phone toast takes the nav pill's place, so it needs the pill's facts. The bar writes its measured size to `--dl-bar-w` and `--dl-bar-h` on the root element, and removes them when it unmounts. The pill carries `data-dl-pill` (or the app passes its own selector as `pill`), spreads the handlers from `useStackSwipe`, and sets `touch-action: none`.
 
-While a finger pulls, the hook writes `data-pull="on"` on the pill, with `--pull` (0 to 1), `--pull-x` and `--pull-lift`. Once the stack moves it writes `data-pull="swell"` for 460ms. The app's own stylesheet draws those; the kit only writes them.
+While a finger pulls, the hook writes `data-pull="on"` on the pill, with `--pull` (0 to 1 over the travel), `--pull-x` and `--pull-lift`. When a release sends the stack it writes `data-pull="swell"` for 460ms. The app's own stylesheet draws those; the kit only writes them.
+
+From 0.25 the stack follows the finger and the release decides: past half the travel, or a flick along the swipe, and it goes; otherwise it goes back (see "The swipe decides on release"). The hook writes `--fan` and, after the release, `data-swipe-settle` on Sonner's list, and `toast.css` draws the cards from them.
 
 `useStackSwipe` and `<ToastBand>` take the same options:
 
 | Option | What it does |
 | --- | --- |
 | `pill` | A selector for the nav pill. Defaults to `[data-dl-pill]`. |
-| `onTick` | Called once each time the stack fans out or tucks, for the app's haptic tick. |
+| `onTick` | Called once each time the stack fans out or tucks, for the app's haptic tick. A swipe plays it on the release that sends the stack, and a release that sends it back plays nothing. |
 | `onFan`, `onTuck` | The two ticks apart. Each falls back to `onTick`. |
 | `liftTarget` | A selector for a second element that gets `--pull-lift` with the pill, such as a button beside it that rises too. |
 | `pullOn` | A selector the matched pill must also match to draw the pull. While it doesn't, the swipe still works, nothing is written on the pill, and the peeking cards don't lift. |
