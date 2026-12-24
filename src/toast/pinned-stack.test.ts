@@ -277,12 +277,12 @@ describe("toast.css, stacked pins", () => {
     expect(base).toContain("--notif-step: calc(var(--dl-bar-h) + 10px)");
   });
 
-  it("settles over --dl-t-base on the family's curve, without !important, so reduced motion lands it at once", () => {
+  it("settles over --dl-t-base on the move curve, without !important, so reduced motion lands it at once", () => {
     const settle = settersOf("transition").filter(({ value }) => value.includes("var(--dl-t-base"));
     expect(settle).toHaveLength(2);
     for (const { selector, value } of settle) {
       expect(selector.startsWith(PHONE)).toBe(true);
-      expect(value).toContain("transform var(--dl-t-base, 180ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1))");
+      expect(value).toContain("transform var(--dl-t-base, 180ms) var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1))");
       expect(value).not.toContain("!important");
     }
     const still = rulesWith(css, "[data-sonner-toaster].toast-still [data-sonner-toast]").find(([, body]) =>

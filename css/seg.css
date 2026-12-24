@@ -81,7 +81,8 @@
 
   /* The sliding lift. Once slideSegLift has measured the pick, the track's
      ::before is the lift and the picked segment draws none of its own. It
-     slides over --dl-t-base, never from the keyboard (the family rule:
+     slides over --dl-t-base on the move curve (it is on screen already),
+     never from the keyboard (the family rule:
      nothing started from the keyboard animates) or under reduced motion. */
   .dl-seg[data-dl-seg-slide]::before {
     content: "";
@@ -101,8 +102,8 @@
   }
   .dl-seg[data-dl-seg-slide="live"]::before {
     transition:
-      transform var(--dl-t-base, 180ms) var(--dl-ease),
-      width var(--dl-t-base, 180ms) var(--dl-ease);
+      transform var(--dl-t-base, 180ms) var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1)),
+      width var(--dl-t-base, 180ms) var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1));
   }
   .dl-seg[data-dl-seg-slide] > .dl-seg-option {
     z-index: 1;

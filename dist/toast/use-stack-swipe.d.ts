@@ -2,10 +2,14 @@
  * Swiping the toast stack out of the bottom bar's nav pill, and back into it
  * (ported from the CS practice room redesign).
  *
- * A finger that lands on the pill, or in the gaps level with it, and travels
- * up past a line just above the pill fans the stack out. With the stack out, a
- * finger travelling down from the same place tucks it back. The tap band still
- * does both with a tap.
+ * A finger that lands on the pill, or in the gaps level with it, and pulls up
+ * fans the stack out. With the stack out, a finger pulling down from the same
+ * place tucks it back. The tap band still does both with a tap.
+ *
+ * The stack follows the finger, both ways, and only the release decides
+ * (0.25): past half the travel, or a flick along the swipe, and the stack
+ * goes the rest of the way; short of it, or a flick back, and it goes back
+ * to where it was. The arithmetic is `stack-swipe.ts`.
  *
  * The tap on a tab is the thing protected here. Nothing is decided on the way
  * down: no `preventDefault`, no timer, no pointer capture. A press only
@@ -19,15 +23,19 @@
  *
  * The pill is painted, never re-rendered. The pull's progress, the finger's
  * place along the pill and the lift are custom properties written on the pill
- * itself and on Sonner's list. On the root they would be inherited by every
- * element on the page and restyle it each frame.
+ * itself and on Sonner's list, and so is `--fan`, where the stack stands
+ * between tucked (0) and fanned (1), which toast.css draws the cards from. On
+ * the root they would be inherited by every element on the page and restyle
+ * it each frame. Once the finger lifts the list carries `data-swipe-settle`
+ * for the 400ms the stack takes to get where the release sent it.
  *
  * What the app's bottom bar owes this hook: the pill carries `data-dl-pill`
  * (or the app passes its own selector as `pill`), spreads the returned
  * handlers, and sets `touch-action: none`. What the hook writes on the pill
  * for the app's own stylesheet to draw: `data-pull="on"` while a finger pulls
- * and `data-pull="swell"` for 460ms once the stack moves, with `--pull` (0 to
- * 1), `--pull-x` (the finger's place along the pill) and `--pull-lift` (px).
+ * and `data-pull="swell"` for 460ms once a release sends the stack, with
+ * `--pull` (0 to 1, how far along the travel), `--pull-x` (the finger's place
+ * along the pill) and `--pull-lift` (px).
  *
  * Three things an app may add (StackSwipeHost). `liftTarget` names a second
  * element that gets `--pull-lift` too, for a piece beside the pill that rises
@@ -47,8 +55,9 @@ export type StackSwipeHost = {
     /** A selector for the bottom bar's nav pill. Defaults to `[data-dl-pill]`. */
     pill?: string;
     /**
-     * Called once each time the stack fans out or tucks under a finger, for the
-     * app's own haptic tick. Nothing is played when it is left out.
+     * Called once each time a finger fans the stack out or tucks it, as the
+     * release sends it, for the app's own haptic tick. A release that sends
+     * the stack back plays nothing. Nothing is played when it is left out.
      */
     onTick?: () => void;
     /**

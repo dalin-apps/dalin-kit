@@ -30,6 +30,34 @@ describe("tokens.css", () => {
   });
 });
 
+describe("the move curve, new in 0.25 (MO-17 from notes' details pass)", () => {
+  const MOVE = "var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1))";
+
+  it("is an ease-in-out that ends on --dl-ease's own tail, and its fallbacks say the same", () => {
+    expect(token("--dl-ease-move")).toBe("cubic-bezier(0.45, 0, 0.2, 1)");
+    expect(token("--dl-ease").endsWith("0.2, 1)")).toBe(true);
+  });
+
+  it("moves what the kit moves on screen: the segmented lift, the stack's fan and tuck, a pin's settle, the dives", () => {
+    const seg = readCss("seg");
+    expect(seg).toContain(`transform var(--dl-t-base, 180ms) ${MOVE}`);
+    expect(seg).toContain(`width var(--dl-t-base, 180ms) ${MOVE}`);
+    const toast = readCss("toast");
+    expect(toast).toContain(`transform 400ms ${MOVE}`);
+    expect(toast).toContain(`transform var(--dl-t-base, 180ms) ${MOVE}`);
+    for (const dive of ["notif-slot-in 480ms", "notif-slot-under 700ms", "notif-slot-line 480ms"]) {
+      expect(toast).toContain(`animation: ${dive} ${MOVE} both`);
+    }
+    expect(toast).not.toContain("cubic-bezier(0.45, 0, 0.2, 1) both");
+  });
+
+  it("never eases in: no sheet in the kit starts anything slow and ends it fast", () => {
+    for (const name of ["toast", "create", "motion", "wordmark", "menu", "empty", "palette", "phone", "seg", "filter", "sheet", "data", "dot", "base", "scroll-area"] as const) {
+      expect(readCss(name), name).not.toMatch(/\bease-in\b(?!-)/);
+    }
+  });
+});
+
 describe("tokens new in 0.7", () => {
   it.each([
     ["--dl-press-dim", "0.92"],

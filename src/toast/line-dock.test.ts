@@ -169,7 +169,7 @@ describe("toast.css over a line that is not a cover", () => {
     const FRONT = `:where(:not(.toast-again)) [data-sonner-toast][data-front="true"]:not([data-removed="true"])`;
     const line = `${PHONE}.toast-over.toast-over-line.toast-slotting${FRONT}`;
     const [list, body] = rulesWith(css, line)[0]!;
-    expect(body).toContain("animation: notif-slot-line 480ms cubic-bezier(0.45, 0, 0.2, 1) both");
+    expect(body).toContain("animation: notif-slot-line 480ms var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1)) both");
     expect(outweighs(splitList(list)[0]!, `${PHONE}.toast-over.toast-slotting${FRONT}`)).toBe(true);
     const frames = css.slice(css.indexOf("@keyframes notif-slot-line"));
     const last = frames.slice(frames.indexOf("100% {"), frames.indexOf("}", frames.indexOf("100% {")));
