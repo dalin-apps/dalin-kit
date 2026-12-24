@@ -230,6 +230,20 @@ describe("watchPress, a press that is no tap", () => {
 });
 
 describe("watchPress, what takes the press", () => {
+  it.each(["body", "nav"])("leaves %s alone when it contains a glass button", (tag) => {
+    const { plus } = bar();
+    const parent = document.querySelector(tag)!;
+    const sibling = document.createElement("div");
+    parent.append(plus, sibling);
+    stop = watchPress();
+
+    pointer("pointerdown", sibling);
+    expect(pressed(parent)).toBe(false);
+    pointer("pointerup", sibling);
+    expect(released(parent)).toBe(false);
+    expect(pressTarget(plus)).toBe(plus);
+  });
+
   it("is the create button, its glass alone, and the button around a glass layer", () => {
     document.body.innerHTML = `
       <button class="dl-create" id="whole"><i id="icon"></i></button>

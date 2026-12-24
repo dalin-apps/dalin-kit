@@ -73,6 +73,7 @@ export function pressTarget(target: EventTarget | null): HTMLElement | null {
 }
 
 function hasGlassLayer(el: Element): boolean {
+  if (!(el instanceof HTMLButtonElement)) return false;
   for (const child of el.children) if (child.classList.contains("dl-create-glass")) return true;
   return false;
 }
