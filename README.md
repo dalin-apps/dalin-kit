@@ -97,6 +97,10 @@ Five font-size tokens and two line-height tokens settle the family's type roles:
 
 `base.css` adds `.dl-num` inside `@layer dalin`, setting `font-variant-numeric: tabular-nums`. Put it on aligned or live numbers: counts, dates, file sizes and percentages. Because it sits in `@layer dalin`, any utility passed through `className` still wins.
 
+## Moving an app from 0.26 to 0.26.1
+
+Phone toasts now keep the nav pill's width at all times (tucked, fanned, announcing, and pinned), reverting 0.25's `max-content` width expansion (PH-10). Apps keep phone toast copy to short action words rather than widening cards past the pill. Both PH-11 (pill swipe decides on release) and `--dl-ease-move` stay unchanged.
+
 ## Moving an app from 0.24 to 0.25
 
 0.25 closes three gaps from notes' details pass. Two are in the phone's toast stack and reach every app with a bottom bar as soon as it moves its pin. The third is a token for things that move while they are on screen.

@@ -114,66 +114,33 @@ async function raiseAndTuck(id: string) {
   await wait(4000);
 }
 
-const WIDE = "max-content";
-const AT_MOST = "calc(100vw - 32px)";
-
-describe("PH-10: a toast whose words show grows to them", () => {
-  it("keeps the pill's footprint while tucked", async () => {
+describe("phone toast width (0.26.1): cards stay the pill's width and never widen", () => {
+  it("keeps the pill's width when tucked, fanned, announcing, and pinned", async () => {
     await raiseAndTuck("a");
     await raiseAndTuck("b");
-    expect(list().classList.contains("toast-stack-open")).toBe(false);
-    for (const id of ["a", "b"]) {
-      expect(card(id).dataset.expanded).toBe("false");
-      expect(cascaded(card(id), "width")).toBe("100%");
-    }
-  });
-
-  it("grows a fanned card to its words, no narrower than the pill and 16px clear of each edge", async () => {
-    await raiseAndTuck("a");
-    await raiseAndTuck("b");
+    expect(cascaded(card("a"), "width")).toBe("100%");
     await act(async () => setToastsExpanded(true));
     for (const id of ["a", "b"]) {
       expect(card(id).dataset.expanded).toBe("true");
-      expect(cascaded(card(id), "width")).toBe(WIDE);
-      expect(cascaded(card(id), "min-width")).toBe("100%");
-      expect(cascaded(card(id), "max-width")).toBe(AT_MOST);
+      expect(cascaded(card(id), "width")).toBe("100%");
     }
-  });
-
-  it("grows the announce too, short by its own size up so the drawn pill still clears the edges", async () => {
-    await raiseAndTuck("a");
+    await act(async () => setToastsExpanded(false));
     await act(async () => {
-      toast.success("Daily log b archived #b", { id: "b" });
+      toast.success("Archived #c", { id: "c" });
     });
     await wait(20);
     expect(list().classList.contains("toast-announcing")).toBe(true);
-    expect(cascaded(card("b"), "width")).toBe(WIDE);
-    expect(cascaded(card("b"), "max-width")).toBe("calc((100vw - 32px) / var(--notif-pop))");
-    // The card it hides stays the pill's width behind it.
-    expect(cascaded(card("a"), "width")).toBe("100%");
-  });
-
-  it("grows a pin, whose words always show", async () => {
+    expect(cascaded(card("c"), "width")).toBe("100%");
     await act(async () => {
-      toast("Sending to Daily log #p", { id: "p", className: PINNED_TOAST, duration: Infinity });
+      toast("Sending #p", { id: "p", className: PINNED_TOAST, duration: Infinity });
     });
     await wait(4000);
-    expect(cascaded(card("p"), "width")).toBe(WIDE);
+    expect(cascaded(card("p"), "width")).toBe("100%");
   });
 
-  it("stays centred on the pill whatever its width", async () => {
-    await raiseAndTuck("a");
-    expect(cascaded(card("a"), "left")).toBe("50%");
-    expect(cascaded(card("a"), "translate")).toBe("-50% 0");
-  });
-
-  it("leaves a dock over a line alone: that box is the pill's width and clips the rest", () => {
-    const grows = settersOf("width").filter(({ value }) => value.startsWith(WIDE));
-    expect(grows.length).toBeGreaterThan(0);
-    for (const { selector } of grows) expect(selector).toContain(":not(.toast-over)");
-    const centred = settersOf("translate").filter(({ selector }) => selector.endsWith("[data-sonner-toast]"));
-    expect(centred).toHaveLength(1);
-    expect(centred[0]!.selector).toContain(":not(.toast-over)");
+  it("never sets max-content width on phone toasts", () => {
+    const grows = settersOf("width").filter(({ value }) => value.startsWith("max-content"));
+    expect(grows).toHaveLength(0);
   });
 });
 
@@ -223,11 +190,11 @@ describe("PH-11: the cards follow the finger", () => {
 });
 
 describe("the fan and the tuck: moves, on the move curve", () => {
-  it("fans and tucks on --dl-ease-move over Sonner's 400ms, width included", async () => {
+  it("fans and tucks on --dl-ease-move over Sonner's 400ms", async () => {
     await raiseAndTuck("a");
     const value = cascaded(card("a"), "transition")!;
     expect(value).toContain("transform 400ms var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1))");
-    expect(value).toContain("width 400ms var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1))");
+    expect(value).not.toContain("width 400ms");
   });
 
   it("goes the rest of the way after a release on --dl-ease, since the finger started it", async () => {
@@ -235,7 +202,7 @@ describe("the fan and the tuck: moves, on the move curve", () => {
     list().setAttribute("data-swipe-settle", "");
     const value = cascaded(card("a"), "transition")!;
     expect(value).toContain("transform 400ms var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1))");
-    expect(value).toContain("width 400ms var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1))");
+    expect(value).not.toContain("width 400ms");
   });
 
   it("lands at once under reduced motion", async () => {
