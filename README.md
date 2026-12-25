@@ -77,7 +77,7 @@ Then delete the app's own copy of whatever the kit now covers. Two copies of a t
 
 ### The 4px spacing scale and grouping gaps
 
-`tokens.css` now defines seven 4px steps (`--dl-space-1` at 4px through `--dl-space-7` at 32px) and five semantic gap aliases on top of them.
+`tokens.css` now defines seven increasing multiples of 4px (`--dl-space-1` at 4px through `--dl-space-7` at 32px) and five semantic gap aliases on top of them.
 
 | Token | Alias | Value | Use |
 | --- | --- | --- | --- |

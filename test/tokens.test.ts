@@ -43,7 +43,7 @@ describe("tokens new in 0.26 (spacing scale, type roles, touch floor, scroll mar
     expect(token(name)).toBe(value);
   });
 
-  it("keeps the spacing ladder on strict 4px increments", () => {
+  it("keeps the spacing ladder on increasing multiples of 4px", () => {
     const steps = [1, 2, 3, 4, 5, 6, 7].map((n) => parseFloat(token(`--dl-space-${n}`)));
     for (let i = 0; i < steps.length; i++) {
       expect(steps[i]! % 4).toBe(0);
