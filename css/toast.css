@@ -738,53 +738,19 @@
   --y: translateY(calc(var(--lift) * (var(--offset) + var(--notif-base)))) !important;
 }
 
-/* WIDE (0.25, PH-10 from notes' details pass). Tucked, a toast is the pill's
-   footprint, as the pill is the front card. A toast whose words are showing
-   (a fanned stack, the announce, a pin) grows to its words, up to the screen
-   less 16px a side, and stays centred on the pill. At the pill's width, two
-   toasts about two pages cut to the same "Daily lo... archived". Never
-   narrower than the pill, so a short one still reads as the pill's shape.
-   The width follows the stack's settled state, not a finger: it changes when
-   the stack fans or tucks, never mid-swipe. Not over a line, where the box
-   is the pill's width plus the announce's spill and clips the rest. Where a
-   browser can interpolate a keyword width (`interpolate-size`) the change
-   rides the stack's own transition; elsewhere it lands at once. */
-[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over) {
-  interpolate-size: allow-keywords;
-}
-[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over) [data-sonner-toast] {
-  left: 50%;
-  translate: -50% 0;
-}
-[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over)
-  [data-sonner-toast]:is([data-expanded="true"], .toast-pinned) {
-  width: max-content !important;
-  min-width: 100% !important;
-  max-width: calc(100vw - 32px) !important;
-}
-/* The announce is drawn a size up (--notif-pop), so its box stops that much
-   short, and the grown toast still ends 16px from each edge. */
-[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over).toast-announcing:where(:not(.toast-again))
-  [data-sonner-toast][data-front="true"],
-[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over).toast-announcing:where(.toast-again)
-  [data-sonner-toast][data-again] {
-  width: max-content !important;
-  min-width: 100% !important;
-  max-width: calc((100vw - 32px) / var(--notif-pop)) !important;
-}
-
 /* THE FAN AND THE TUCK move cards that are on screen already, so they ride
-   the move curve (0.25) over Sonner's 400ms, width included. The transition
-   is read from where a card is going, so a card being removed leaves on
-   Sonner's own, and a pin keeps the settle it has below. */
+   the move curve (0.25) over Sonner's 400ms. Phone toasts always keep the
+   pill's exact width (0.26.1 reverted 0.25's max-content expansion: apps
+   keep mobile toast copy short instead of widening cards past the pill).
+   The transition is read from where a card is going, so a card being removed
+   leaves on Sonner's own, and a pin keeps the settle it has below. */
 [data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone):not(.toast-over)
   [data-sonner-toast][data-mounted="true"]:not([data-removed="true"], .toast-pinned) {
   transition:
     transform 400ms var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1)),
     opacity 400ms,
     height 400ms,
-    box-shadow 200ms,
-    width 400ms var(--dl-ease-move, cubic-bezier(0.45, 0, 0.2, 1));
+    box-shadow 200ms;
 }
 
 /* FOLLOWING THE FINGER (0.25, PH-11). While a swipe on the pill is live,
@@ -823,8 +789,7 @@
     transform 400ms var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1)),
     opacity 400ms,
     height 400ms,
-    box-shadow 200ms,
-    width 400ms var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+    box-shadow 200ms;
 }
 
 /* ANNOUNCE: a freshly-arrived toast pops in centred above the bar, a size
