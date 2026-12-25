@@ -11,7 +11,7 @@ import { createElement, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
-import { outweighs, readCss, ruleFor, rulesWith, splitList } from "../../test/css.js";
+import { outweighs, readCss, rulesWith, splitList } from "../../test/css.js";
 import { setToastsExpanded } from "./toast-stack.js";
 import { PINNED_TOAST, Toaster } from "./toaster.js";
 import { withPill } from "../../test/pill.js";
@@ -189,10 +189,11 @@ describe("toast.css, the calm announce", () => {
   const AGAIN = ":where(.toast-again)";
 
   it("announces at the pill's own size, which is the size the pinned toast held", () => {
-    expect(ruleFor(css, `${PHONE}.toast-calm`)).toContain("--notif-pop: 1;");
+    // Since 0.26.2 no announce is scaled, calm or not, so there is no size to override.
+    expect(css).not.toContain("--notif-pop");
     // The dive starts from that size, so nothing jumps as the hold ends.
     const frames = css.slice(css.indexOf("@keyframes notif-slot-in"));
-    expect(frames.slice(0, frames.indexOf("45%"))).toContain("scale(var(--notif-pop))");
+    expect(frames.slice(0, frames.indexOf("45%"))).toContain("scale(1)");
   });
 
   it("drops the bubble-in, over the rule that plays it, for the front card and for a marked one", () => {

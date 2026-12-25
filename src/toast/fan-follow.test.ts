@@ -142,6 +142,29 @@ describe("phone toast width (0.26.1): cards stay the pill's width and never wide
     const grows = settersOf("width").filter(({ value }) => value.startsWith("max-content"));
     expect(grows).toHaveLength(0);
   });
+
+  it("draws the announce at scale 1, so it is never wider than the pill (0.26.2)", async () => {
+    await raiseAndTuck("a");
+    await act(async () => {
+      toast.success("Archived #c", { id: "c" });
+    });
+    await wait(20);
+    expect(list().classList.contains("toast-announcing")).toBe(true);
+    expect(cascaded(card("c"), "width")).toBe("100%");
+    expect(cascaded(card("c"), "animation")).toContain("notif-bubble-in");
+    // The announce scale variable is gone, and no frame of the arrival or of
+    // the dive out of the hold scales the card past 1.
+    expect(css).not.toContain("--notif-pop");
+    for (const name of ["notif-bubble-in", "notif-slot-in", "notif-slot-under", "notif-slot-line"]) {
+      const start = css.indexOf(`@keyframes ${name}`);
+      expect(start).toBeGreaterThan(-1);
+      const body = css.slice(start, css.indexOf("\n}\n", start));
+      const scales = [...body.matchAll(/scale\(([^)]*)\)/g)].map((m) => m[1]!);
+      for (const value of scales) {
+        expect(value, `${name} scale(${value})`).toMatch(/^(1|0\.9\d*|calc\(1 - .*)$/);
+      }
+    }
+  });
 });
 
 describe("PH-11: the cards follow the finger", () => {
