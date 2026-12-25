@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { ACCENTS, PANES, RENDER, contrast, hex, luminance, over, toSrgb, type Rgb } from "./color.js";
-import { readCss, rulesWith } from "./css.js";
+import { readCss, ruleFor, rulesWith } from "./css.js";
 
 const css = readCss("tokens");
 
@@ -27,6 +27,74 @@ describe("tokens.css", () => {
 
   it("draws the browser's own parts dark: the family is dark only", () => {
     expect(rulesWith(css, "")[0]![1]).toMatch(/(^|;)\s*color-scheme:\s*dark;/);
+  });
+});
+
+describe("tokens new in 0.26 (spacing scale, type roles, touch floor, scroll margin, tabular numerals)", () => {
+  it.each([
+    ["--dl-space-1", "4px"],
+    ["--dl-space-2", "8px"],
+    ["--dl-space-3", "12px"],
+    ["--dl-space-4", "16px"],
+    ["--dl-space-5", "20px"],
+    ["--dl-space-6", "24px"],
+    ["--dl-space-7", "32px"],
+  ])("%s is %s", (name, value) => {
+    expect(token(name)).toBe(value);
+  });
+
+  it("keeps the spacing ladder on increasing multiples of 4px", () => {
+    const steps = [1, 2, 3, 4, 5, 6, 7].map((n) => parseFloat(token(`--dl-space-${n}`)));
+    for (let i = 0; i < steps.length; i++) {
+      expect(steps[i]! % 4).toBe(0);
+      if (i > 0) expect(steps[i]!).toBeGreaterThan(steps[i - 1]!);
+    }
+  });
+
+  it.each([
+    ["--dl-gap-tight", "var(--dl-space-1)", "4px"],
+    ["--dl-gap-group", "var(--dl-space-2)", "8px"],
+    ["--dl-gap-row", "var(--dl-space-3)", "12px"],
+    ["--dl-gap-section", "var(--dl-space-4)", "16px"],
+    ["--dl-gap-break", "var(--dl-space-6)", "24px"],
+  ])("%s aliases %s (%s)", (name, raw, resolved) => {
+    expect(new RegExp(`${name}:\\s*([^;]+);`).exec(css)?.[1]?.trim()).toBe(raw);
+    expect(token(name)).toBe(resolved);
+  });
+
+  it("orders semantic grouping gaps strictly so A > B > C hierarchy holds", () => {
+    const gaps = ["tight", "group", "row", "section", "break"].map((g) => parseFloat(token(`--dl-gap-${g}`)));
+    for (let i = 1; i < gaps.length; i++) expect(gaps[i]!).toBeGreaterThan(gaps[i - 1]!);
+  });
+
+  it.each([
+    ["--dl-touch-min", "44px"],
+    ["--dl-scroll-margin", "32px"],
+  ])("%s is %s", (name, value) => {
+    expect(token(name)).toBe(value);
+  });
+
+  it.each([
+    ["--dl-fs-meta", "12px"],
+    ["--dl-fs-dense", "13px"],
+    ["--dl-fs-ui", "14px"],
+    ["--dl-fs-head", "16px"],
+    ["--dl-fs-title", "20px"],
+    ["--dl-lh-tight", "1.2"],
+    ["--dl-lh-ui", "1.45"],
+  ])("%s is %s", (name, value) => {
+    expect(token(name)).toBe(value);
+  });
+
+  it("matches the settled sidebar row text tokens", () => {
+    expect(token("--dl-fs-dense")).toBe(token("--dl-row-dense-text"));
+    expect(token("--dl-fs-ui")).toBe(token("--dl-row-text"));
+  });
+
+  it("provides .dl-num in base.css inside @layer dalin for tabular figures", () => {
+    const base = readCss("base");
+    expect(base).toContain("@layer dalin {");
+    expect(ruleFor(base, ".dl-num")).toMatch(/font-variant-numeric:\s*tabular-nums\b/);
   });
 });
 

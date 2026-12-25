@@ -2,7 +2,7 @@
 
 The parts the five dalin apps share: mail, calendar, notes, drive and mixing. Each app hand-built its own sidebar, toasts, menus and tokens, and they drifted. The kit holds what the owner has decided is the same everywhere, so a decision is made once and every app reads it.
 
-Version 0.25.0 holds the tokens, the page's selection colours, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, the dot, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.25.0 is listed under "Moving an app from 0.24 to 0.25", "Moving an app from 0.21 to 0.22", "Moving an app from 0.20 to 0.21", "Moving an app from 0.19 to 0.20", "Moving an app from 0.18.1 to 0.19", "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
+Version 0.26.0 holds the tokens, the page's selection colours and tabular numeral utility, the toast, the create button, the wordmark with its family switcher, frosted menus and popovers with the frosted point that tooltips share, an empty state, the command palette and the parts it is built from, the phone header with its search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the sidebar's shortcut, the dot, and the helpers each app had copied. A question that is still open has nothing here. What an app changes to take 0.26.0 is listed under "Moving an app from 0.25 to 0.26", "Moving an app from 0.24 to 0.25", "Moving an app from 0.21 to 0.22", "Moving an app from 0.20 to 0.21", "Moving an app from 0.19 to 0.20", "Moving an app from 0.18.1 to 0.19", "Moving an app from 0.18 to 0.18.1", "Moving an app from 0.17 to 0.18", "Moving an app from 0.16 to 0.17", "Moving an app from 0.15.1 to 0.16", "Moving an app from 0.15 to 0.15.1", "Moving an app from 0.14.1 to 0.15", "Moving an app from 0.14 to 0.14.1", "Moving an app from 0.13 to 0.14", "Moving an app from 0.12 to 0.13", "Moving an app from 0.11 to 0.12", "Moving an app from 0.10.6 to 0.11", "Moving an app from 0.10.5 to 0.10.6", "Moving an app from 0.10.4 to 0.10.5", "Moving an app from 0.10.3 to 0.10.4", "Moving an app from 0.10.2 to 0.10.3", "Moving an app from 0.10.1 to 0.10.2", "Moving an app from 0.10 to 0.10.1" and "Moving an app from 0.9 to 0.10", and the steps before it under the sections after that.
 
 ## Install
 
@@ -70,6 +70,32 @@ Before 0.6 a third line set `--dl-focus-ring: var(--dl-accent)`. The kit defines
 The toast and the helpers import from `@dalin/kit`, and every component from `@dalin/kit/components`.
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
+
+## Moving an app from 0.25 to 0.26
+
+0.26 adds the 4px spacing scale, semantic grouping gaps, the phone touch floor, the keyboard reveal margin, the five settled type roles, and the `.dl-num` utility class. Every addition is additive. An app that moves its pin changes nothing until it replaces its own spacing or font literals with these tokens.
+
+### The 4px spacing scale and grouping gaps
+
+`tokens.css` now defines seven increasing multiples of 4px (`--dl-space-1` at 4px through `--dl-space-7` at 32px) and five semantic gap aliases on top of them.
+
+| Token | Alias | Value | Use |
+| --- | --- | --- | --- |
+| `--dl-gap-tight` | `--dl-space-1` | 4px | Icon to a tight badge, stacked caption |
+| `--dl-gap-group` | `--dl-space-2` | 8px | Closely related siblings inside one group |
+| `--dl-gap-row` | `--dl-space-3` | 12px | Sibling items or controls within a pane or card |
+| `--dl-gap-section` | `--dl-space-4` | 16px | Distinct groups inside one card or dialog |
+| `--dl-gap-break` | `--dl-space-6` | 24px | Unrelated sections |
+
+The aliases encode A > B > C visual hierarchy so unrelated sections stand further apart than groups, and groups stand further apart than siblings inside one group. Default to the 4px ladder for margins, padding and gaps. When a layout needs an optical exception, such as icon-axis centering or leading-icon optical compensation, document the named exception inline beside the value instead of leaving an unexplained pixel literal.
+
+Two interaction spacing tokens sit beside the ladder: `--dl-touch-min` (44px) for phone hit areas where compact artwork expands an invisible hit box, and `--dl-scroll-margin` (32px) for `scroll-margin` on keyboard-navigated lists and pickers so arrow navigation keeps one row of look-ahead.
+
+### Settled type roles and `.dl-num`
+
+Five font-size tokens and two line-height tokens settle the family's type roles: `--dl-fs-meta` (12px for metadata, captions, counts and table headers), `--dl-fs-dense` (13px for long dense sidebar lists), `--dl-fs-ui` (14px for everyday UI copy, buttons and rows), `--dl-fs-head` (16px for pane, dialog and card headings), and `--dl-fs-title` (20px for screen titles). Pair them with `--dl-lh-tight` (1.2) for headings, titles and compact labels, or `--dl-lh-ui` (1.45) for multi-line UI copy. `--dl-row-text` (14px) and `--dl-row-dense-text` (13px) stay unchanged for backward compatibility.
+
+`base.css` adds `.dl-num` inside `@layer dalin`, setting `font-variant-numeric: tabular-nums`. Put it on aligned or live numbers: counts, dates, file sizes and percentages. Because it sits in `@layer dalin`, any utility passed through `className` still wins.
 
 ## Moving an app from 0.24 to 0.25
 
@@ -814,6 +840,9 @@ Everything else is additive: `covered`, `beforeQuery` and a row's `meta` on `<Ph
 | `--dl-font` | Inter, then system and emoji fallbacks | Every app's text |
 | `--dl-font-wordmark` | Georgia | The `dalin.` wordmark |
 | `--dl-font-mono` | the system's monospace | A keycap's symbols, and any code an app shows |
+| `--dl-fs-meta`, `--dl-fs-dense`, `--dl-fs-ui` | 12px, 13px, 14px | Metadata and captions; dense sidebar lists; everyday UI copy and rows. New in 0.26 |
+| `--dl-fs-head`, `--dl-fs-title` | 16px, 20px | Pane, dialog and card headings; screen titles. New in 0.26 |
+| `--dl-lh-tight`, `--dl-lh-ui` | 1.2, 1.45 | Tight line height for headings and labels; everyday UI line height. New in 0.26 |
 | `--dl-sidebar` | `#151515` | The desktop sidebar |
 | `--dl-list` | `#181818` | A second pane: mail's list, drive's file list |
 | `--dl-content` | `#1c1c1c` | The reader, the page, calendar's grid, drive's inspector |
@@ -853,6 +882,11 @@ Everything else is additive: `covered`, `beforeQuery` and a row's `meta` on `<Ph
 | `--dl-r-sheet` | 14px | Dialogs and phone sheets |
 | `--dl-r-create` | 8px | The create button |
 | `--dl-create-h` | 44px | The create button's height |
+| `--dl-space-1` to `--dl-space-7` | 4px, 8px, 12px, 16px, 20px, 24px, 32px | The 4px spacing ladder. Document optical exceptions inline. New in 0.26 |
+| `--dl-gap-tight`, `--dl-gap-group`, `--dl-gap-row` | `--dl-space-1`, `--dl-space-2`, `--dl-space-3` | Semantic gaps: tight badge or caption (4px), group siblings (8px), row items or controls (12px). New in 0.26 |
+| `--dl-gap-section`, `--dl-gap-break` | `--dl-space-4`, `--dl-space-6` | Semantic gaps: distinct groups in a card or dialog (16px), unrelated sections (24px). New in 0.26 |
+| `--dl-touch-min` | 44px | Phone hit-target floor for compact artwork with invisible hit-box expansion. New in 0.26 |
+| `--dl-scroll-margin` | 32px | Scroll margin for keyboard-navigated lists and pickers so arrow keys keep a row of look-ahead. New in 0.26 |
 | `--dl-ease` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | Something arriving or leaving: a hover, an open, a close, and a motion a finger started |
 | `--dl-ease-move` | `cubic-bezier(0.45, 0, 0.2, 1)` | Something already on screen that moves to a new place. New in 0.25 |
 | `--dl-t-hover` | 120ms | Hover |

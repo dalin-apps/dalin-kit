@@ -1,11 +1,13 @@
-/* @dalin/kit tokens.css: the values the four dalin apps share.
+/* @dalin/kit tokens.css: the values the five dalin apps share.
 
    What it is. Custom properties, named --dl-*, for what the owner has decided
-   so far: the typeface, the surfaces by position, the sidebar's rows, the
-   phone bar's glass, the overlay glass, the scrim and a sheet's handle, the text colours (the accent as text among them), the corners, the motion
-   timings and the meaning colours. A question that is
-   still open has no token here, so a missing value means "not decided", and
-   the app keeps its own until it is.
+   so far: the typeface and type roles, the surfaces by position, the sidebar's
+   rows, the phone bar's glass, the overlay glass, the scrim and a sheet's
+   handle, the text colours (the accent as text among them), the corners, the
+   4px spacing ladder and semantic grouping gaps, the phone touch floor and
+   keyboard reveal margin, the motion timings and the meaning colours. A
+   question that is still open has no token here, so a missing value means "not
+   decided", and the app keeps its own until it is.
 
    How an app adopts it. Import this file once, on every route. Set two
    things on :root and nothing else:
@@ -37,6 +39,23 @@
   /* Monospace: a keycap's symbols in menu.css, and any code an app shows.
      The system's own, as no app loads one. */
   --dl-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Type roles (0.26, the owner's picks on 2026-12-24). Five sizes cover
+     every UI role across the family:
+       meta  12px: metadata, captions, counts, table headers
+       dense 13px: long dense sidebar lists (matches --dl-row-dense-text)
+       ui    14px: everyday UI copy, buttons, rows (matches --dl-row-text)
+       head  16px: pane, dialog and card headings
+       title 20px: screen titles
+     Two line heights pair with them: tight for headings, titles and compact
+     labels; ui for everyday multi-line copy. */
+  --dl-fs-meta: 12px;
+  --dl-fs-dense: 13px;
+  --dl-fs-ui: 14px;
+  --dl-fs-head: 16px;
+  --dl-fs-title: 20px;
+  --dl-lh-tight: 1.2;
+  --dl-lh-ui: 1.45;
 
   /* Surfaces, by position (the owner's pick on 2026-11-22). A pane takes its
      fill from where it stands, left to right, and never from what it holds:
@@ -202,6 +221,37 @@
 
   /* The create button's height (create.css). */
   --dl-create-h: 44px;
+
+  /* Spacing (0.26, the owner's picks on 2026-12-24). Default to this 4px
+     ladder for margins, padding and gaps. Document named optical exceptions
+     inline beside the value (such as icon-axis centering or leading-icon
+     optical compensation) rather than mixing unexplained literals. */
+  --dl-space-1: 4px;
+  --dl-space-2: 8px;
+  --dl-space-3: 12px;
+  --dl-space-4: 16px;
+  --dl-space-5: 20px;
+  --dl-space-6: 24px;
+  --dl-space-7: 32px;
+
+  /* Semantic grouping aliases (0.26) expressing A > B > C hierarchy:
+       tight   4px: icon to tight badge, stacked caption
+       group   8px: closely related siblings inside one group
+       row     12px: sibling items or controls within a pane or card
+       section 16px: distinct groups inside one card or dialog
+       break   24px: unrelated sections */
+  --dl-gap-tight: var(--dl-space-1);
+  --dl-gap-group: var(--dl-space-2);
+  --dl-gap-row: var(--dl-space-3);
+  --dl-gap-section: var(--dl-space-4);
+  --dl-gap-break: var(--dl-space-6);
+
+  /* Phone touch target floor (0.26): compact artwork stays visually light
+     while its invisible hit area expands to at least this size. */
+  --dl-touch-min: 44px;
+  /* Keyboard reveal margin (0.26): scroll-margin for keyboard-navigated
+     lists and pickers so arrow navigation keeps a row of look-ahead. */
+  --dl-scroll-margin: 32px;
 
   /* Motion. One curve; a hover, an open, a close, a phone sheet. Nothing
      animates when the action started from the keyboard: the app skips the
