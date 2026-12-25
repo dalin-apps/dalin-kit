@@ -456,9 +456,6 @@
   z-index: calc(var(--dl-bar-z) - 2) !important;
   /* How far each waiting card peeks above the one in front of it. */
   --notif-peek: 16px;
-  /* The announce presentation: the same shape a size up. Uniform scale,
-     so the pill's rounded ends never distort. */
-  --notif-pop: 1.1;
   /* Where a toast stands clear of the dock: 14px over the pill. The announce
      happens there, a fanned stack starts there, and a pinned toast holds
      there. --notif-base is that height for the announce and the fan; it is
@@ -792,11 +789,11 @@
     box-shadow 200ms;
 }
 
-/* ANNOUNCE: a freshly-arrived toast pops in centred above the bar, a size
-   up on the pill (--notif-pop), and holds for ~1s (timing/class from
-   <Toaster>). The arriving toast is always Sonner's front (newest) one:
-   it keeps its content and bubbles in while the existing stacked cards
-   briefly hide.
+/* ANNOUNCE: a freshly-arrived toast rises in centred above the bar at the
+   pill's exact size (never scaled up, since 0.26.2), and holds for ~1s
+   (timing/class from <Toaster>). The arriving toast is always Sonner's front
+   (newest) one: it keeps its content and bubbles in while the existing
+   stacked cards briefly hide.
 
    AGAIN: a toast updated in place announces the same way, and it can be any
    card in the stack. The <Toaster> marks that card `data-again` and puts
@@ -826,14 +823,10 @@
 
 /* CALM: a pinned toast released to its result under the same id (a send
    that counted down, then "Sent"). The result is already in view, at the
-   floor the pinned toast held, so it announces without the pop: no bubble-in
-   and no size up, then the same dive. The <Toaster> puts `toast-calm` on the
-   list for the length of those phases. The announce's place is --notif-base,
-   which is the pinned toast's floor, so the card does not move as the pin
-   lets go. */
-[data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone).toast-calm {
-  --notif-pop: 1;
-}
+   floor the pinned toast held, so it announces without the bubble-in, then
+   the same dive. The <Toaster> puts `toast-calm` on the list for the length
+   of those phases. The announce's place is --notif-base, which is the pinned
+   toast's floor, so the card does not move as the pin lets go. */
 [data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone).toast-announcing.toast-calm:where(:not(.toast-again))
   [data-sonner-toast][data-front="true"]:not([data-removed="true"]),
 [data-sonner-toaster][data-y-position="bottom"]:where(.toast-phone).toast-announcing.toast-calm:where(.toast-again)
@@ -1087,8 +1080,9 @@
   --notif-base: calc(var(--notif-floor) + 2 * var(--notif-step));
 }
 
-/* Appear for an arriving mobile toast: it rises up into place and settles at
-   the announce size (--notif-pop). IMPORTANT: the scale never drops below 1
+/* Appear for an arriving mobile toast: it rises up into place at the pill's
+   exact size. Since 0.26.2 it carries no scale at all, so a phone toast never
+   grows past the pill. IMPORTANT: the scale must not drop below 1 either
    while a toast can mount. Sonner measures each toast's height with
    getBoundingClientRect (which includes transforms) at mount, and a new toast
    can mount while this animation is already running (rapid/queued toasts): a
@@ -1097,31 +1091,29 @@
    ITSELF at its own frame 0, where the scale is exactly 1. */
 @keyframes notif-bubble-in {
   0% {
-    transform: translateY(calc(var(--lift) * var(--notif-base) + 16px)) scale(1);
+    transform: translateY(calc(var(--lift) * var(--notif-base) + 16px));
     opacity: 0;
   }
   60% {
-    transform: translateY(calc(var(--lift) * var(--notif-base) - 3px))
-      scale(calc(var(--notif-pop) + 0.02));
+    transform: translateY(calc(var(--lift) * var(--notif-base) - 3px));
     opacity: 1;
   }
   100% {
-    transform: translateY(calc(var(--lift) * var(--notif-base))) scale(var(--notif-pop));
+    transform: translateY(calc(var(--lift) * var(--notif-base)));
     opacity: 1;
   }
 }
 
-/* Card-shuffle slot-in for the arriving toast: from the announce hold it
-   dives, shedding its extra size (through scale 1: the pill's exact size,
-   which is the "shrink to the nav, then tuck" read), tilts one way then the
-   other, overshoots slightly and settles square. The end frame is the card's
-   own collapsed slot (--slot, set by the COLLAPSED rule), so there's no jump
-   when the class drops: the front slot for an arrival, translateY(-peek)
-   scale(0.95), and its place further back for a card announced again. */
+/* Card-shuffle slot-in for the arriving toast: from the announce hold, at
+   the pill's exact size, it dives, tilts one way then the other, overshoots
+   slightly and settles square. The end frame is the card's own collapsed
+   slot (--slot, set by the COLLAPSED rule), so there's no jump when the class
+   drops: the front slot for an arrival, translateY(-peek) scale(0.95), and its
+   place further back for a card announced again. */
 @keyframes notif-slot-in {
   0% {
     transform: translateY(calc(var(--lift) * var(--notif-base)))
-      scale(var(--notif-pop)) rotate(0deg);
+      scale(1) rotate(0deg);
   }
   45% {
     transform: translateY(-34px) scale(1) rotate(-6deg);
@@ -1158,7 +1150,7 @@
    from -12px to 100% + 20px. */
 @keyframes notif-slot-under {
   0% {
-    transform: translateY(calc(var(--lift) * var(--notif-base))) scale(var(--notif-pop))
+    transform: translateY(calc(var(--lift) * var(--notif-base))) scale(1)
       rotate(0deg);
   }
   45% {
@@ -1177,7 +1169,7 @@
    over a line stands on it where a card behind the pill stands in it. */
 @keyframes notif-slot-line {
   0% {
-    transform: translateY(calc(var(--lift) * var(--notif-base))) scale(var(--notif-pop))
+    transform: translateY(calc(var(--lift) * var(--notif-base))) scale(1)
       rotate(0deg);
   }
   45% {
