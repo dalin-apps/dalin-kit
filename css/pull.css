@@ -1,0 +1,47 @@
+/* @dalin/kit pull.css: the pull strip (<PullStrip>, createPullToSync).
+
+   What it is. The strip a phone list opens under its header as it is pulled
+   down from its top: a refresh wheel that turns with the pull, and a line of
+   words ("Pull to sync", "Release to sync", "Syncing"). Mail drew it first
+   and notes copied it. The script writes its height on every move, so only a
+   release animates it, over --dl-pull-ms on the family's curve.
+
+   How an app adopts it. Import this file once, render <PullStrip> above the
+   list, and hand the pull's distance to createPullToSync. Size the words with
+   --dl-pull-size and colour them with --dl-pull-fg if the app's differ. */
+
+@layer dalin {
+  .dl-pull {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 0;
+    overflow: hidden;
+    color: var(--dl-pull-fg, var(--dl-fg-muted, #b8b8b8));
+    font-size: var(--dl-pull-size, 13px);
+    line-height: 18px;
+  }
+  .dl-pull[data-animate="true"] {
+    transition: height var(--dl-pull-ms, 200ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+  }
+  .dl-pull[data-ready="true"] {
+    color: var(--dl-pull-ready-fg, var(--dl-fg, #fff));
+  }
+  .dl-pull-icon {
+    display: inline-flex;
+  }
+  .dl-pull-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .dl-pull[data-spinning="true"] .dl-pull-icon svg {
+    animation: dl-pull-spin 1s linear infinite;
+  }
+  @keyframes dl-pull-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

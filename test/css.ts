@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 
 /** A kit stylesheet as text, with its comments taken out. Vitest runs from the package root. */
 export function readCss(
-  name: "toast" | "create" | "tokens" | "base" | "scroll-area" | "motion" | "wordmark" | "menu" | "empty" | "palette" | "phone" | "seg" | "filter" | "sheet" | "data" | "dot",
+  name: "toast" | "create" | "tokens" | "base" | "scroll-area" | "motion" | "wordmark" | "menu" | "empty" | "palette" | "phone" | "seg" | "filter" | "sheet" | "data" | "dot" | "pull",
 ): string {
   return readFileSync(`css/${name}.css`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 }

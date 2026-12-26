@@ -71,6 +71,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.26.2 to 0.27
+
+0.27 adds the pull strip: phone pull to sync, which mail drew first and notes copied, now in the kit. The kit copy also fixes how the wheel stops. Both apps eased the wheel to its next upright angle in a fixed 240ms, so a sync that ended quickly squeezed up to a whole turn into a quarter of a second, and the wheel looked like it glitched. The wheel now keeps its normal speed (one turn a second), turns for at least 400ms, and stops upright, as the desktop sync buttons do.
+
+To move, import `@dalin/kit/pull.css`, replace the app's own strip with `<PullStrip>`, and hand each pull's distance to `createPullToSync`. The app keeps its own touch handling. Then delete the app's own copies of `pullDistance`, `spinRestAngle`, the pull constants and the strip's CSS. See "The pull strip" below.
+
 ## Moving an app from 0.25 to 0.26
 
 0.26 adds the 4px spacing scale, semantic grouping gaps, the phone touch floor, the keyboard reveal margin, the five settled type roles, and the `.dl-num` utility class. Every addition is additive. An app that moves its pin changes nothing until it replaces its own spacing or font literals with these tokens.
@@ -2133,6 +2139,45 @@ The dot has no ring by default. A dot that overlaps a glyph reads better with a 
 A row that sets nothing gets no ring. The ring is 2px and only a corner dot draws one.
 
 The dot never moves. It has no animation, no transition and no hover, and it takes no pointer, so a press goes to the control it marks. Don't override its size, its two colours or its place on a glyph. A third meaning goes in through `color` until the owner names it.
+
+## The pull strip
+
+```tsx
+import { PULL_CLOSE_MS, PullStrip, createPullToSync } from "@dalin/kit";
+
+const stripRef = useRef<HTMLDivElement | null>(null);
+useEffect(() => {
+  const pull = createPullToSync(() => stripRef.current, () => ({
+    onPull: () => syncNow(),
+    onReady: () => haptics.light(),
+    onCommit: () => haptics.medium(),
+    onDone: () => haptics.selection(),
+  }));
+  // In the app's own touchmove, once it has decided the drag is a pull:
+  //   pull.move(dy)
+  // And on touchend or touchcancel:
+  //   pull.end(event.type === "touchend")
+  return () => pull.destroy();
+}, []);
+
+<PullStrip ref={stripRef} label="Pull to sync" closeMs={PULL_CLOSE_MS} />
+```
+
+The strip a phone list opens under its header as it is pulled down from its top. It holds a refresh wheel that turns with the pull and one line of words: "Pull to sync", then "Release to sync" past the line, then "Syncing". `pull.css` styles it, and it sits in the `dalin` layer.
+
+The kit runs the strip and the wheel and nothing else. A drag on a list can also mean a row swipe or a hold that selects, and that decision is the app's, so the app watches the touches and calls the controller once a drag is a pull. Call `preventDefault` on those touchmoves, or the browser scrolls the list instead. `syncing()` tells the app a sync from the strip is still running, so it can ignore new pulls until then.
+
+| Option | What it does |
+| --- | --- |
+| `onPull` | Runs the sync. The wheel turns until its promise settles, failed or not. |
+| `onReady` | The pull crossed the line that arms a sync. The place for a light haptic. |
+| `onCommit` | The finger lifted past the line and the sync starts. |
+| `onDone` | The sync ended and the wheel stands upright, just before the strip closes. |
+| `pullLabel` | The words short of the line. Mail passes how current the list is ("Live · pull to sync"). |
+
+The numbers are exported: the pull resists at half speed (`pullDistance`), arms at `PULL_READY_PX` (64), opens no further than `PULL_MAX_PX` (100), holds `PULL_OPEN_PX` (44) while it syncs and closes over `PULL_CLOSE_MS` (180). The wheel turns `PULL_DEG_PER_PX` (4) degrees for each px of pull, then one turn every `PULL_SPIN_MS` (1000) while the sync runs. When the sync ends, `spinFinish` works out the rest: the wheel keeps that speed, turns for at least `PULL_MIN_SPIN_MS` (400) in all, and stops on its next upright angle. Don't shorten that finish to a fixed time, because a fixed finish is what made a fast sync spin in a burst. Under reduced motion the wheel stands still.
+
+`<PullStrip>` also draws a list's other pulls, such as mail's "Pull up to load older mail", which turns its own wheel by setting `data-spinning="true"` on the strip. Its props are `label`, `closeMs` (200 by default) and `className`. Set `--dl-pull-size` and `--dl-pull-fg` to match the app's words. The defaults are 13px in the family's muted grey, and `--dl-pull-ready-fg` is the colour past the line.
 
 ## Helpers
 

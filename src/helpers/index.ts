@@ -31,3 +31,19 @@ export {
   isSidebarShortcut,
   type SidebarShortcutEvent,
 } from "./sidebar-shortcut.js";
+export {
+  PULL_CLOSE_MS,
+  PULL_DEG_PER_PX,
+  PULL_MAX_PX,
+  PULL_MIN_SPIN_MS,
+  PULL_OPEN_PX,
+  PULL_READY_PX,
+  PULL_SPIN_MS,
+  createPullToSync,
+  pullDistance,
+  spinFinish,
+  spinRestAngle,
+  type PullToSync,
+  type PullToSyncOptions,
+} from "./pull.js";
+export { PullStrip } from "./pull-strip.js";
