@@ -71,6 +71,14 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.27 to 0.28
+
+0.28 makes three changes to menus and keycaps, picked on 2026-12-26:
+
+- A destructive row (Archive, Delete) turns red under the pointer, the keys or a press, using `--dl-danger-hover` (the red at 16%) in place of the grey wash. Its words keep `--dl-danger-text` and hold 5.0:1 on it.
+- The highlighted row presses its keycap, the way notes did it first: the cap sinks 1px and its bottom edge drops from 3px to 1px. An app with its own copy of that rule can delete it.
+- Keycaps can wait for Option. An app that sets `data-option-reveal` on the root hides every `.dl-kbd` (menus, toasts, the palette, tooltips) until it also sets `data-option-held`, which the app turns on while Option or Alt is held. A list of keys that should always show takes `data-kbd-always` on an ancestor. An app that sets neither attribute keeps its caps on show. Mail turns this on and also accepts every key with Option held, so the hand can press what it reads.
+
 ## Moving an app from 0.26.2 to 0.27
 
 0.27 adds the pull strip: phone pull to sync, which mail drew first and notes copied, now in the kit. The kit copy also fixes how the wheel stops. Both apps eased the wheel to its next upright angle in a fixed 240ms, so a sync that ended quickly squeezed up to a whole turn into a quarter of a second, and the wheel looked like it glitched. The wheel now keeps its normal speed (one turn a second), turns for at least 400ms, and stops upright, as the desktop sync buttons do.
@@ -883,6 +891,7 @@ Everything else is additive: `covered`, `beforeQuery` and a row's `meta` on `<Ph
 | `--dl-sheet-handle-w`, `--dl-sheet-handle-h` | 40px, 4px | The handle's size. Round it with half its height |
 | `--dl-danger` | `oklch(0.68 0.19 25)` | A destructive act, as a fill or a ring |
 | `--dl-danger-text` | `--dl-danger` at a lightness of at least 0.74 | The same red as text |
+| `--dl-danger-hover` | `--dl-danger` at 16% | A destructive menu row under the pointer or the keys |
 | `--dl-kbd-face`, `--dl-kbd-edge` | `#383838`, `#5c5c5c` | The keycap |
 | `--dl-fg` | `#ffffff` | Text |
 | `--dl-fg-muted` | `#b8b8b8` | Secondary text |

@@ -276,6 +276,15 @@ describe("the overlay glass and what is written on it", () => {
     }
   });
 
+  it.each(PANES)("keeps the destructive text step at 4.5:1 on a destructive row's red highlight over %s", (pane) => {
+    expect(token("--dl-danger-hover")).toBe("oklch(from var(--dl-danger) l c h / 0.16)");
+    const [L, C, H] = parse(token("--dl-danger")) as [number, number, number];
+    for (const draw of Object.values(RENDER)) {
+      const highlighted = over(draw(L, C, H), 0.16, glassOver(pane));
+      expect(contrast(draw(Math.max(L, 0.74), C, H), highlighted)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   /** What `--dl-overlay-level` does to a grey behind the glass: contrast(0.709), then brightness(0.468). */
   const levelled = (channel: number) => ((channel - 0.5) * 0.709 + 0.5) * 0.468;
   const greyOf = (channel: number): Rgb => [channel, channel, channel].map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as Rgb;

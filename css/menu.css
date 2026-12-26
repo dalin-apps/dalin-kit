@@ -400,6 +400,11 @@ html[data-dl-motion="reduce"] .dl-point-glass {
 .dl-menu-item[data-variant="destructive"] > svg {
   color: var(--dl-danger-text, oklch(0.74 0.19 25));
 }
+/* Under the pointer, the keys or a press, a destructive row's highlight is
+   red, never the grey wash (the owner's pick on 2026-12-26). */
+.dl-menu-item[data-variant="destructive"]:is([data-highlighted], [data-popup-open], :active:not([data-disabled], [aria-disabled="true"])) {
+  background: var(--dl-danger-hover, oklch(0.68 0.19 25 / 0.16));
+}
 
 /* A group's label: sentence case as written, small and muted. */
 .dl-menu-label {
@@ -462,6 +467,39 @@ html[data-dl-motion="reduce"] .dl-point-glass {
   font-weight: 500;
   line-height: 1;
   user-select: none;
+}
+/* Keys that wait for Option (2026-12-26). An app that sets
+   `data-option-reveal` on the root hides every keycap (a menu's, a toast's,
+   the palette's, a tooltip's) until the root also carries
+   `data-option-held`, which the app sets while Option or Alt is held. Every
+   key still works with Option held, so the hand can press what it reads. A
+   hidden cap keeps its room, so nothing moves as Option goes down. A
+   reference list of keys opts out with `data-kbd-always` on an ancestor.
+   Apps without the attribute keep their caps on show. */
+@media (hover: hover) {
+  :root[data-option-reveal] .dl-kbd {
+    opacity: 0;
+    transition: opacity 120ms var(--dl-ease, ease);
+  }
+  :root[data-option-reveal][data-option-held] .dl-kbd,
+  :root[data-option-reveal] [data-kbd-always] .dl-kbd {
+    opacity: 1;
+  }
+  /* The highlighted row presses its keycap, as notes first did: the cap
+     sinks 1px and its raised bottom edge drops from 3px to 1px. */
+  .dl-menu .dl-kbd-key {
+    transition: transform 75ms var(--dl-ease, ease), border-bottom-width 75ms var(--dl-ease, ease);
+  }
+  .dl-menu .dl-menu-item[data-highlighted] .dl-kbd-key {
+    transform: translateY(1px);
+    border-bottom-width: 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-option-reveal] .dl-kbd,
+  .dl-menu .dl-kbd-key {
+    transition: none;
+  }
 }
 /* A key means nothing on a touch screen. */
 @media (hover: none) {

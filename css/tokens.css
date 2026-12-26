@@ -156,6 +156,10 @@
      white page. Keep --dl-danger for fills and rings. */
   --dl-danger: oklch(0.68 0.19 25);
   --dl-danger-text: oklch(from var(--dl-danger) max(l, 0.74) c h);
+  /* A destructive row's highlight: the red at 16% in place of the white
+     wash, so the pointer on Archive or Delete reads as a warning. The text
+     step holds 5.0:1 on it over a dark pane. */
+  --dl-danger-hover: oklch(from var(--dl-danger) l c h / 0.16);
 
   /* The keycap (drive's and notes' kbd): a face and an edge, raised by a
      thicker bottom edge. */
