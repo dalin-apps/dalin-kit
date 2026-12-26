@@ -116,5 +116,11 @@ describe("createPullToSync", () => {
     const pull = createPullToSync(() => el, () => ({ onPull: async () => {}, pullLabel: () => "Live · pull to sync" }));
     pull.move(20);
     expect(text()).toBe("Live · pull to sync");
+    // Released short of the line, the strip closes with those words, then
+    // goes back to the plain ones once it is shut.
+    pull.end(true);
+    expect(text()).toBe("Live · pull to sync");
+    vi.advanceTimersByTime(PULL_CLOSE_MS);
+    expect(text()).toBe("Pull to sync");
   });
 });

@@ -74,9 +74,10 @@ export function createPullToSync(strip, options) {
         el.dataset.ready = "false";
         el.style.height = "0px";
         window.setTimeout(() => {
-            // A new pull that began meanwhile has its own words and angle.
+            // A new pull that began meanwhile has its own words and angle. The
+            // app's words are asked for again on the next pull, never here.
             if (el.style.height === "0px") {
-                label(el, restLabel());
+                label(el, DEFAULT_LABEL);
                 const i = icon(el);
                 if (i)
                     i.style.transform = "";
