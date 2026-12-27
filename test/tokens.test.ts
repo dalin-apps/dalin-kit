@@ -74,6 +74,35 @@ describe("tokens new in 0.26 (spacing scale, type roles, touch floor, scroll mar
     expect(token(name)).toBe(value);
   });
 
+  // 0.29, the owner's picks on 2026-12-26: one menu, one phone sheet row and
+  // one Settings for the four apps.
+  it.each([
+    ["--dl-r-menu", "14px"],
+    ["--dl-r-menu-row", "8px"],
+    ["--dl-menu-inset", "6px"],
+    ["--dl-menu-row-h", "36px"],
+    ["--dl-menu-row-pad", "10px"],
+    ["--dl-menu-gap", "12px"],
+    ["--dl-sheet-row-h", "44px"],
+    ["--dl-sheet-row-gap", "12px"],
+    ["--dl-settings-column", "740px"],
+    ["--dl-settings-row-h", "48px"],
+    ["--dl-settings-row-pad", "16px"],
+    ["--dl-settings-heading", "14px"],
+    ["--dl-settings-group-gap", "28px"],
+    ["--dl-settings-cat-h", "52px"],
+    ["--dl-settings-cat-icon", "20px"],
+    ["--dl-settings-cat-gap", "12px"],
+    ["--dl-settings-cat-text", "16px"],
+    ["--dl-settings-cat-groups", "24px"],
+  ])("%s is %s", (name, value) => {
+    expect(token(name)).toBe(value);
+  });
+
+  it("keeps the menu concentric: the corner is the inset plus the row's corner", () => {
+    expect(parseFloat(token("--dl-r-menu"))).toBe(parseFloat(token("--dl-menu-inset")) + parseFloat(token("--dl-r-menu-row")));
+  });
+
   it.each([
     ["--dl-fs-meta", "12px"],
     ["--dl-fs-dense", "13px"],

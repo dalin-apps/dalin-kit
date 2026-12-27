@@ -257,6 +257,48 @@
      lists and pickers so arrow navigation keeps a row of look-ahead. */
   --dl-scroll-margin: 32px;
 
+  /* Menus (0.29, the owner's pick on 2026-12-26, "Both combined"): drive's
+     concentric shell (14px outside, 6px inset, 8px rows, so 14 = 6 + 8)
+     with mail's roomier rows (36px tall, 12px from icon to words). One
+     menu for the four apps; an app never restates these. */
+  --dl-r-menu: 14px;
+  --dl-r-menu-row: 8px;
+  --dl-menu-inset: 6px;
+  --dl-menu-row-h: 36px;
+  --dl-menu-row-pad: 10px;
+  --dl-menu-gap: 12px;
+
+  /* A phone sheet's row (0.29): 44px, the touch floor, with 12px from the
+     icon to the words. Its icon starts on the sheet's 16px line
+     (--dl-sheet-inset). Mail's Folders, Mailboxes and More, and drive's
+     file actions all take it. */
+  --dl-sheet-row-h: 44px;
+  --dl-sheet-row-gap: 12px;
+
+  /* Settings (0.29). Each app draws its own Settings, ported from notes,
+     and reads its sizes here so a pick lands in all four at once.
+     On a computer: drive's Wave 1 (2026-12-24), a 740px column in a pane
+     padded 24px, 32px and 36px, 48px one-line rows with 16px sides, group
+     headings at 14px with 10px under them, and 28px between groups.
+     On a phone, the home screen's category rows "on the ladder": 52px
+     rows, 20px icons, 12px to a 16px label, 24px between groups. */
+  --dl-settings-column: 740px;
+  --dl-settings-pad-top: 24px;
+  --dl-settings-pad-x: 32px;
+  --dl-settings-pad-bottom: 36px;
+  --dl-settings-title-gap: 24px;
+  --dl-settings-row-h: 48px;
+  --dl-settings-row-pad: 16px;
+  --dl-settings-heading: 14px;
+  --dl-settings-heading-gap: 10px;
+  --dl-settings-group-gap: 28px;
+  --dl-settings-note-gap: 8px;
+  --dl-settings-cat-h: 52px;
+  --dl-settings-cat-icon: 20px;
+  --dl-settings-cat-gap: 12px;
+  --dl-settings-cat-text: 16px;
+  --dl-settings-cat-groups: 24px;
+
   /* Motion. One curve; a hover, an open, a close, a phone sheet. Nothing
      animates when the action started from the keyboard: the app skips the
      transition there, since no token can know what started it. */
