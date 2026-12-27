@@ -76,7 +76,7 @@ Then delete the app's own copy of whatever the kit now covers. Two copies of a t
 0.29 holds the owner's family picks from 2026-12-26, read against all four apps at once, so a spacing decision is made here once instead of in each app's own copy.
 
 - Menus take drive's concentric shell and mail's roomier rows: a 14px corner (`--dl-r-menu`), a 6px inset (`--dl-menu-inset`), 36px rows (`--dl-menu-row-h`) with 10px sides, an 8px row corner and 12px from icon to words. Popovers keep their 10px card corner. A row now sets only its side padding, so an app's two-line row keeps its own top and bottom. Delete any app copy of the menu's corner, inset or row padding (drive's Wave 3 rules). Phone menus keep their own 44px rows.
-- A phone sheet's row is 44px (`--dl-sheet-row-h`) with 12px from icon to words (`--dl-sheet-row-gap`), its icon on the sheet's 16px line.
+- A phone sheet's row is 44px (`--dl-sheet-row-h`) with 20px from icon to words (`--dl-sheet-row-gap`, halfway between drive's 26px and mail's 12px), its icon on the sheet's 16px line.
 - Settings sizes live here as `--dl-settings-*`. On a computer: a 740px column, the pane padded 24px, 32px and 36px, 48px one-line rows with 16px sides, 14px group headings with 10px under them, and 28px between groups. On a phone's home screen: 52px category rows, 20px icons, 12px to a 16px label, and 24px between groups. Each app keeps drawing its own Settings and points those sizes at the tokens.
 - Phone search results put 2px between their two lines.
 

@@ -268,12 +268,13 @@
   --dl-menu-row-pad: 10px;
   --dl-menu-gap: 12px;
 
-  /* A phone sheet's row (0.29): 44px, the touch floor, with 12px from the
-     icon to the words. Its icon starts on the sheet's 16px line
-     (--dl-sheet-inset). Mail's Folders, Mailboxes and More, and drive's
-     file actions all take it. */
+  /* A phone sheet's row (0.29): 44px, the touch floor, with 20px from the
+     icon to the words, the owner's split between drive's 26px and mail's
+     12px (2026-12-26), on the ladder's nearest step. Its icon starts on the
+     sheet's 16px line (--dl-sheet-inset). Mail's Folders, Mailboxes, More
+     and Move to tab, and drive's file actions, all take it. */
   --dl-sheet-row-h: 44px;
-  --dl-sheet-row-gap: 12px;
+  --dl-sheet-row-gap: 20px;
 
   /* Settings (0.29). Each app draws its own Settings, ported from notes,
      and reads its sizes here so a pick lands in all four at once.

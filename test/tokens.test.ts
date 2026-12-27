@@ -84,7 +84,7 @@ describe("tokens new in 0.26 (spacing scale, type roles, touch floor, scroll mar
     ["--dl-menu-row-pad", "10px"],
     ["--dl-menu-gap", "12px"],
     ["--dl-sheet-row-h", "44px"],
-    ["--dl-sheet-row-gap", "12px"],
+    ["--dl-sheet-row-gap", "20px"],
     ["--dl-settings-column", "740px"],
     ["--dl-settings-row-h", "48px"],
     ["--dl-settings-row-pad", "16px"],
