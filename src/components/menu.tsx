@@ -390,7 +390,8 @@ export function MenuSubTrigger({ className, inset, children, ...props }: MenuSub
 /** A submenu's surface: beside its row, with no arrow. */
 export function MenuSubContent({
   align = "start",
-  alignOffset = -5,
+  // The inset (6px) and the edge (1px), so the submenu's first row sits level with the row that opened it.
+  alignOffset = -7,
   side = "right",
   sideOffset = 2,
   arrow = false,

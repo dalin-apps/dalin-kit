@@ -650,14 +650,22 @@ describe("menu.css", () => {
   it("never clips: the rows scroll in their own list", () => {
     expect(surface).not.toContain("overflow");
     expect(ruleFor(css, ".dl-menu-list")).toContain("overflow-y: auto");
-    expect(ruleFor(css, ".dl-menu-list")).toContain("padding: 4px");
+    expect(ruleFor(css, ".dl-menu-list")).toContain("padding: var(--dl-menu-inset, 6px)");
   });
 
-  it("makes a row 32px with a 7px corner, 4px inside a 10px surface", () => {
+  it("makes a row 36px with an 8px corner, 6px inside a 14px menu, concentric (0.29)", () => {
     const row = ruleFor(css, ".dl-menu-item");
-    expect(row).toContain("min-height: 32px");
-    expect(row).toContain("border-radius: var(--dl-r-control, 7px)");
-    expect(row).toContain("padding: 0 8px");
+    expect(row).toContain("min-height: var(--dl-menu-row-h, 36px)");
+    expect(row).toContain("border-radius: var(--dl-r-menu-row, 8px)");
+    expect(row).toContain("gap: var(--dl-menu-gap, 12px)");
+    expect(row).toContain("padding-inline: var(--dl-menu-row-pad, 10px)");
+    // Sides only, so an app's two-line row can add its own top and bottom.
+    expect(row).not.toMatch(/padding: /);
+    expect(ruleFor(css, ".dl-menu")).toContain("border-radius: var(--dl-r-menu, 14px)");
+    const root = ruleFor(tokens, ":where(:root)");
+    expect(root).toContain("--dl-r-menu: 14px;");
+    expect(root).toContain("--dl-menu-inset: 6px;");
+    expect(root).toContain("--dl-r-menu-row: 8px;");
   });
 
   it("highlights a row with white at 8%, under the pointer or the keys", () => {

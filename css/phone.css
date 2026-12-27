@@ -401,6 +401,10 @@ html[data-dl-motion="reduce"] :is(.dl-phone-icon, .dl-phone-search-cancel, .dl-p
 .dl-phone-search-two {
   display: flex;
   flex-direction: column;
+  /* 2px between the two lines (0.29, the owner's pick on 2026-12-26): an
+     optical step under the ladder's 4px, so a long list of results stays
+     compact while its lines stop touching. */
+  gap: 2px;
 }
 .dl-phone-search-two > b {
   font-weight: 500;

@@ -81,6 +81,9 @@
 }
 .dl-menu {
   min-width: 128px;
+  /* A menu's corner is concentric with its rows: 14px outside a 6px inset
+     around 8px rows (0.29). A popover keeps the card's 10px. */
+  border-radius: var(--dl-r-menu, 14px);
 }
 .dl-popover {
   max-width: calc(100vw - 16px);
@@ -180,7 +183,7 @@ html[data-dl-motion="reduce"] .dl-menu[data-picked][data-ending-style] {
 .dl-menu-list {
   box-sizing: border-box;
   max-height: calc(var(--available-height, 100vh) - 8px);
-  padding: 4px;
+  padding: var(--dl-menu-inset, 6px);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -329,15 +332,18 @@ html[data-dl-motion="reduce"] .dl-point-glass {
   clip-path: polygon(-64px -64px, calc(100% + 64px) -64px, calc(100% + 64px) var(--dl-point-at, 50%), calc(100% + var(--dl-point-half, 8.49px)) var(--dl-point-at, 50%), 100% calc(var(--dl-point-at, 50%) - var(--dl-point-half, 8.49px)), 100% calc(var(--dl-point-at, 50%) + var(--dl-point-half, 8.49px)), calc(100% + var(--dl-point-half, 8.49px)) var(--dl-point-at, 50%), calc(100% + 64px) var(--dl-point-at, 50%), calc(100% + 64px) calc(100% + 64px), -64px calc(100% + 64px));
 }
 
-/* A row: 32px, an icon then the words, and whatever ends it at the right. */
+/* A row: 36px, an icon then the words 12px on, and whatever ends it at
+   the right (0.29; it was 32px with a 10px gap). Only the sides are set,
+   so an app's two-line row can add its own top and bottom. */
 .dl-menu-item {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 32px;
-  padding: 0 8px;
-  border-radius: var(--dl-r-control, 7px);
+  gap: var(--dl-menu-gap, 12px);
+  min-height: var(--dl-menu-row-h, 36px);
+  padding-block: 0;
+  padding-inline: var(--dl-menu-row-pad, 10px);
+  border-radius: var(--dl-r-menu-row, 8px);
   color: inherit;
   font: inherit;
   text-decoration: none;
@@ -346,8 +352,10 @@ html[data-dl-motion="reduce"] .dl-point-glass {
   user-select: none;
   outline: none;
 }
+/* An inset row's words start where an iconed row's do: 10px, the 16px
+   icon and the 12px gap. */
 .dl-menu-item[data-inset] {
-  padding-left: 34px;
+  padding-left: calc(var(--dl-menu-row-pad, 10px) + 16px + var(--dl-menu-gap, 12px));
 }
 .dl-menu-item > svg {
   flex: none;
@@ -408,7 +416,7 @@ html[data-dl-motion="reduce"] .dl-point-glass {
 
 /* A group's label: sentence case as written, small and muted. */
 .dl-menu-label {
-  padding: 6px 8px 4px;
+  padding: 6px var(--dl-menu-row-pad, 10px) 4px;
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
@@ -418,12 +426,12 @@ html[data-dl-motion="reduce"] .dl-point-glass {
   user-select: none;
 }
 .dl-menu-label[data-inset] {
-  padding-left: 34px;
+  padding-left: calc(var(--dl-menu-row-pad, 10px) + 16px + var(--dl-menu-gap, 12px));
 }
 /* A rule between groups, from edge to edge of the surface. */
 .dl-menu-separator {
   height: 1px;
-  margin: 4px -4px;
+  margin: 4px calc(var(--dl-menu-inset, 6px) * -1);
   background: var(--dl-overlay-rule, oklch(1 0 0 / 0.09));
 }
 

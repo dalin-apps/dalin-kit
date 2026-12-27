@@ -218,7 +218,9 @@ export function MenuSubTrigger({ className, inset, children, ...props }) {
     return (_jsxs(MenuPrimitive.SubmenuTrigger, { "data-slot": "menu-sub-trigger", "data-inset": inset ? "" : undefined, className: withClass("dl-menu-item", className), ...props, children: [children, _jsx(ChevronRightGlyph, { className: "dl-menu-end dl-menu-chevron" })] }));
 }
 /** A submenu's surface: beside its row, with no arrow. */
-export function MenuSubContent({ align = "start", alignOffset = -5, side = "right", sideOffset = 2, arrow = false, ...props }) {
+export function MenuSubContent({ align = "start", 
+// The inset (6px) and the edge (1px), so the submenu's first row sits level with the row that opened it.
+alignOffset = -7, side = "right", sideOffset = 2, arrow = false, ...props }) {
     return _jsx(MenuContent, { align: align, alignOffset: alignOffset, side: side, sideOffset: sideOffset, arrow: arrow, ...props });
 }
 //# sourceMappingURL=menu.js.map
