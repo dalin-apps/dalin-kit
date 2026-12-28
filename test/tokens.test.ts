@@ -359,6 +359,7 @@ describe("the scrim, a sheet's handle and the sidebar's width", () => {
     ["--dl-sheet-handle-w", "40px"],
     ["--dl-sheet-handle-h", "4px"],
     ["--dl-sidebar-w", "240px"],
+    ["--dl-sidebar-top-gap", "16px"],
   ])("%s is %s", (name, value) => {
     expect(token(name)).toBe(value);
   });

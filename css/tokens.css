@@ -95,6 +95,10 @@
   /* The desktop sidebar's default width, so the four apps stop drifting
      (calendar's was 252). The family switcher's menu opens just past it. */
   --dl-sidebar-w: 240px;
+  /* The gap under the sidebar's top control (Compose, New event, Upload, or
+     notes' search field) before the first nav row or list, with no divider
+     line (the owner's pick on 2026-12-28). */
+  --dl-sidebar-top-gap: var(--dl-space-4);
 
   /* The phone's bottom bar glass (2026-11-22): calendar's recipe, the
      lighter of the four bars. A grey at 45% over a 14px blur, with a rim of
