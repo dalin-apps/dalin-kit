@@ -139,7 +139,7 @@ describe("<FamilySwitcher>", () => {
     expect(menu()?.contains(document.activeElement)).toBe(true);
   });
 
-  it("lists the five apps as their own wordmarks, each period in that app's accent", async () => {
+  it("lists the four apps as their own wordmarks, each period in that app's accent", async () => {
     await mount(<FamilySwitcher app="mail" />);
     await click(trigger());
     const marks = rows().map((row) => row.querySelector<HTMLElement>(".dl-wordmark")!);
@@ -148,14 +148,12 @@ describe("<FamilySwitcher>", () => {
       "dalin. calendar",
       "dalin. notes",
       "dalin. drive",
-      "dalin. mixing",
     ]);
     expect(marks.map((mark) => mark.style.getPropertyValue("--dl-wordmark-dot"))).toEqual([
       "oklch(0.64 0.28 285)",
       "oklch(0.64 0.16 50)",
       "oklch(0.85 0.175 95)",
       "oklch(0.64 0.16 240)",
-      "#e46c8a",
     ]);
   });
 
@@ -168,11 +166,10 @@ describe("<FamilySwitcher>", () => {
       "https://calendar.dalin.pro/",
       "https://notes.dalin.pro/",
       "https://drive.dalin.pro/",
-      "https://mixing.dalin.pro/",
     ]);
   });
 
-  it.each(["mail", "calendar", "notes", "drive", "mixing"] as const)("checks %s, and only it, when it is the app you are in", async (app) => {
+  it.each(["mail", "calendar", "notes", "drive"] as const)("checks %s, and only it, when it is the app you are in", async (app) => {
     await mount(<FamilySwitcher app={app} />);
     await click(trigger());
     const current = rows().filter((row) => row.getAttribute("aria-current") === "page");
@@ -189,7 +186,6 @@ describe("<FamilySwitcher>", () => {
       "http://localhost:3217/",
       "https://notes.dalin.pro/",
       "https://drive.dalin.pro/",
-      "https://mixing.dalin.pro/",
     ]);
   });
 

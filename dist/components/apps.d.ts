@@ -14,7 +14,7 @@ export type DalinAppInfo = {
     /** Where the app is served. */
     href: string;
 };
-/** In the family's order: mail, calendar, notes, drive, mixing. */
+/** In the family's order: mail, calendar, notes, drive. */
 export declare const DALIN_APPS: readonly DalinAppInfo[];
 /** One app's entry. */
 export declare function dalinApp(id: DalinApp): DalinAppInfo;
