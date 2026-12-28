@@ -18,16 +18,16 @@ function render(node: React.ReactElement): HTMLElement {
   return host.firstElementChild as HTMLElement;
 }
 
-describe("the five apps", () => {
-  it("are mail, calendar, notes, drive and mixing, each with its accent and its address", () => {
+describe("the four switcher apps", () => {
+  it("are mail, calendar, notes and drive, each with its accent and its address", () => {
     expect(DALIN_APPS.map((app) => [app.id, app.accent, app.href])).toEqual([
       ["mail", "oklch(0.64 0.28 285)", "https://mail.dalin.pro"],
       ["calendar", "oklch(0.64 0.16 50)", "https://calendar.dalin.pro"],
       ["notes", "oklch(0.85 0.175 95)", "https://notes.dalin.pro"],
       ["drive", "oklch(0.64 0.16 240)", "https://drive.dalin.pro"],
-      ["mixing", "#e46c8a", "https://mixing.dalin.pro"],
     ]);
     expect(dalinApp("notes").name).toBe("notes");
+    expect(dalinApp("mixing")).toEqual({ id: "mixing", name: "mixing", accent: "#e46c8a", href: "https://mixing.dalin.pro" });
   });
 });
 
