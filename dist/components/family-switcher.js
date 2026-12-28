@@ -55,6 +55,7 @@ const STAY_BESIDE = { side: "flip", align: "shift", fallbackAxisSide: "none" };
  */
 export function FamilySwitcher({ app, size, folded, rollOut, label = "Switch app", hrefs, className, side = "right", align = "start", boundary, boundaryOffset = ARROW_OFFSET_PX, }) {
     const [open, setOpen] = useState(false);
+    const [standalone, setStandalone] = useState(false);
     const triggerRef = useRef(null);
     // Measured each time the menu is placed, so a sidebar that was resized or
     // folded since is read as it is now. Only a menu beside the wordmark opens
@@ -100,6 +101,9 @@ export function FamilySwitcher({ app, size, folded, rollOut, label = "Switch app
             if (next) {
                 shown.current = details.reason === "trigger-hover";
                 before.current = document.activeElement;
+                setStandalone(typeof window !== "undefined" &&
+                    typeof window.matchMedia === "function" &&
+                    window.matchMedia("(display-mode: standalone)").matches);
             }
             setOpen(next);
         }, children: [_jsx(MenuPrimitive.Trigger, { ref: triggerRef, "data-slot": "family-switcher", className: withClass("dl-switcher-trigger", className), "aria-label": `dalin. ${dalinApp(app).name}. ${label}`, openOnHover: true, delay: HOVER_OPEN_MS, closeDelay: HOVER_CLOSE_MS, onClick: use, onKeyDown: use, children: _jsx(Wordmark, { app: app, size: size, folded: folded, rollOut: rollOut }) }), _jsx(MenuContent, { className: "dl-switcher", side: side, align: align, sideOffset: sideOffset, collisionAvoidance: STAY_BESIDE, "aria-label": "dalin apps", 
@@ -121,7 +125,8 @@ export function FamilySwitcher({ app, size, folded, rollOut, label = "Switch app
                 // Closed while only shown (Escape, the pointer leaving), focus stays where it is.
                 finalFocus: () => !shown.current, children: DALIN_APPS.map((item) => {
                     const current = item.id === app;
-                    return (_jsxs(MenuLinkItem, { href: hrefs?.[item.id] ?? item.href, "aria-current": current ? "page" : undefined, children: [_jsx(Wordmark, { app: item.id, accent: "own" }), current ? _jsx(CheckGlyph, { className: "dl-menu-end" }) : null] }, item.id));
+                    const externalPwa = standalone && !current;
+                    return (_jsxs(MenuLinkItem, { href: hrefs?.[item.id] ?? item.href, target: externalPwa ? "_blank" : undefined, rel: externalPwa ? "noopener" : undefined, "aria-current": current ? "page" : undefined, children: [_jsx(Wordmark, { app: item.id, accent: "own" }), current ? _jsx(CheckGlyph, { className: "dl-menu-end" }) : null] }, item.id));
                 }) })] }));
 }
 //# sourceMappingURL=family-switcher.js.map

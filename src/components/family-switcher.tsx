@@ -110,6 +110,7 @@ export function FamilySwitcher({
   boundaryOffset = ARROW_OFFSET_PX,
 }: FamilySwitcherProps): ReactNode {
   const [open, setOpen] = useState(false);
+  const [standalone, setStandalone] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   // Measured each time the menu is placed, so a sidebar that was resized or
   // folded since is read as it is now. Only a menu beside the wordmark opens
@@ -154,6 +155,11 @@ export function FamilySwitcher({
         if (next) {
           shown.current = details.reason === "trigger-hover";
           before.current = document.activeElement;
+          setStandalone(
+            typeof window !== "undefined" &&
+              typeof window.matchMedia === "function" &&
+              window.matchMedia("(display-mode: standalone)").matches,
+          );
         }
         setOpen(next);
       }}
@@ -196,8 +202,15 @@ export function FamilySwitcher({
       >
         {DALIN_APPS.map((item) => {
           const current = item.id === app;
+          const externalPwa = standalone && !current;
           return (
-            <MenuLinkItem key={item.id} href={hrefs?.[item.id] ?? item.href} aria-current={current ? "page" : undefined}>
+            <MenuLinkItem
+              key={item.id}
+              href={hrefs?.[item.id] ?? item.href}
+              target={externalPwa ? "_blank" : undefined}
+              rel={externalPwa ? "noopener" : undefined}
+              aria-current={current ? "page" : undefined}
+            >
               <Wordmark app={item.id} accent="own" />
               {current ? <CheckGlyph className="dl-menu-end" /> : null}
             </MenuLinkItem>

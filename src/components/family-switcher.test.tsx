@@ -167,6 +167,29 @@ describe("<FamilySwitcher>", () => {
       "https://notes.dalin.pro/",
       "https://drive.dalin.pro/",
     ]);
+    expect(rows().every((row) => row.getAttribute("target") === null)).toBe(true);
+  });
+
+  it("opens sibling apps with target=_blank when running as a standalone PWA", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === "(display-mode: standalone)",
+      media: query,
+      onchange: null,
+      addListener() {},
+      removeListener() {},
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+    try {
+      await mount(<FamilySwitcher app="calendar" />);
+      await click(trigger());
+      expect(rows().map((row) => row.getAttribute("target"))).toEqual(["_blank", null, "_blank", "_blank"]);
+      expect(rows().map((row) => row.getAttribute("rel"))).toEqual(["noopener", null, "noopener", "noopener"]);
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it.each(["mail", "calendar", "notes", "drive"] as const)("checks %s, and only it, when it is the app you are in", async (app) => {
