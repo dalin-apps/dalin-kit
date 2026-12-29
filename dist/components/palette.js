@@ -68,7 +68,7 @@ const KIT_POPUP_PROPS = ["role", "aria-label", "aria-labelledby", "aria-modal", 
  *     </PaletteList>
  *   </Palette>
  */
-export function Palette({ open: openProp, onOpenChange, query: queryProp, onQueryChange, sources = NO_SOURCES, actions = NO_ACTIONS, actionsHeading = "Actions", selection, tail, results: ownResults, marks: marksOf, placeholder = "Search", label = "Command palette", emptyText, hotkey = true, appKey, onEscape, finalFocus, zIndex, className, children, style, onKeyDownCapture, onPointerDownCapture, ...passed }) {
+export function Palette({ open: openProp, onOpenChange, query: queryProp, onQueryChange, sources = NO_SOURCES, actions = NO_ACTIONS, actionsHeading = "Actions", selection, tail, results: ownResults, marks: marksOf, placeholder = "Search", label = "Command palette", emptyText, hotkey = true, appKey, onEscape, finalFocus, zIndex, className, footer, children, style, onKeyDownCapture, onPointerDownCapture, ...passed }) {
     const attributes = { ...passed };
     for (const name of KIT_POPUP_PROPS)
         delete attributes[name];
@@ -410,7 +410,7 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
                                     // The highlight moved by a key or the pointer: a held Enter was for the row it left.
                                     if (details.reason === "keyboard" || details.reason === "pointer")
                                         heldRow.current = false;
-                                }, children: [children, _jsx(RowMenu, { state: menu, onClose: () => setMenu(null), onRun: runEntry, returnTo: inputRef })] }) })] })] }) }));
+                                }, children: [children, footer === false ? null : (footer ?? _jsx(PaletteFooter, {})), _jsx(RowMenu, { state: menu, onClose: () => setMenu(null), onRun: runEntry, returnTo: inputRef })] }) })] })] }) }));
 }
 /**
  * The field row: the glyph, the open pages' crumbs, the app's pieces
@@ -538,6 +538,21 @@ export function PaletteBody({ status, children, className }) {
     }, [setBody, status]);
     useLayoutEffect(() => () => setBody(null), [setBody]);
     return (_jsx("div", { className: cx("dl-palette-scroll", "dl-palette-body", className), "data-slot": "palette-body", children: children }));
+}
+/**
+ * Quiet 34px keyboard hint bar at the foot of the desktop palette. Reads the
+ * highlighted row's action verb from palette context, hides Move and Enter
+ * hints while the list is stale, empty, or replaced by a custom body, and
+ * switches Esc to Back on subpages. Decorative only: screen readers already
+ * hear the field's live region and hint description.
+ */
+export function PaletteFooter() {
+    const { results, active, pages, body } = usePaletteContext("PaletteFooter");
+    const firstItem = results.groups.find((group) => group.items.length > 0)?.items[0];
+    const hasActionable = !body && !results.stale && firstItem != null;
+    const verb = active ? (active.verb ?? "Open") : (firstItem?.verb ?? "Open");
+    const escLabel = pages.length > 0 ? "Back" : "Close";
+    return (_jsxs("div", { className: "dl-palette-foot", "aria-hidden": "true", children: [_jsx("div", { className: "dl-palette-foot-group", children: hasActionable ? (_jsxs(_Fragment, { children: [_jsxs("span", { className: "dl-palette-hint", children: [_jsx(Kbd, { keys: ["↑", "↓"] }), _jsx("span", { children: "Move" })] }), _jsxs("span", { className: "dl-palette-hint", children: [_jsx(Kbd, { children: ENTER_KEY }), _jsx("span", { className: "dl-palette-foot-verb", children: verb })] })] })) : null }), _jsxs("span", { className: "dl-palette-hint", children: [_jsx(Kbd, { children: "Esc" }), _jsx("span", { className: "dl-palette-foot-esc", children: escLabel })] })] }));
 }
 /** The palette's place in the toaster's Tab loop: held, so Tab never leaves it. */
 const PALETTE_TAB = { hold: true };

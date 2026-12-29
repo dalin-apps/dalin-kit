@@ -203,6 +203,11 @@ type PaletteOwnProps = {
   zIndex?: number;
   /** Extra classes for the panel, beside `dl-palette`. */
   className?: string;
+  /**
+   * The quiet keyboard hint bar at the foot of the palette. Defaults to the
+   * kit's `<PaletteFooter />`. Pass `false` to omit it, or a custom node.
+   */
+  footer?: ReactNode | false;
   /** The field, the list, the lines: `<PaletteField>`, `<PaletteList>`, `<PaletteNote>`, `<PaletteBody>`. */
   children?: ReactNode;
 };
@@ -263,6 +268,7 @@ export function Palette({
   finalFocus,
   zIndex,
   className,
+  footer,
   children,
   style,
   onKeyDownCapture,
@@ -639,6 +645,7 @@ export function Palette({
               }}
             >
               {children}
+              {footer === false ? null : (footer ?? <PaletteFooter />)}
               <RowMenu state={menu} onClose={() => setMenu(null)} onRun={runEntry} returnTo={inputRef} />
             </Autocomplete.Root>
           </PaletteContext.Provider>
@@ -1012,6 +1019,44 @@ export function PaletteBody({ status, children, className }: PaletteBodyProps): 
   return (
     <div className={cx("dl-palette-scroll", "dl-palette-body", className)} data-slot="palette-body">
       {children}
+    </div>
+  );
+}
+
+/**
+ * Quiet 34px keyboard hint bar at the foot of the desktop palette. Reads the
+ * highlighted row's action verb from palette context, hides Move and Enter
+ * hints while the list is stale, empty, or replaced by a custom body, and
+ * switches Esc to Back on subpages. Decorative only: screen readers already
+ * hear the field's live region and hint description.
+ */
+export function PaletteFooter(): ReactNode {
+  const { results, active, pages, body } = usePaletteContext("PaletteFooter");
+  const firstItem = results.groups.find((group) => group.items.length > 0)?.items[0];
+  const hasActionable = !body && !results.stale && firstItem != null;
+  const verb = active ? (active.verb ?? "Open") : (firstItem?.verb ?? "Open");
+  const escLabel = pages.length > 0 ? "Back" : "Close";
+
+  return (
+    <div className="dl-palette-foot" aria-hidden="true">
+      <div className="dl-palette-foot-group">
+        {hasActionable ? (
+          <>
+            <span className="dl-palette-hint">
+              <Kbd keys={["↑", "↓"]} />
+              <span>Move</span>
+            </span>
+            <span className="dl-palette-hint">
+              <Kbd>{ENTER_KEY}</Kbd>
+              <span className="dl-palette-foot-verb">{verb}</span>
+            </span>
+          </>
+        ) : null}
+      </div>
+      <span className="dl-palette-hint">
+        <Kbd>Esc</Kbd>
+        <span className="dl-palette-foot-esc">{escLabel}</span>
+      </span>
     </div>
   );
 }

@@ -75,6 +75,7 @@ export {
   Palette,
   PaletteBody,
   PaletteField,
+  PaletteFooter,
   PaletteLine,
   PaletteList,
   PaletteMarked,

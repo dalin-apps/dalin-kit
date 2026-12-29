@@ -99,6 +99,11 @@ type PaletteOwnProps = {
     zIndex?: number;
     /** Extra classes for the panel, beside `dl-palette`. */
     className?: string;
+    /**
+     * The quiet keyboard hint bar at the foot of the palette. Defaults to the
+     * kit's `<PaletteFooter />`. Pass `false` to omit it, or a custom node.
+     */
+    footer?: ReactNode | false;
     /** The field, the list, the lines: `<PaletteField>`, `<PaletteList>`, `<PaletteNote>`, `<PaletteBody>`. */
     children?: ReactNode;
 };
@@ -133,7 +138,7 @@ type KitPopupProp = "role" | "aria-label" | "aria-labelledby" | "aria-modal" | "
  *     </PaletteList>
  *   </Palette>
  */
-export declare function Palette({ open: openProp, onOpenChange, query: queryProp, onQueryChange, sources, actions, actionsHeading, selection, tail, results: ownResults, marks: marksOf, placeholder, label, emptyText, hotkey, appKey, onEscape, finalFocus, zIndex, className, children, style, onKeyDownCapture, onPointerDownCapture, ...passed }: PaletteProps): ReactNode;
+export declare function Palette({ open: openProp, onOpenChange, query: queryProp, onQueryChange, sources, actions, actionsHeading, selection, tail, results: ownResults, marks: marksOf, placeholder, label, emptyText, hotkey, appKey, onEscape, finalFocus, zIndex, className, footer, children, style, onKeyDownCapture, onPointerDownCapture, ...passed }: PaletteProps): ReactNode;
 /** A ghost completion over the field: the rest of a name, laid after the words in a fainter ink. */
 export type PaletteCompletion = {
     /** What would follow the words: "na Ito" after "da". */
@@ -242,5 +247,13 @@ export type PaletteBodyProps = {
  * and the status region says `status`.
  */
 export declare function PaletteBody({ status, children, className }: PaletteBodyProps): ReactNode;
+/**
+ * Quiet 34px keyboard hint bar at the foot of the desktop palette. Reads the
+ * highlighted row's action verb from palette context, hides Move and Enter
+ * hints while the list is stale, empty, or replaced by a custom body, and
+ * switches Esc to Back on subpages. Decorative only: screen readers already
+ * hear the field's live region and hint description.
+ */
+export declare function PaletteFooter(): ReactNode;
 export {};
 //# sourceMappingURL=palette.d.ts.map
