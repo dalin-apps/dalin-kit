@@ -162,7 +162,7 @@ describe("<FamilySwitcher>", () => {
     await click(trigger());
     expect(rows().every((row) => row.tagName === "A")).toBe(true);
     expect(rows().map((row) => row.href)).toEqual([
-      "https://mail.dalin.pro/",
+      "https://www.dalinmail.com/",
       "https://calendar.dalin.pro/",
       "https://notes.dalin.pro/",
       "https://drive.dalin.pro/",
@@ -205,7 +205,7 @@ describe("<FamilySwitcher>", () => {
     await mount(<FamilySwitcher app="mail" hrefs={{ calendar: "http://localhost:3217/" }} />);
     await click(trigger());
     expect(rows().map((row) => row.href)).toEqual([
-      "https://mail.dalin.pro/",
+      "https://www.dalinmail.com/",
       "http://localhost:3217/",
       "https://notes.dalin.pro/",
       "https://drive.dalin.pro/",

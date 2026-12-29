@@ -21,7 +21,7 @@ function render(node: React.ReactElement): HTMLElement {
 describe("the four switcher apps", () => {
   it("are mail, calendar, notes and drive, each with its accent and its address", () => {
     expect(DALIN_APPS.map((app) => [app.id, app.accent, app.href])).toEqual([
-      ["mail", "oklch(0.64 0.28 285)", "https://mail.dalin.pro"],
+      ["mail", "oklch(0.64 0.28 285)", "https://www.dalinmail.com"],
       ["calendar", "oklch(0.64 0.16 50)", "https://calendar.dalin.pro"],
       ["notes", "oklch(0.85 0.175 95)", "https://notes.dalin.pro"],
       ["drive", "oklch(0.64 0.16 240)", "https://drive.dalin.pro"],
