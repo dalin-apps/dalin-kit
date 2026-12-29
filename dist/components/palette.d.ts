@@ -99,6 +99,17 @@ type PaletteOwnProps = {
     zIndex?: number;
     /** Extra classes for the panel, beside `dl-palette`. */
     className?: string;
+    /**
+     * The quiet keyboard hint bar at the foot of the palette. Defaults to the
+     * kit's `<PaletteFooter />`. Pass `false` to omit it, or a custom node.
+     */
+    footer?: ReactNode | false;
+    /**
+     * Override the Escape hint label in `<PaletteFooter />` when `onEscape`
+     * claims Escape for a different action (for example `"Clear"` in mail).
+     * Defaults to `"Back"` on subpages and `"Close"` on the first page.
+     */
+    escapeLabel?: string;
     /** The field, the list, the lines: `<PaletteField>`, `<PaletteList>`, `<PaletteNote>`, `<PaletteBody>`. */
     children?: ReactNode;
 };
@@ -133,7 +144,7 @@ type KitPopupProp = "role" | "aria-label" | "aria-labelledby" | "aria-modal" | "
  *     </PaletteList>
  *   </Palette>
  */
-export declare function Palette({ open: openProp, onOpenChange, query: queryProp, onQueryChange, sources, actions, actionsHeading, selection, tail, results: ownResults, marks: marksOf, placeholder, label, emptyText, hotkey, appKey, onEscape, finalFocus, zIndex, className, children, style, onKeyDownCapture, onPointerDownCapture, ...passed }: PaletteProps): ReactNode;
+export declare function Palette({ open: openProp, onOpenChange, query: queryProp, onQueryChange, sources, actions, actionsHeading, selection, tail, results: ownResults, marks: marksOf, placeholder, label, emptyText, hotkey, appKey, onEscape, finalFocus, zIndex, className, footer, escapeLabel, children, style, onKeyDownCapture, onPointerDownCapture, ...passed }: PaletteProps): ReactNode;
 /** A ghost completion over the field: the rest of a name, laid after the words in a fainter ink. */
 export type PaletteCompletion = {
     /** What would follow the words: "na Ito" after "da". */
@@ -242,5 +253,20 @@ export type PaletteBodyProps = {
  * and the status region says `status`.
  */
 export declare function PaletteBody({ status, children, className }: PaletteBodyProps): ReactNode;
+export type PaletteFooterProps = {
+    /** Override the Escape hint label when `onEscape` claims Escape (for example `"Clear"`). */
+    escapeLabel?: string;
+};
+/**
+ * Quiet 34px keyboard hint bar at the foot of the desktop palette. Reads the
+ * highlighted row's action verb from palette context, falls back to neutral
+ * "Select" when a row names no verb, hides Move and Enter while the list is
+ * stale, empty, or replaced by a custom body, hides Enter alone on a waiting
+ * row (`dim: "waiting"`), and switches Esc to Back on subpages (or a custom
+ * `escapeLabel`). Opts out of Option-key hiding via `data-kbd-always` so
+ * keycaps stay paired with their labels. Decorative only: screen readers
+ * already hear the field's live region and hint description.
+ */
+export declare function PaletteFooter({ escapeLabel }?: PaletteFooterProps): ReactNode;
 export {};
 //# sourceMappingURL=palette.d.ts.map

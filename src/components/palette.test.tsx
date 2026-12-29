@@ -788,6 +788,40 @@ describe("Ctrl N and Ctrl P under Caps Lock", () => {
   });
 });
 
+describe("PaletteFooter on subpages and custom bodies", () => {
+  it("switches Esc to Back on subpages and shows the subpage row verb", async () => {
+    const movePage: PalettePage = {
+      id: "move",
+      crumb: "Move to",
+      placeholder: "Search folders",
+      sources: [{ id: "folders", heading: "Folders", search: () => [row("root", "Root", { verb: "Move" })] }],
+    };
+    await plain({
+      sources: [{ id: "items", heading: "Items", search: () => [row("m", "Move to...", { verb: "Choose", page: movePage })] }],
+    });
+    expect(one(".dl-palette-foot-esc")?.textContent).toBe("Close");
+    expect(one(".dl-palette-foot-verb")?.textContent).toBe("Choose");
+    await click(rows()[0]!);
+    expect(one(".dl-palette-foot-esc")?.textContent).toBe("Back");
+    expect(one(".dl-palette-foot-verb")?.textContent).toBe("Move");
+  });
+
+  it("hides Move and Enter hints while PaletteBody replaces the list", async () => {
+    await mount(
+      <Palette open>
+        <PaletteField />
+        <PaletteBody status="Choose a time">
+          <div>Assist choices</div>
+        </PaletteBody>
+      </Palette>,
+    );
+    const foot = one(".dl-palette-foot")!;
+    expect(foot.textContent).not.toContain("Move");
+    expect(foot.querySelector(".dl-palette-foot-verb")).toBeNull();
+    expect(foot.querySelector(".dl-palette-foot-esc")?.textContent).toBe("Close");
+  });
+});
+
 describe("palette.css, the parts", () => {
   const css = readCss("palette");
 

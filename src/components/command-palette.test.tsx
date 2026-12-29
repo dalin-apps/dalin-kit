@@ -692,17 +692,77 @@ describe("a list that answers an earlier query", () => {
     expect(headings()).toEqual(["Messages", "Pages", "Actions"]);
     expect(focused()).toEqual([rows()[0]]);
   });
+  it("shows the quiet keyboard footer with Move, dynamic Enter verb, and Esc Close, hiding Move/Enter when empty or stale", async () => {
+    const fileSources: PaletteSource[] = [
+      {
+        id: "files",
+        heading: "Files",
+        search: (q) =>
+          q === "zzqx"
+            ? []
+            : [
+                { id: "f1", title: "Taxes 2026.pdf", verb: "Reveal", onSelect: vi.fn() },
+                { id: "f2", title: "Architecture Notes", onSelect: vi.fn() },
+              ],
+      },
+    ];
+    await mount(<CommandPalette open sources={fileSources} actions={[]} />);
+    const foot = one(".dl-palette-foot")!;
+    expect(foot).not.toBeNull();
+    expect(foot.getAttribute("aria-hidden")).toBe("true");
+    expect(foot.hasAttribute("data-kbd-always")).toBe(true);
+    expect([...foot.querySelectorAll(".dl-kbd-key")].map((el) => el.textContent)).toEqual(["↑", "↓", "↵", "Esc"]);
+    expect(foot.textContent).toContain("Move");
+    expect(foot.querySelector(".dl-palette-foot-verb")?.textContent).toBe("Reveal");
+    expect(foot.querySelector(".dl-palette-foot-esc")?.textContent).toBe("Close");
+
+    // Moving to a row with no explicit verb falls back to neutral "Select" instead of keeping "Reveal".
+    await key("ArrowDown", field()!);
+    expect(foot.querySelector(".dl-palette-foot-verb")?.textContent).toBe("Select");
+
+    // Empty query suppresses Move and Enter hints while keeping Esc Close.
+    await type(field(), "zzqx");
+    expect(foot.textContent).not.toContain("Move");
+    expect(foot.querySelector(".dl-palette-foot-verb")).toBeNull();
+    expect(foot.querySelector(".dl-palette-foot-esc")?.textContent).toBe("Close");
+  });
+
+  it("hides Enter on a waiting row while keeping Move and supports custom escapeLabel", async () => {
+    const waitingSources: PaletteSource[] = [
+      {
+        id: "mail",
+        heading: "Messages",
+        search: () => [
+          { id: "w1", title: "Older message", dim: "waiting", verb: "Open", onSelect: vi.fn() },
+          { id: "live1", title: "Archive", verb: "Archive", onSelect: vi.fn() },
+        ],
+      },
+    ];
+    await mount(<CommandPalette open sources={waitingSources} actions={[]} escapeLabel="Clear" />);
+    const foot = one(".dl-palette-foot")!;
+    expect(foot.textContent).toContain("Move");
+    expect(foot.querySelector(".dl-palette-foot-verb")).toBeNull();
+    expect(foot.querySelector(".dl-palette-foot-esc")?.textContent).toBe("Clear");
+
+    await key("ArrowDown", field()!);
+    expect(foot.querySelector(".dl-palette-foot-verb")?.textContent).toBe("Archive");
+  });
+
+  it("allows omitting the keyboard footer with footer={false}", async () => {
+    await mount(<CommandPalette open sources={SOURCES} actions={ACTIONS} footer={false} />);
+    expect(one(".dl-palette-foot")).toBeNull();
+  });
 });
 
 describe("palette.css", () => {
   const panel = ruleFor(css, ".dl-palette");
 
-  it("is a 600px frosted panel 12vh down, on the overlay glass with the sheet's corners", () => {
-    expect(panel).toContain("width: min(600px, calc(100vw - 32px))");
+  it("is a 640px frosted panel 12vh down, on the overlay glass with concentric 16px corners", () => {
+    expect(panel).toContain("width: min(640px, calc(100vw - 32px))");
     expect(panel).toContain("top: 12vh");
     expect(panel).toContain("background: var(--dl-overlay, rgb(32 32 32 / 0.72))");
     expect(panel).toContain("backdrop-filter: var(--dl-overlay-blur, blur(16px) saturate(1.5))");
-    expect(panel).toContain("border-radius: var(--dl-r-sheet, 14px)");
+    expect(panel).toContain("border-radius: 16px");
   });
 
   it("levels what is behind its glass, as the menus do, so the words hold over a white page", () => {
@@ -748,12 +808,24 @@ describe("palette.css", () => {
     expect(ruleFor(css, ":is(.dl-palette, .dl-palette-dim):is([data-starting-style], [data-ending-style])")).toBe("opacity: 0;");
   });
 
-  it("leaves a heading in the case it was written in, small and muted", () => {
+  it("leaves a heading in the case it was written in, small, medium weight, with a 16px group break", () => {
     const head = ruleFor(css, ".dl-palette-head");
     expect(head).toContain("text-transform: none");
     expect(head).toContain("font-size: 12px");
+    expect(head).toContain("font-weight: 500");
+    expect(head).toContain("padding: 8px 12px 6px");
     expect(head).toContain("color: var(--dl-fg-muted, #b8b8b8)");
+    expect(ruleFor(css, ".dl-palette-group:not(:first-child) > .dl-palette-head")).toContain("margin-top: 8px");
     expect(css).not.toContain("uppercase");
+  });
+
+  it("uses concentric 8px row corners, 32px keyboard scroll margin, and 2px line gap", () => {
+    const row = ruleFor(css, ".dl-palette-row");
+    expect(row).toContain("padding: 9px 12px");
+    expect(row).toContain("gap: 12px");
+    expect(row).toContain("border-radius: 8px");
+    expect(row).toContain("scroll-margin-block: var(--dl-scroll-margin, 32px)");
+    expect(ruleFor(css, ".dl-palette-text")).toContain("gap: 2px");
   });
 
   it("highlights the focused row with the overlay's white at 8%", () => {
@@ -769,26 +841,25 @@ describe("palette.css", () => {
     expect(mark).toContain("color: inherit");
   });
 
-  it("shows the Enter hint on the focused row alone, in place of the row's own keys", () => {
-    expect(ruleNaming(css, ".dl-palette-enter")).toContain("visibility: hidden");
-    expect(ruleNaming(css, ".dl-palette-row[data-highlighted] .dl-palette-own")).toContain("visibility: hidden");
-    expect(ruleFor(css, ".dl-palette-row[data-highlighted] .dl-palette-enter")).toContain("visibility: visible");
+  it("retires the inline Esc and per-row Enter caps in favor of the quiet 34px footer while keeping own shortcuts visible", () => {
+    const close = ruleFor(css, ".dl-palette-close");
+    expect(close).toContain("position: absolute");
+    expect(close).toContain("width: 1px");
+    expect(close).toContain("clip-path: inset(50%)");
+    expect(ruleNaming(css, ".dl-palette-keys > .dl-palette-enter")).toContain("display: none");
+    expect(ruleNaming(css, ".dl-palette-enter")).toContain("display: none");
+    expect(css).not.toMatch(/\.dl-palette-keys\s*>\s*\.dl-palette-enter\s*\{[^}]*display:\s*inline-flex/);
+    expect(ruleFor(css, ".dl-palette-row[data-highlighted] .dl-palette-own")).toContain("visibility: visible");
+    expect(ruleFor(css, ".dl-palette-keys:not(:has(.dl-palette-own))")).toContain("display: none");
+    const foot = ruleFor(css, ".dl-palette-foot");
+    expect(foot).toContain("height: 34px");
+    expect(foot).toContain("padding: 0 16px");
+    expect(foot).toContain("border-top: 1px solid var(--dl-border, #2f2f2f)");
   });
 
-  it("sets the verb small and muted, 6px before the Enter cap", () => {
-    const verb = ruleFor(css, ".dl-palette-verb");
-    expect(verb).toContain("font-size: 12px");
-    expect(verb).toContain("color: var(--dl-fg-muted, #b8b8b8)");
-    const hint = ruleFor(css, ".dl-palette-keys > .dl-palette-enter");
-    expect(hint).toContain("display: inline-flex");
-    expect(hint).toContain("gap: 6px");
-  });
-
-  it("keeps both in one cell, so the focus moving shifts nothing in a row", () => {
+  it("keeps the shortcut slot in one grid cell", () => {
     expect(ruleFor(css, ".dl-palette-keys")).toContain("display: grid");
     expect(ruleFor(css, ".dl-palette-keys > *")).toContain("grid-area: 1 / 1");
-    // Hidden, never removed: a hint that left the layout would let the date slide right.
-    expect(css).not.toMatch(/\.dl-palette-(enter|own)[^{]*\{[^}]*display: none/);
   });
 
   it("strikes a done to-do through and mutes it", () => {

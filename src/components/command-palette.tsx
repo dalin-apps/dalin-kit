@@ -61,6 +61,10 @@ export type CommandPaletteProps = {
   filter?: ReactNode;
   /** Extra classes for the panel, beside `dl-palette`. */
   className?: string;
+  /** Quiet keyboard hint bar at the foot of the palette. Defaults to `<PaletteFooter />`; pass `false` to omit. */
+  footer?: ReactNode | false;
+  /** Override the Escape hint label in `<PaletteFooter />` when Escape performs a custom action. */
+  escapeLabel?: string;
 };
 
 /**
@@ -69,14 +73,14 @@ export type CommandPaletteProps = {
  * and list in it (palette.tsx); an app whose palette needs more (chips, a
  * completion, a body of its own) builds on those parts instead.
  *
- * It is a Base UI Dialog holding an inline Autocomplete, 600px wide and
- * frosted, with the app dimmed behind it. Results come in groups under
- * sentence-case headings, with the words of the query marked in each row.
- * The arrows move the focus, and so do Ctrl N and Ctrl P. It always rests
- * on a row, and that row shows an Enter hint (the return arrow, as a
- * keycap) where its own shortcut would be, with the row's verb before it
- * where the row names one ("Reveal"). Enter runs it, Escape closes the palette, and so does a
- * press outside it.
+ * It is a Base UI Dialog holding an inline Autocomplete, 640px wide and
+ * frosted, with concentric 16px/8px corners, the app dimmed behind it, and a
+ * quiet 34px keyboard hint footer. Results come in groups under
+ * sentence-case headings with 16px group breaks, with the words of the query
+ * marked in each row. The arrows move the focus, and so do Ctrl N and Ctrl P.
+ * It always rests on a row, and the footer names the highlighted row's Enter
+ * verb (or "Select") beside Move and Esc. Enter runs it, Escape closes the
+ * palette, and so does a press outside it.
  *
  * The app supplies what it searches (`sources`) and what it can do
  * (`actions`); the palette owns the field, the keys, the grouping and the
@@ -117,6 +121,8 @@ export function CommandPalette({
   appKey,
   filter,
   className,
+  footer,
+  escapeLabel,
 }: CommandPaletteProps): ReactNode {
   return (
     <Palette
@@ -132,6 +138,8 @@ export function CommandPalette({
       hotkey={hotkey}
       appKey={appKey}
       className={className}
+      footer={footer}
+      escapeLabel={escapeLabel}
     >
       <PaletteField filter={filter} />
       <PaletteList />

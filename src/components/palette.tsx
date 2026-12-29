@@ -203,6 +203,17 @@ type PaletteOwnProps = {
   zIndex?: number;
   /** Extra classes for the panel, beside `dl-palette`. */
   className?: string;
+  /**
+   * The quiet keyboard hint bar at the foot of the palette. Defaults to the
+   * kit's `<PaletteFooter />`. Pass `false` to omit it, or a custom node.
+   */
+  footer?: ReactNode | false;
+  /**
+   * Override the Escape hint label in `<PaletteFooter />` when `onEscape`
+   * claims Escape for a different action (for example `"Clear"` in mail).
+   * Defaults to `"Back"` on subpages and `"Close"` on the first page.
+   */
+  escapeLabel?: string;
   /** The field, the list, the lines: `<PaletteField>`, `<PaletteList>`, `<PaletteNote>`, `<PaletteBody>`. */
   children?: ReactNode;
 };
@@ -263,6 +274,8 @@ export function Palette({
   finalFocus,
   zIndex,
   className,
+  footer,
+  escapeLabel,
   children,
   style,
   onKeyDownCapture,
@@ -639,6 +652,7 @@ export function Palette({
               }}
             >
               {children}
+              {footer === false ? null : (footer ?? <PaletteFooter escapeLabel={escapeLabel} />)}
               <RowMenu state={menu} onClose={() => setMenu(null)} onRun={runEntry} returnTo={inputRef} />
             </Autocomplete.Root>
           </PaletteContext.Provider>
@@ -1012,6 +1026,56 @@ export function PaletteBody({ status, children, className }: PaletteBodyProps): 
   return (
     <div className={cx("dl-palette-scroll", "dl-palette-body", className)} data-slot="palette-body">
       {children}
+    </div>
+  );
+}
+
+export type PaletteFooterProps = {
+  /** Override the Escape hint label when `onEscape` claims Escape (for example `"Clear"`). */
+  escapeLabel?: string;
+};
+
+/**
+ * Quiet 34px keyboard hint bar at the foot of the desktop palette. Reads the
+ * highlighted row's action verb from palette context, falls back to neutral
+ * "Select" when a row names no verb, hides Move and Enter while the list is
+ * stale, empty, or replaced by a custom body, hides Enter alone on a waiting
+ * row (`dim: "waiting"`), and switches Esc to Back on subpages (or a custom
+ * `escapeLabel`). Opts out of Option-key hiding via `data-kbd-always` so
+ * keycaps stay paired with their labels. Decorative only: screen readers
+ * already hear the field's live region and hint description.
+ */
+export function PaletteFooter({ escapeLabel }: PaletteFooterProps = {}): ReactNode {
+  const { results, active, pages, body } = usePaletteContext("PaletteFooter");
+  const firstItem = results.groups.find((group) => group.items.length > 0)?.items[0];
+  const hasActionable = !body && !results.stale && firstItem != null;
+  const highlighted = active ?? firstItem;
+  const canEnter = hasActionable && highlighted?.dim !== "waiting";
+  const verb = highlighted?.verb ?? "Select";
+  const escText = escapeLabel ?? (pages.length > 0 ? "Back" : "Close");
+
+  return (
+    <div className="dl-palette-foot" aria-hidden="true" data-kbd-always="">
+      <div className="dl-palette-foot-group">
+        {hasActionable ? (
+          <>
+            <span className="dl-palette-hint">
+              <Kbd keys={["↑", "↓"]} />
+              <span>Move</span>
+            </span>
+            {canEnter ? (
+              <span className="dl-palette-hint">
+                <Kbd>{ENTER_KEY}</Kbd>
+                <span className="dl-palette-foot-verb">{verb}</span>
+              </span>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+      <span className="dl-palette-hint">
+        <Kbd>Esc</Kbd>
+        <span className="dl-palette-foot-esc">{escText}</span>
+      </span>
     </div>
   );
 }

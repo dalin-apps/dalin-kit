@@ -1,14 +1,15 @@
 /* @dalin/kit palette.css: the command palette (<CommandPalette>).
 
-   What it is. A 600px frosted panel 12vh down the window, with the app
-   dimmed behind it: mail's search palette, drawn for all four apps. A
-   query row with a magnifying glass and an Esc keycap, then grouped
-   results. A group's heading is sentence case, small and muted. A row is an
-   icon, a title with an optional muted second line, and at its right a
-   date or a count and then the row's own shortcut. The words of the query
-   are marked in the title and the second line. The focused row wears the
-   overlay's highlight and shows an Enter keycap (the return arrow) in the
-   shortcut's slot.
+   What it is. A 640px frosted panel 12vh down the window, with the app
+   dimmed behind it: Drive's concentric palette with a quiet 34px keyboard
+   hint footer, shared across all four apps. A query row with a magnifying
+   glass, grouped results with 16px breaks between groups, and a footer
+   carrying Move, the highlighted row's Enter verb, and Esc. A group's
+   heading is sentence case, small and muted. A row is an icon, a title with
+   an optional muted second line, and at its right a date or a count and then
+   the row's own shortcut. The words of the query are marked in the title and
+   the second line. The focused row wears the overlay's highlight while its
+   own shortcut stays visible and the footer names the Enter action.
 
    How an app adopts it. Import this file once, after tokens.css and
    menu.css (the keycap is menu.css's), and mount <CommandPalette> at the
@@ -47,7 +48,7 @@
   z-index: calc(var(--dl-palette-z, var(--dl-z-palette, 90)) + 1);
   top: 12vh;
   left: 50%;
-  width: min(600px, calc(100vw - 32px));
+  width: min(640px, calc(100vw - 32px));
   max-height: min(72vh, calc(100dvh - 12vh - 16px));
   translate: -50% 0;
   box-sizing: border-box;
@@ -60,7 +61,7 @@
   backdrop-filter: var(--dl-overlay-blur, blur(16px) saturate(1.5))
     var(--dl-overlay-level, contrast(0.709) brightness(0.468));
   border: 1px solid var(--dl-overlay-edge, #3d3d3d);
-  border-radius: var(--dl-r-sheet, 14px);
+  border-radius: 16px;
   box-shadow: 0 24px 56px -16px oklch(0 0 0 / 0.65);
   color: var(--dl-fg, #fff);
   font-size: 14px;
@@ -96,8 +97,8 @@ html[data-dl-motion="reduce"] :is(.dl-palette, .dl-palette-dim) {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--dl-border, #2f2f2f);
 }
 .dl-palette-query > svg {
@@ -134,12 +135,18 @@ html[data-dl-motion="reduce"] :is(.dl-palette, .dl-palette-dim) {
     font-size: 16px;
   }
 }
+/* Visually hidden while keeping the Close button in the accessibility tree;
+   the quiet keyboard footer shows Esc visually. */
 .dl-palette-close {
-  flex: none;
-  display: inline-flex;
-  margin: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
   padding: 0;
   border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   background: none;
   font: inherit;
   cursor: default;
@@ -194,33 +201,35 @@ html[data-dl-motion="reduce"] :is(.dl-palette, .dl-palette-dim) {
 .dl-palette-list[data-stale] .dl-palette-enter {
   opacity: 0;
 }
-/* A group's heading: sentence case as written. */
+/* A group's heading: sentence case as written, 16px clear break from the
+   previous group (8px margin + 8px top padding) and 6px to its own rows. */
 .dl-palette-head {
-  padding: 6px 8px;
+  padding: 8px 12px 6px;
   font-size: 12px;
   line-height: 16px;
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
   color: var(--dl-fg-muted, #b8b8b8);
   user-select: none;
 }
 .dl-palette-group:not(:first-child) > .dl-palette-head {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 /* A row. Its parts line up on the first line, so a row with a second line
-   keeps its icon and its date beside the title. */
+   keeps its icon and its date beside the title. Concentric 8px radius inside
+   the 16px panel and 8px scroller inset. */
 .dl-palette-row {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: var(--dl-r-control, 7px);
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
   cursor: default;
   user-select: none;
   outline: none;
-  scroll-margin-block: 8px;
+  scroll-margin-block: var(--dl-scroll-margin, 32px);
 }
 .dl-palette-row[data-highlighted] {
   background: var(--dl-overlay-hover, oklch(1 0 0 / 0.08));
@@ -264,6 +273,7 @@ html[data-dl-motion="reduce"] :is(.dl-palette, .dl-palette-dim) {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 .dl-palette-title,
 .dl-palette-sub {
@@ -314,14 +324,12 @@ html[data-dl-motion="reduce"] :is(.dl-palette, .dl-palette-dim) {
 .dl-palette-keys > * {
   grid-area: 1 / 1;
 }
-/* The Enter hint: the return arrow as a cap, and before it the row's own
-   verb where the row names one ("Reveal"). The cell is as wide on every
-   row that names a verb as on the focused one, so the word costs those
-   rows its width and still moves nothing. */
-.dl-palette-keys > .dl-palette-enter {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* Per-row Enter hint is retired visually in favor of the quiet keyboard
+   footer below; the node stays in the DOM for assistive text and consumer
+   contracts, and the row's own shortcut remains visible on highlight. */
+.dl-palette-keys > .dl-palette-enter,
+.dl-palette-enter {
+  display: none;
 }
 .dl-palette-verb {
   font-size: 12px;
@@ -329,17 +337,54 @@ html[data-dl-motion="reduce"] :is(.dl-palette, .dl-palette-dim) {
   color: var(--dl-fg-muted, #b8b8b8);
   white-space: nowrap;
 }
-.dl-palette-enter,
 .dl-palette-row[data-highlighted] .dl-palette-own {
-  visibility: hidden;
-}
-.dl-palette-row[data-highlighted] .dl-palette-enter {
   visibility: visible;
+}
+.dl-palette-keys:not(:has(.dl-palette-own)) {
+  display: none;
+}
+/* Quiet 34px keyboard hint bar at the foot of the desktop palette. */
+.dl-palette-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 34px;
+  padding: 0 16px;
+  border-top: 1px solid var(--dl-border, #2f2f2f);
+  background: oklch(1 0 0 / 0.02);
+  font-size: 11.5px;
+  color: var(--dl-fg-faint, #8f97a0);
+  user-select: none;
+}
+.dl-palette-foot-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.dl-palette-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.dl-palette-foot .dl-kbd {
+  gap: 3px;
+}
+.dl-palette-foot .dl-kbd-key {
+  height: 18px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font-size: 10.5px;
 }
 /* A key means nothing on a touch screen. */
 @media (hover: none) {
   .dl-palette-keys,
-  .dl-palette-close {
+  .dl-palette-close,
+  .dl-palette-foot {
     display: none;
   }
 }

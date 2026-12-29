@@ -13,7 +13,7 @@ export { ariaKeyShortcuts } from "./key-names.js";
 export { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger, } from "./popover.js";
 export { EmptyState } from "./empty-state.js";
 export { CommandPalette, SOURCE_WAIT_MS, } from "./command-palette.js";
-export { Palette, PaletteBody, PaletteField, PaletteLine, PaletteList, PaletteMarked, PaletteNote, usePalette, } from "./palette.js";
+export { Palette, PaletteBody, PaletteField, PaletteFooter, PaletteLine, PaletteList, PaletteMarked, PaletteNote, usePalette, } from "./palette.js";
 export { ACTIONS_GROUP, SELECTION_GROUP, usePaletteResults } from "./palette-results.js";
 export { commandScore } from "./command-score.js";
 export { SCORE_FLOOR, fold, matchParts, matchesQuery, queryTerms, rankActions, scoreParts, scoreQuery, } from "./palette-match.js";
