@@ -710,20 +710,42 @@ describe("a list that answers an earlier query", () => {
     const foot = one(".dl-palette-foot")!;
     expect(foot).not.toBeNull();
     expect(foot.getAttribute("aria-hidden")).toBe("true");
+    expect(foot.hasAttribute("data-kbd-always")).toBe(true);
     expect([...foot.querySelectorAll(".dl-kbd-key")].map((el) => el.textContent)).toEqual(["↑", "↓", "↵", "Esc"]);
     expect(foot.textContent).toContain("Move");
     expect(foot.querySelector(".dl-palette-foot-verb")?.textContent).toBe("Reveal");
     expect(foot.querySelector(".dl-palette-foot-esc")?.textContent).toBe("Close");
 
-    // Moving to a row with no explicit verb falls back to "Open" instead of keeping "Reveal".
+    // Moving to a row with no explicit verb falls back to neutral "Select" instead of keeping "Reveal".
     await key("ArrowDown", field()!);
-    expect(foot.querySelector(".dl-palette-foot-verb")?.textContent).toBe("Open");
+    expect(foot.querySelector(".dl-palette-foot-verb")?.textContent).toBe("Select");
 
     // Empty query suppresses Move and Enter hints while keeping Esc Close.
     await type(field(), "zzqx");
     expect(foot.textContent).not.toContain("Move");
     expect(foot.querySelector(".dl-palette-foot-verb")).toBeNull();
     expect(foot.querySelector(".dl-palette-foot-esc")?.textContent).toBe("Close");
+  });
+
+  it("hides Enter on a waiting row while keeping Move and supports custom escapeLabel", async () => {
+    const waitingSources: PaletteSource[] = [
+      {
+        id: "mail",
+        heading: "Messages",
+        search: () => [
+          { id: "w1", title: "Older message", dim: "waiting", verb: "Open", onSelect: vi.fn() },
+          { id: "live1", title: "Archive", verb: "Archive", onSelect: vi.fn() },
+        ],
+      },
+    ];
+    await mount(<CommandPalette open sources={waitingSources} actions={[]} escapeLabel="Clear" />);
+    const foot = one(".dl-palette-foot")!;
+    expect(foot.textContent).toContain("Move");
+    expect(foot.querySelector(".dl-palette-foot-verb")).toBeNull();
+    expect(foot.querySelector(".dl-palette-foot-esc")?.textContent).toBe("Clear");
+
+    await key("ArrowDown", field()!);
+    expect(foot.querySelector(".dl-palette-foot-verb")?.textContent).toBe("Archive");
   });
 
   it("allows omitting the keyboard footer with footer={false}", async () => {
@@ -824,7 +846,9 @@ describe("palette.css", () => {
     expect(close).toContain("position: absolute");
     expect(close).toContain("width: 1px");
     expect(close).toContain("clip-path: inset(50%)");
-    expect(ruleFor(css, ".dl-palette-enter")).toContain("display: none");
+    expect(ruleNaming(css, ".dl-palette-keys > .dl-palette-enter")).toContain("display: none");
+    expect(ruleNaming(css, ".dl-palette-enter")).toContain("display: none");
+    expect(css).not.toMatch(/\.dl-palette-keys\s*>\s*\.dl-palette-enter\s*\{[^}]*display:\s*inline-flex/);
     expect(ruleFor(css, ".dl-palette-row[data-highlighted] .dl-palette-own")).toContain("visibility: visible");
     expect(ruleFor(css, ".dl-palette-keys:not(:has(.dl-palette-own))")).toContain("display: none");
     const foot = ruleFor(css, ".dl-palette-foot");

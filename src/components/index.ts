@@ -85,6 +85,7 @@ export {
   type PaletteCompletion,
   type PaletteControls,
   type PaletteFieldProps,
+  type PaletteFooterProps,
   type PaletteListProps,
   type PaletteNoteProps,
   type PaletteOwnResults,

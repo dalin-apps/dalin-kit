@@ -14,7 +14,7 @@ export { SOURCE_WAIT_MS } from "./palette-results.js";
  * sentence-case headings with 16px group breaks, with the words of the query
  * marked in each row. The arrows move the focus, and so do Ctrl N and Ctrl P.
  * It always rests on a row, and the footer names the highlighted row's Enter
- * verb (or "Open") beside Move and Esc. Enter runs it, Escape closes the
+ * verb (or "Select") beside Move and Esc. Enter runs it, Escape closes the
  * palette, and so does a press outside it.
  *
  * The app supplies what it searches (`sources`) and what it can do
@@ -42,7 +42,7 @@ export { SOURCE_WAIT_MS } from "./palette-results.js";
  *     actions={[{ id: "new", title: "New page", keys: ["N"], onSelect: newPage }]}
  *   />
  */
-export function CommandPalette({ open, onOpenChange, sources, actions, actionsHeading, selection, placeholder, label, emptyText, hotkey, appKey, filter, className, footer, }) {
-    return (_jsxs(Palette, { open: open, onOpenChange: onOpenChange, sources: sources, actions: actions, actionsHeading: actionsHeading, selection: selection, placeholder: placeholder, label: label, emptyText: emptyText, hotkey: hotkey, appKey: appKey, className: className, footer: footer, children: [_jsx(PaletteField, { filter: filter }), _jsx(PaletteList, {})] }));
+export function CommandPalette({ open, onOpenChange, sources, actions, actionsHeading, selection, placeholder, label, emptyText, hotkey, appKey, filter, className, footer, escapeLabel, }) {
+    return (_jsxs(Palette, { open: open, onOpenChange: onOpenChange, sources: sources, actions: actions, actionsHeading: actionsHeading, selection: selection, placeholder: placeholder, label: label, emptyText: emptyText, hotkey: hotkey, appKey: appKey, className: className, footer: footer, escapeLabel: escapeLabel, children: [_jsx(PaletteField, { filter: filter }), _jsx(PaletteList, {})] }));
 }
 //# sourceMappingURL=command-palette.js.map

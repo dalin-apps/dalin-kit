@@ -50,6 +50,8 @@ export type CommandPaletteProps = {
     className?: string;
     /** Quiet keyboard hint bar at the foot of the palette. Defaults to `<PaletteFooter />`; pass `false` to omit. */
     footer?: ReactNode | false;
+    /** Override the Escape hint label in `<PaletteFooter />` when Escape performs a custom action. */
+    escapeLabel?: string;
 };
 /**
  * The family's command palette: one field over grouped results, opened with
@@ -63,7 +65,7 @@ export type CommandPaletteProps = {
  * sentence-case headings with 16px group breaks, with the words of the query
  * marked in each row. The arrows move the focus, and so do Ctrl N and Ctrl P.
  * It always rests on a row, and the footer names the highlighted row's Enter
- * verb (or "Open") beside Move and Esc. Enter runs it, Escape closes the
+ * verb (or "Select") beside Move and Esc. Enter runs it, Escape closes the
  * palette, and so does a press outside it.
  *
  * The app supplies what it searches (`sources`) and what it can do
@@ -91,5 +93,5 @@ export type CommandPaletteProps = {
  *     actions={[{ id: "new", title: "New page", keys: ["N"], onSelect: newPage }]}
  *   />
  */
-export declare function CommandPalette({ open, onOpenChange, sources, actions, actionsHeading, selection, placeholder, label, emptyText, hotkey, appKey, filter, className, footer, }: CommandPaletteProps): ReactNode;
+export declare function CommandPalette({ open, onOpenChange, sources, actions, actionsHeading, selection, placeholder, label, emptyText, hotkey, appKey, filter, className, footer, escapeLabel, }: CommandPaletteProps): ReactNode;
 //# sourceMappingURL=command-palette.d.ts.map
