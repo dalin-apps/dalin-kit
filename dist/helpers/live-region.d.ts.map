@@ -1,0 +1,1 @@
+{"version":3,"file":"live-region.d.ts","sourceRoot":"","sources":["../../src/helpers/live-region.ts"],"names":[],"mappings":"AAEA,MAAM,MAAM,UAAU,GAAG,UAAU,CAAC,OAAO,gBAAgB,CAAC,CAAC;AAC7D,wBAAgB,gBAAgB,CAAC,YAAY,SAAO;mBAO5B,WAAW,GAAG,IAAI;sBAAlB,WAAW,GAAG,IAAI;;;mBAiBvB,MAAM;EAOxB;AACD,wBAAgB,aAAa,IAAI,UAAU,CAI1C"}

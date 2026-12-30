@@ -1,0 +1,46 @@
+@layer dalin {
+  .dl-table-copy {
+    position: relative;
+  }
+  .dl-table-copy-trigger {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: var(--dl-fg-muted);
+    opacity: 0;
+    cursor: pointer;
+  }
+  .dl-table-copy:is(:hover, :focus-within, [data-table-active]) .dl-table-copy-trigger {
+    opacity: 1;
+  }
+  .dl-table-copy-trigger:hover {
+    color: var(--dl-fg);
+  }
+  .dl-table-copy-trigger:focus-visible {
+    outline: 2px solid var(--dl-focus-ring);
+    outline-offset: 1px;
+  }
+  .dl-table-copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @media (pointer: coarse) {
+    .dl-table-copy-trigger {
+      width: 44px;
+      height: 44px;
+      opacity: 1;
+    }
+  }
+}

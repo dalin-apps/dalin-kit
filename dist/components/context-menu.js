@@ -6,6 +6,8 @@ import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { useRender } from "@base-ui/react/use-render";
 import { QuietReturn } from "../helpers/quiet-return.js";
+import { renderClosingPositioner } from "./closing-positioner.js";
+import { PopupActionsProvider, usePopupActionsRef, ignoreHeldEscape, renderRetainedPopup } from "./open-popups.js";
 import { withClass } from "./cx.js";
 /** How long a finger rests on the trigger before the menu opens: Base UI's own. */
 const LONG_PRESS_MS = 500;
@@ -40,7 +42,9 @@ const PlainContext = createContext(null);
  *   </ContextMenu>
  */
 export function ContextMenu({ modal = false, ...props }) {
-    return modal ? _jsx(ContextMenuPrimitive.Root, { ...props }) : _jsx(PlainContextMenu, { ...props });
+    const actionsRef = usePopupActionsRef(props.actionsRef);
+    const guarded = { ...props, actionsRef, onOpenChange: ignoreHeldEscape(props.onOpenChange) };
+    return (_jsx(PopupActionsProvider, { value: actionsRef, children: modal ? _jsx(ContextMenuPrimitive.Root, { ...guarded }) : _jsx(PlainContextMenu, { ...guarded }) }));
 }
 function PlainContextMenu({ open: openProp, defaultOpen = false, onOpenChange, disabled = false, children, ...props }) {
     const [ownOpen, setOwnOpen] = useState(defaultOpen);
@@ -193,7 +197,7 @@ export const CONTEXT_MENU_SLIDE = { side: "shift", align: "shift", fallbackAxisS
 export function ContextMenuContent({ align, alignOffset, side, sideOffset, collisionPadding = 8, collisionAvoidance = CONTEXT_MENU_SLIDE, className, children, finalFocus, ...props }) {
     const plain = useContext(PlainContext);
     if (!plain) {
-        return (_jsx(ContextMenuPrimitive.Portal, { children: _jsx(ContextMenuPrimitive.Positioner, { className: "dl-menu-positioner", align: align, alignOffset: alignOffset, side: side, sideOffset: sideOffset, collisionPadding: collisionPadding, collisionAvoidance: collisionAvoidance, children: _jsxs(ContextMenuPrimitive.Popup, { "data-slot": "context-menu-content", className: withClass("dl-menu dl-context-menu", className), finalFocus: finalFocus, ...props, children: [_jsx(QuietReturn, {}), _jsx("div", { className: "dl-menu-list", children: children })] }) }) }));
+        return (_jsx(ContextMenuPrimitive.Portal, { children: _jsx(ContextMenuPrimitive.Positioner, { render: renderClosingPositioner, className: "dl-menu-positioner", align: align, alignOffset: alignOffset, side: side, sideOffset: sideOffset, collisionPadding: collisionPadding, collisionAvoidance: collisionAvoidance, children: _jsxs(ContextMenuPrimitive.Popup, { "data-slot": "context-menu-content", className: withClass("dl-menu dl-context-menu", className), finalFocus: finalFocus, ...props, render: props.render ?? renderRetainedPopup, children: [_jsx(QuietReturn, {}), _jsx("div", { className: "dl-menu-list", children: children })] }) }) }));
     }
     if (!plain.mounted)
         return null;
@@ -203,11 +207,11 @@ export function ContextMenuContent({ align, alignOffset, side, sideOffset, colli
     // Drawn from <body>, like the trigger above. Base UI leaves a menu that is
     // not modal two focus guards and a marker where its portal sits in the
     // tree, and here that is the app's own list or table.
-    return createPortal(_jsx(MenuPrimitive.Portal, { children: _jsx(MenuPrimitive.Positioner, { className: "dl-menu-positioner", anchor: plain.anchor, positionMethod: "fixed", align: align ?? "start", alignOffset: alignOffset ?? (placed ? 2 : 0), side: side ?? "bottom", sideOffset: sideOffset ?? (placed ? -5 : 0), collisionPadding: collisionPadding, collisionAvoidance: collisionAvoidance, 
+    return createPortal(_jsx(MenuPrimitive.Portal, { children: _jsx(MenuPrimitive.Positioner, { render: renderClosingPositioner, className: "dl-menu-positioner", anchor: plain.anchor, positionMethod: "fixed", align: align ?? "start", alignOffset: alignOffset ?? (placed ? 2 : 0), side: side ?? "bottom", sideOffset: sideOffset ?? (placed ? -5 : 0), collisionPadding: collisionPadding, collisionAvoidance: collisionAvoidance, 
             // The point never scrolls away, so this changes one thing: the slide
             // has no limit. Base UI stops a slide where the surface would leave
             // its anchor, and the anchor here is a point, so a menu opened in
             // the window's last 8px would stop short of the padding.
-            sticky: true, children: _jsxs(MenuPrimitive.Popup, { "data-slot": "context-menu-content", className: withClass("dl-menu dl-context-menu", className), finalFocus: finalFocus ?? plain.returnFocus, ...props, children: [_jsx(QuietReturn, {}), _jsx("div", { className: "dl-menu-list", children: children })] }) }) }), document.body);
+            sticky: true, children: _jsxs(MenuPrimitive.Popup, { "data-slot": "context-menu-content", className: withClass("dl-menu dl-context-menu", className), finalFocus: finalFocus ?? plain.returnFocus, ...props, render: props.render ?? renderRetainedPopup, children: [_jsx(QuietReturn, {}), _jsx("div", { className: "dl-menu-list", children: children })] }) }) }), document.body);
 }
 //# sourceMappingURL=context-menu.js.map

@@ -17,6 +17,8 @@ import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { useRender } from "@base-ui/react/use-render";
 import { QuietReturn } from "../helpers/quiet-return.js";
+import { renderClosingPositioner } from "./closing-positioner.js";
+import { PopupActionsProvider, usePopupActionsRef, ignoreHeldEscape, renderRetainedPopup } from "./open-popups.js";
 import { withClass } from "./cx.js";
 
 /** How long a finger rests on the trigger before the menu opens: Base UI's own. */
@@ -82,7 +84,13 @@ export type ContextMenuProps = Omit<ContextMenuPrimitive.Root.Props, "children">
  *   </ContextMenu>
  */
 export function ContextMenu({ modal = false, ...props }: ContextMenuProps): ReactNode {
-  return modal ? <ContextMenuPrimitive.Root {...props} /> : <PlainContextMenu {...props} />;
+  const actionsRef = usePopupActionsRef(props.actionsRef);
+  const guarded = { ...props, actionsRef, onOpenChange: ignoreHeldEscape(props.onOpenChange) };
+  return (
+    <PopupActionsProvider value={actionsRef}>
+      {modal ? <ContextMenuPrimitive.Root {...guarded} /> : <PlainContextMenu {...guarded} />}
+    </PopupActionsProvider>
+  );
 }
 
 function PlainContextMenu({
@@ -293,6 +301,7 @@ export function ContextMenuContent({
     return (
       <ContextMenuPrimitive.Portal>
         <ContextMenuPrimitive.Positioner
+          render={renderClosingPositioner}
           className="dl-menu-positioner"
           align={align}
           alignOffset={alignOffset}
@@ -306,6 +315,7 @@ export function ContextMenuContent({
             className={withClass("dl-menu dl-context-menu", className)}
             finalFocus={finalFocus}
             {...props}
+            render={props.render ?? renderRetainedPopup}
           >
             <QuietReturn />
             <div className="dl-menu-list">{children}</div>
@@ -324,6 +334,7 @@ export function ContextMenuContent({
   return createPortal(
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
+        render={renderClosingPositioner}
         className="dl-menu-positioner"
         anchor={plain.anchor}
         positionMethod="fixed"
@@ -344,6 +355,7 @@ export function ContextMenuContent({
           className={withClass("dl-menu dl-context-menu", className)}
           finalFocus={finalFocus ?? plain.returnFocus}
           {...props}
+          render={props.render ?? renderRetainedPopup}
         >
           <QuietReturn />
           <div className="dl-menu-list">{children}</div>

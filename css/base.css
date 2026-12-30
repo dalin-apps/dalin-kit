@@ -32,4 +32,11 @@
 .dl-num {
   font-variant-numeric: tabular-nums;
 }
+
+@property --dl-resizable-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 240px;
+}
+
 }

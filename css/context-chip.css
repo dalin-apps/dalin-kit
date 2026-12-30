@@ -1,0 +1,50 @@
+@layer dalin {
+  .dl-context-chip {
+    display: inline-flex;
+    vertical-align: baseline;
+    align-items: baseline;
+    gap: 0.25em;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font: inherit;
+    line-height: inherit;
+    color: var(--dl-accent-text);
+    cursor: pointer;
+    text-align: start;
+  }
+  .dl-context-chip:hover .dl-middle-truncate {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .dl-context-chip-icon {
+    display: inline-flex;
+    align-self: center;
+    width: 1em;
+    height: 1em;
+    flex: none;
+  }
+  .dl-context-chip-icon svg {
+    width: 1em;
+    height: 1em;
+  }
+  .dl-context-chip[data-kind="pdf"] .dl-context-chip-icon {
+    color: var(--dl-danger-text);
+  }
+  .dl-context-chip[data-state="pending"] {
+    color: var(--dl-fg-muted);
+  }
+  .dl-context-chip[data-state="pending"] .dl-context-chip-icon {
+    color: inherit;
+  }
+  .dl-context-chip[data-state="invalid"] {
+    color: var(--dl-danger-text);
+  }
+  .dl-context-chip:focus-visible {
+    outline: 2px solid var(--dl-focus-ring);
+    outline-offset: 2px;
+  }
+}

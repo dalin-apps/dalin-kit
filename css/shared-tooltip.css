@@ -1,0 +1,37 @@
+@layer dalin {
+  .dl-tooltip {
+    position: relative;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 5px 8px;
+    border-radius: 7px;
+    background: var(--dl-overlay);
+    backdrop-filter: var(--dl-overlay-blur) var(--dl-overlay-level);
+    border: 1px solid var(--dl-overlay-edge);
+    box-shadow: var(--dl-overlay-shadow);
+    color: var(--dl-fg);
+    font-size: 12px;
+    line-height: 18px;
+    transform-origin: var(--transform-origin);
+    transition: opacity var(--dl-t-open, 150ms) ease;
+  }
+  .dl-tooltip.dl-pointed {
+    background: none;
+    border-color: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .dl-tooltip:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+  .dl-tooltip[data-ending-style] {
+    transition-duration: var(--dl-t-close, 110ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:not([data-dl-motion="full"]) .dl-tooltip {
+      transition: none;
+    }
+  }
+  [data-dl-motion="reduce"] .dl-tooltip {
+    transition: none;
+  }
+}

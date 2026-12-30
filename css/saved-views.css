@@ -1,0 +1,31 @@
+@layer dalin {
+  .dl-saved-views-trigger {
+    position: relative;
+  }
+  .dl-saved-view-dot {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--dl-dot-stopped);
+    pointer-events: none;
+  }
+  .dl-menu-search {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+  .dl-menu-search:focus-visible {
+    outline: 2px solid var(--dl-focus-ring);
+    outline-offset: -2px;
+    border-radius: 7px;
+  }
+}
