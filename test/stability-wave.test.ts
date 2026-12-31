@@ -91,4 +91,23 @@ describe("0.32 package surface", () => {
     for (const sheet of ["find-bar", "selection-toolbar", "context-chip", "table-copy"])
       expect(read(sheet)).not.toMatch(/:hover[^{}]*\{[^}]*background:/);
   });
+  it("dresses the find bar, the selection toolbar and the table copy menu in the family's overlay glass", () => {
+    // The same four tokens the menus and tooltips wear, so a change to the glass reaches every surface.
+    const glass = (css: string, selector: string) => {
+      const rule = css.slice(css.indexOf(`${selector} {`));
+      const body = rule.slice(0, rule.indexOf("}"));
+      expect(body).toMatch(/background: var\(--dl-overlay[,)]/);
+      expect(body).toMatch(/backdrop-filter: var\(--dl-overlay-blur[\s\S]*var\(--dl-overlay-level/);
+      expect(body).toMatch(/border: 1px solid var\(--dl-overlay-edge/);
+      expect(body).toMatch(/box-shadow: var\(--dl-overlay-shadow/);
+    };
+    glass(read("find-bar"), ".dl-find-bar");
+    glass(read("selection-toolbar"), ".dl-selection-toolbar");
+    glass(read("shared-tooltip"), ".dl-tooltip");
+    glass(read("menu"), ".dl-popover");
+    // The table copy menu is the kit's own Menu, not a hand-built list.
+    const source = readFileSync("src/components/table-copy-menu.tsx", "utf8");
+    expect(source).toContain("<MenuContent");
+    expect(read("table-copy")).not.toMatch(/background: (?!none)/);
+  });
 });
