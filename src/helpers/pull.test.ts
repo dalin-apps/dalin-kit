@@ -111,6 +111,43 @@ describe("createPullToSync", () => {
     expect(text()).toBe("Pull to sync");
   });
 
+  it("keeps the gesture threshold separate from strip height", () => {
+    const { el } = makeStrip();
+    const pull = createPullToSync(() => el, () => ({ onPull: async () => true }));
+    pull.move(127);
+    expect(el.dataset.ready).toBe("false");
+    pull.move(128);
+    expect(el.dataset.ready).toBe("true");
+    expect(el.style.height).toBe("48px");
+    pull.move(400);
+    expect(el.style.height).toBe("56px");
+    pull.end(false);
+    expect(el.style.height).toBe("0px");
+  });
+
+  it.each([true, false, "reject"])("only confirms explicit success (%s)", async (result) => {
+    const { el, text } = makeStrip();
+    el.querySelector("[data-pull-icon]")!.innerHTML = '<svg><g data-pull-sheet=""></g></svg>';
+    const pull = createPullToSync(() => el, () => ({
+      successLabel: "Synced",
+      onPull: async () => {
+        if (result === "reject") throw new Error("offline");
+        return result;
+      },
+    }));
+    pull.move(64);
+    expect(el.querySelector<SVGGElement>("g")!.style.transform).toBe("translateY(2.5px)");
+    pull.move(128);
+    pull.end(true);
+    expect(el.style.height).toBe("32px");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(text()).toBe(result === true ? "Synced" : "Syncing");
+    expect(el.style.height).toBe(result === true ? "32px" : "0px");
+    await vi.advanceTimersByTimeAsync(500 + PULL_CLOSE_MS);
+    expect(el.dataset.success).toBeUndefined();
+    expect(pull.syncing()).toBe(false);
+  });
+
   it("uses the app's words short of the line", () => {
     const { el, text } = makeStrip();
     const pull = createPullToSync(() => el, () => ({ onPull: async () => {}, pullLabel: () => "Live · pull to sync" }));

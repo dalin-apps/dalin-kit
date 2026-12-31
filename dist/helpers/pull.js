@@ -11,10 +11,10 @@ import { reducesMotion } from "./motion.js";
  */
 /** Pull distance (after resistance) that arms a sync on release. */
 export const PULL_READY_PX = 64;
-/** The strip never opens past this while pulled. */
+/** Maximum resisted distance for wheel rotation. */
 export const PULL_MAX_PX = 100;
 /** The strip's height while a sync runs. */
-export const PULL_OPEN_PX = 44;
+export const PULL_OPEN_PX = 32;
 /** How long the strip takes to close: the time a phone sheet takes to leave. */
 export const PULL_CLOSE_MS = 180;
 /** One turn of the wheel while a sync runs. */
@@ -30,6 +30,14 @@ export const PULL_DEG_PER_PX = 4;
 /** Half-speed resistance for the strip, capped. */
 export function pullDistance(dy) {
     return Math.max(0, Math.min(PULL_MAX_PX, dy * 0.5));
+}
+// Keep the gesture threshold independent of how much room the strip takes.
+function stripHeight(distance) {
+    if (distance <= 40)
+        return distance;
+    if (distance <= PULL_READY_PX)
+        return 40 + (distance - 40) / 3;
+    return 48 + (distance - PULL_READY_PX) * 2 / 9;
 }
 /** Where the wheel comes to rest: the next full turn at or past its angle, so it never turns back. */
 export function spinRestAngle(angle) {
@@ -59,6 +67,8 @@ const DEFAULT_LABEL = "Pull to sync";
 export function createPullToSync(strip, options) {
     let syncing = false;
     let pulledAngle = 0;
+    let destroyed = false;
+    let timer;
     let wheel = null;
     const label = (el, text) => {
         const span = el.querySelector("[data-pull-label]");
@@ -73,10 +83,11 @@ export function createPullToSync(strip, options) {
         el.dataset.animate = "true";
         el.dataset.ready = "false";
         el.style.height = "0px";
-        window.setTimeout(() => {
+        timer = window.setTimeout(() => {
             // A new pull that began meanwhile has its own words and angle. The
             // app's words are asked for again on the next pull, never here.
             if (el.style.height === "0px") {
+                delete el.dataset.success;
                 label(el, DEFAULT_LABEL);
                 const i = icon(el);
                 if (i)
@@ -90,17 +101,21 @@ export function createPullToSync(strip, options) {
             const el = strip();
             if (!el || syncing)
                 return;
+            window.clearTimeout(timer);
             el.dataset.animate = "false";
             const d = pullDistance(dy);
             const ready = d >= PULL_READY_PX;
             if (ready && el.dataset.ready !== "true")
                 options().onReady?.();
-            el.style.height = `${d}px`;
+            el.style.height = `${stripHeight(d)}px`;
             el.dataset.ready = ready ? "true" : "false";
             label(el, ready ? READY_LABEL : restLabel());
             pulledAngle = d * PULL_DEG_PER_PX;
             const i = icon(el);
-            if (i)
+            const sheet = i?.querySelector("[data-pull-sheet]");
+            if (sheet)
+                sheet.style.transform = `translateY(${5 * Math.max(0, 1 - d / PULL_READY_PX)}px)`;
+            else if (i)
                 i.style.transform = `rotate(${pulledAngle}deg)`;
         },
         end(commit) {
@@ -119,30 +134,41 @@ export function createPullToSync(strip, options) {
             // The wheel turns on from the angle the pull left it at, so nothing
             // jumps as the finger lifts.
             const i = icon(el);
-            const from = pulledAngle;
-            const moving = i !== null && typeof i.animate === "function" && !reducesMotion();
-            const spin = (wheel = moving
-                ? i.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${from + 360}deg)` }], {
-                    duration: PULL_SPIN_MS,
-                    iterations: Infinity,
-                    easing: "linear",
-                })
-                : null);
-            const finish = () => {
+            const sheet = i?.querySelector("[data-pull-sheet]");
+            const target = sheet ?? i;
+            const from = sheet ? 0 : pulledAngle;
+            const moving = target && typeof target.animate === "function" && !reducesMotion();
+            const spin = (wheel = moving ? target.animate(sheet
+                ? [{ transform: "translateY(0)" }, { transform: "translateY(4px)" }, { transform: "translateY(0)" }]
+                : [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${from + 360}deg)` }], { duration: PULL_SPIN_MS, iterations: Infinity, easing: sheet ? "ease-in-out" : "linear" }) : null);
+            const finish = (success) => {
+                if (destroyed)
+                    return;
                 wheel = null;
                 if (i)
                     i.style.transform = "";
                 options().onDone?.();
-                close(el, () => {
-                    syncing = false;
-                });
+                const hide = () => close(el, () => { syncing = false; });
+                if (!success || !o.successLabel)
+                    return hide();
+                el.dataset.success = "true";
+                label(el, o.successLabel);
+                timer = window.setTimeout(hide, 500);
             };
-            void o
-                .onPull()
-                .catch(() => undefined)
-                .then(() => {
+            void o.onPull()
+                .catch(() => false)
+                .then((result) => {
+                if (destroyed)
+                    return;
+                const done = () => finish(result === true);
                 if (!i || !spin || wheel !== spin)
-                    return finish();
+                    return done();
+                if (sheet) {
+                    const elapsed = Number(spin.currentTime ?? 0);
+                    const end = Math.ceil(Math.max(elapsed, PULL_MIN_SPIN_MS) / PULL_SPIN_MS) * PULL_SPIN_MS;
+                    timer = window.setTimeout(() => { spin.cancel(); done(); }, end - elapsed);
+                    return;
+                }
                 // The wheel keeps its speed to its next upright turn, after a floor.
                 const { nowDeg, restDeg, durationMs } = spinFinish(from, Number(spin.currentTime ?? 0));
                 spin.cancel();
@@ -153,12 +179,14 @@ export function createPullToSync(strip, options) {
                 }));
                 rest.onfinish = () => {
                     rest.cancel();
-                    finish();
+                    done();
                 };
             });
         },
         syncing: () => syncing,
         destroy() {
+            destroyed = true;
+            window.clearTimeout(timer);
             wheel?.cancel();
             wheel = null;
         },
