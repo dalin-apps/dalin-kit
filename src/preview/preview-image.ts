@@ -37,7 +37,7 @@ export async function decodeImage(url: string, name: string, signal: AbortSignal
   const blob = await limitedBlob(url, signal);
   if (/\.hei[cf]$/i.test(name)) {
     heicDimensions(await blob.arrayBuffer());
-    const { heicTo } = await import("heic-to/next");
+    const { heicTo } = await import("heic-to/csp");
     const bitmap = await heicTo({ blob, type: "bitmap" });
     try {
       checkPixels(bitmap.width, bitmap.height);
