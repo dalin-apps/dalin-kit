@@ -2,22 +2,29 @@
   .dl-table-copy {
     position: relative;
   }
+  /* The trigger sits on the table's top edge: just above its top right
+     corner, right edges in line, so it reads as the table's own control and
+     never covers a cell. An icon and the words, with no box behind them. */
   .dl-table-copy-trigger {
     position: absolute;
-    top: 4px;
-    right: 4px;
+    bottom: calc(100% + 2px);
+    right: 0;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
+    gap: 6px;
+    height: 24px;
     padding: 0;
     background: none;
     border: 0;
     border-radius: 0;
     color: var(--dl-fg-muted);
+    font: 500 13px/1 var(--dl-font, inherit);
+    white-space: nowrap;
     opacity: 0;
     cursor: pointer;
+  }
+  .dl-table-copy-trigger svg {
+    flex: none;
   }
   .dl-table-copy:is(:hover, :focus-within, [data-table-active]) .dl-table-copy-trigger {
     opacity: 1;
@@ -38,8 +45,7 @@
   }
   @media (pointer: coarse) {
     .dl-table-copy-trigger {
-      width: 44px;
-      height: 44px;
+      height: 32px;
       opacity: 1;
     }
   }

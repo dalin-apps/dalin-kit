@@ -126,9 +126,12 @@ export function TableCopyMenu({ tableRef, children, className, onCopied, onError
             if (format === "markdown" || format === "csv")
                 await navigator.clipboard.writeText(format === "markdown" ? tableToMarkdown(table) : tableToCsv(table));
             else {
-                const type = format === "html" ? "text/html" : "image/png";
-                const data = format === "html" ? new Blob([tableToHtml(table)], { type }) : tableToPng(table);
-                await navigator.clipboard.write([new ClipboardItem({ [type]: data })]);
+                // HTML carries a Markdown text/plain twin, so a plain-text target still
+                // gets a clean table.
+                const item = format === "html"
+                    ? { "text/html": new Blob([tableToHtml(table)], { type: "text/html" }), "text/plain": new Blob([tableToMarkdown(table)], { type: "text/plain" }) }
+                    : { "image/png": tableToPng(table) };
+                await navigator.clipboard.write([new ClipboardItem(item)]);
             }
             if (!alive.current || sequence.current !== id)
                 return;
@@ -144,7 +147,7 @@ export function TableCopyMenu({ tableRef, children, className, onCopied, onError
             }
         }
     };
-    return (_jsxs("div", { ref: root, className: cx("dl-table-copy", className), children: [children, _jsxs(Menu, { children: [_jsx(MenuTrigger, { className: "dl-table-copy-trigger", "aria-label": copied ? "Copied" : "Copy table", children: copied ? (_jsx(CheckGlyph, {})) : (_jsxs("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "2", "aria-hidden": "true", children: [_jsx("rect", { x: "8", y: "8", width: "12", height: "12", rx: "2" }), _jsx("path", { d: "M16 8V4H4v12h4" })] })) }), _jsx(MenuContent, { arrow: false, children: [
+    return (_jsxs("div", { ref: root, className: cx("dl-table-copy", className), children: [children, _jsxs(Menu, { children: [_jsxs(MenuTrigger, { className: "dl-table-copy-trigger", "aria-label": copied ? "Copied" : "Copy table", children: [copied ? (_jsx(CheckGlyph, {})) : (_jsxs("svg", { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", strokeWidth: "2", "aria-hidden": "true", children: [_jsx("rect", { x: "8", y: "8", width: "12", height: "12", rx: "2" }), _jsx("path", { d: "M16 8V4H4v12h4" })] })), _jsx("span", { className: "dl-table-copy-label", "aria-hidden": "true", children: copied ? "Copied" : "Copy table" })] }), _jsx(MenuContent, { children: [
                             ["markdown", "Markdown"],
                             ["csv", "CSV"],
                             ["html", "HTML"],

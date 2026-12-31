@@ -646,7 +646,7 @@ it("tooltip releases pending opens and updates content while already open", asyn
   await advance(300);
   expect(one('[role="tooltip"]')).toBeNull();
 });
-it("PNG uses a canvas blob and HTML copy writes the text/html MIME type", async () => {
+it("PNG uses a canvas blob and HTML copy writes text/html with a text/plain twin", async () => {
   const table = sampleTable();
   document.body.append(table);
   table.getBoundingClientRect = () => DOMRect.fromRect({ width: 200, height: 100 });
@@ -677,7 +677,7 @@ it("PNG uses a canvas blob and HTML copy writes the text/html MIME type", async 
   await mount(<TableCopyMenu tableRef={{ current: table }} />);
   await click(one(".dl-table-copy-trigger"));
   await click(all('[role="menuitem"]').find((row) => row.textContent === "Copy as HTML"));
-  expect(Object.keys(Clipboard.mock.calls[0]![0])).toEqual(["text/html"]);
+  expect(Object.keys(Clipboard.mock.calls[0]![0])).toEqual(["text/html", "text/plain"]);
   expect(write).toHaveBeenCalledTimes(1);
 });
 

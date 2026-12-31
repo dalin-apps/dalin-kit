@@ -136,9 +136,13 @@ export function TableCopyMenu({ tableRef, children, className, onCopied, onError
       if (format === "markdown" || format === "csv")
         await navigator.clipboard.writeText(format === "markdown" ? tableToMarkdown(table) : tableToCsv(table));
       else {
-        const type = format === "html" ? "text/html" : "image/png";
-        const data = format === "html" ? new Blob([tableToHtml(table)], { type }) : tableToPng(table);
-        await navigator.clipboard.write([new ClipboardItem({ [type]: data })]);
+        // HTML carries a Markdown text/plain twin, so a plain-text target still
+        // gets a clean table.
+        const item: Record<string, Blob | Promise<Blob>> =
+          format === "html"
+            ? { "text/html": new Blob([tableToHtml(table)], { type: "text/html" }), "text/plain": new Blob([tableToMarkdown(table)], { type: "text/plain" }) }
+            : { "image/png": tableToPng(table) };
+        await navigator.clipboard.write([new ClipboardItem(item)]);
       }
       if (!alive.current || sequence.current !== id) return;
       setCopied(true);
@@ -165,8 +169,9 @@ export function TableCopyMenu({ tableRef, children, className, onCopied, onError
               <path d="M16 8V4H4v12h4" />
             </svg>
           )}
+          <span className="dl-table-copy-label" aria-hidden="true">{copied ? "Copied" : "Copy table"}</span>
         </MenuTrigger>
-        <MenuContent arrow={false}>
+        <MenuContent>
           {(
             [
               ["markdown", "Markdown"],
