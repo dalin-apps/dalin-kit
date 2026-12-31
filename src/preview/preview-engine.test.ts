@@ -12,7 +12,7 @@ import {
   type Slide,
 } from "./preview-data";
 import { createPreviewEngine, type PreviewMessage } from "./preview-engine";
-import { heicDimensions } from "./preview-image";
+import { decodeImage, heicDimensions } from "./preview-image";
 import { memberBlob, openArchive, readPresentation, readWorkbook } from "./preview-office";
 import { streamText } from "./preview-text";
 import { excelColumnLabel } from "./preview-doc-views";
@@ -243,5 +243,34 @@ describe("Office and ZIP parsing", () => {
 
     const slideCheck: Slide[] = [];
     expect(slideCheck).toHaveLength(0);
+  });
+});
+
+describe("TIFF decode", () => {
+  const T16 = "SUkqABgAAAD//wAAAAAAgP//AAAAAACAEAAAAQMAAQAAAAIAAAABAQMAAQAAAAEAAAACAQMABAAAAN4AAAADAQMAAQAAAAEAAAAGAQMAAQAAAAIAAAAKAQMAAQAAAAEAAAARAQQAAQAAAAgAAAASAQMAAQAAAAEAAAAVAQMAAQAAAAQAAAAWAQMAAQAAAAEAAAAXAQQAAQAAABAAAAAcAQMAAQAAAAEAAAApAQMAAgAAAAAAAQA+AQUAAgAAABYBAAA/AQUABgAAAOYAAABSAQMAAQAAAAIAAAAAAAAAEAAQABAAEACF61EAAACAAMP1qAAAAAACzcxMAAAAAAHNzEwAAACAAM3MTAAAAAACj8L1AAAAABA3GqAAAAAAAiuHCgAAACAA";
+  const T8G = "SUkqAAoAAACAgA0AAAEDAAEAAAACAAAAAQEDAAEAAAABAAAAAgEDAAEAAAAIAAAAAwEDAAEAAAABAAAABgEDAAEAAAABAAAACgEDAAEAAAABAAAAEQEEAAEAAAAIAAAAEgEDAAEAAAABAAAAFQEDAAEAAAABAAAAFgEDAAEAAAABAAAAFwEEAAEAAAACAAAAHAEDAAEAAAABAAAAKQEDAAIAAAAAAAEAAAAAAA==";
+  const pixelsOf = async (b64: string, name: string) => {
+    let drawn: Uint8ClampedArray | null = null;
+    vi.stubGlobal("OffscreenCanvas", class {
+      constructor(public width: number, public height: number) {}
+      getContext() {
+        return {
+          createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+          putImageData: (image: { data: Uint8ClampedArray }) => { drawn = image.data; },
+        };
+      }
+      convertToBlob() { return Promise.resolve(new Blob([])); }
+    });
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(bytes));
+    await decodeImage("https://example.test/f", name, new AbortController().signal);
+    vi.unstubAllGlobals();
+    return Array.from(drawn!);
+  };
+  it("reads 16-bit RGBA one byte down, keeping alpha", async () => {
+    expect(await pixelsOf(T16, "Cover.tiff")).toEqual([255, 0, 0, 128, 255, 0, 0, 128]);
+  });
+  it("spreads 8-bit grey across the colour channels", async () => {
+    expect(await pixelsOf(T8G, "Scan.tif")).toEqual([128, 128, 128, 255, 128, 128, 128, 255]);
   });
 });

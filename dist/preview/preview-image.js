@@ -59,17 +59,25 @@ export async function decodeImage(url, name, signal) {
     const [page] = decode(bytes, { pages: [0] });
     if (!page)
         throw new Error("Missing TIFF page");
-    if (page.bitsPerSample !== 8 || ![1, 3, 4].includes(page.components)) {
+    // 8-bit and 16-bit grey, grey with alpha, RGB and RGBA. Scanners and photo
+    // exports often write 16 bits per sample, which reads one byte down here.
+    const depth = page.bitsPerSample;
+    const channels = page.components;
+    if ((depth !== 8 && depth !== 16) || ![1, 2, 3, 4].includes(channels)) {
         throw new Error("Unsupported TIFF color format");
     }
+    const shift = depth === 16 ? 8 : 0;
+    const grey = channels <= 2;
+    const alpha = channels === 2 || channels === 4;
     return canvasToPng(page.width, page.height, (context) => {
         const pixels = context.createImageData(page.width, page.height);
+        const read = (at) => page.data[at] >> shift;
         for (let i = 0; i < page.width * page.height; i++) {
-            const at = i * page.components;
-            pixels.data[i * 4] = page.data[at];
-            pixels.data[i * 4 + 1] = page.data[at + (page.components === 1 ? 0 : 1)];
-            pixels.data[i * 4 + 2] = page.data[at + (page.components === 1 ? 0 : 2)];
-            pixels.data[i * 4 + 3] = page.components === 4 ? page.data[at + 3] : 255;
+            const at = i * channels;
+            pixels.data[i * 4] = read(at);
+            pixels.data[i * 4 + 1] = read(grey ? at : at + 1);
+            pixels.data[i * 4 + 2] = read(grey ? at : at + 2);
+            pixels.data[i * 4 + 3] = alpha ? read(at + channels - 1) : 255;
         }
         context.putImageData(pixels, 0, 0);
     });

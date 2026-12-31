@@ -159,7 +159,8 @@ it("measures truncation with Range and keeps an extension-preserving suffix", as
       disconnect() {}
     },
   );
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(90);
+  let rowWidth = 90;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => DOMRect.fromRect({ width: rowWidth }));
   const rangeProto = Object.getPrototypeOf(document.createRange()) as Range;
   Object.defineProperty(rangeProto, "getBoundingClientRect", {
     configurable: true,
@@ -171,7 +172,11 @@ it("measures truncation with Range and keeps an extension-preserving suffix", as
   const visible = () => one(".dl-middle-truncate")!.firstChild!.textContent!;
   expect(visible()).toBe("lon….pdf");
   expect(one(".dl-middle-truncate")?.title).toBe("long-filename.pdf");
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+  rowWidth = 300;
+  await act(async () => update([], {} as ResizeObserver));
+  expect(visible()).toBe("long-filename.pdf");
+  // A row sized by its own text can come out a fraction under it; that still fits.
+  rowWidth = 169.6;
   await act(async () => update([], {} as ResizeObserver));
   expect(visible()).toBe("long-filename.pdf");
   delete (rangeProto as Partial<Range>).getBoundingClientRect;

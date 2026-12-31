@@ -34,7 +34,11 @@ export function MiddleTruncate({ children, split = splitMiddle, className, onCop
         let active = true;
         const update = () => {
             const node = measure.current?.firstChild;
-            const width = root.current?.clientWidth ?? 0;
+            // Measure the row in the same space as the Range: fractional and after
+            // transforms. clientWidth rounds to whole pixels and ignores a menu's
+            // opening scale, so a label that fits exactly could round under its own
+            // text and truncate itself.
+            const width = root.current?.getBoundingClientRect().width ?? 0;
             if (!active || !node || !width)
                 return;
             const range = document.createRange();
@@ -45,7 +49,9 @@ export function MiddleTruncate({ children, split = splitMiddle, className, onCop
                 range.setEnd(node, end);
                 return range.getBoundingClientRect().width;
             };
-            if (measurePart(0, children.length) <= width) {
+            // The hidden full copy sizes the row, so an untruncated label is as wide
+            // as its text; allow half a pixel of subpixel disagreement.
+            if (measurePart(0, children.length) <= width + 0.5) {
                 setText(children);
                 return;
             }
