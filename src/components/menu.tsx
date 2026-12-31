@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
   type ComponentProps,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -15,6 +16,8 @@ import { cx, withClass } from "./cx.js";
 import { CheckGlyph, ChevronRightGlyph } from "./icons.js";
 import { Kbd } from "./kbd.js";
 import { ariaKeyShortcuts } from "./key-names.js";
+import { renderClosingPositioner } from "./closing-positioner.js";
+import { PopupActionsProvider, usePopupActionsRef, ignoreHeldEscape, renderRetainedPopup } from "./open-popups.js";
 import { usePoint } from "./point.js";
 
 /**
@@ -46,7 +49,12 @@ import { usePoint } from "./point.js";
  * menu is this menu opened at the pointer, with no arrow.
  */
 export function Menu(props: MenuPrimitive.Root.Props): ReactNode {
-  return <MenuPrimitive.Root {...props} />;
+  const actionsRef = usePopupActionsRef(props.actionsRef);
+  return (
+    <PopupActionsProvider value={actionsRef}>
+      <MenuPrimitive.Root {...props} actionsRef={actionsRef} onOpenChange={ignoreHeldEscape(props.onOpenChange)} />
+    </PopupActionsProvider>
+  );
 }
 
 export function MenuTrigger(props: MenuPrimitive.Trigger.Props): ReactNode {
@@ -126,6 +134,7 @@ export function MenuContent({
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
+        render={renderClosingPositioner}
         className="dl-menu-positioner"
         align={align}
         alignOffset={alignOffset}
@@ -146,6 +155,7 @@ export function MenuContent({
           className={withClass(arrow ? "dl-menu dl-pointed" : "dl-menu", className)}
           finalFocus={finalFocus ?? returnFocus}
           {...props}
+          render={props.render ?? renderRetainedPopup}
         >
           <QuietReturn />
           <div ref={markOpened} className="dl-menu-list">
@@ -367,7 +377,12 @@ export function MenuShortcut({ keys, children, className, "aria-keyshortcuts": s
 }
 
 export function MenuSub(props: MenuPrimitive.SubmenuRoot.Props): ReactNode {
-  return <MenuPrimitive.SubmenuRoot {...props} />;
+  const actionsRef = usePopupActionsRef(props.actionsRef);
+  return (
+    <PopupActionsProvider value={actionsRef}>
+      <MenuPrimitive.SubmenuRoot {...props} actionsRef={actionsRef} onOpenChange={ignoreHeldEscape(props.onOpenChange)} />
+    </PopupActionsProvider>
+  );
 }
 
 export type MenuSubTriggerProps = MenuPrimitive.SubmenuTrigger.Props & { inset?: boolean };
@@ -398,4 +413,20 @@ export function MenuSubContent({
   ...props
 }: MenuContentProps): ReactNode {
   return <MenuContent align={align} alignOffset={alignOffset} side={side} sideOffset={sideOffset} arrow={arrow} {...props} />;
+}
+
+export type MenuSearchInputProps = ComponentProps<"input">;
+export function MenuSearchInput({ onKeyDown, className, ...props }: MenuSearchInputProps) {
+  return (
+    <input
+      {...props}
+      className={cx("dl-menu-search", className)}
+      onKeyDown={(event: ReactKeyboardEvent<HTMLInputElement>) => {
+        onKeyDown?.(event);
+        const navigate = ["ArrowUp", "ArrowDown", "Escape"].includes(event.key)
+          || ((event.key === "ArrowLeft" || event.key === "ArrowRight") && event.currentTarget.value === "");
+        if (!navigate || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) event.stopPropagation();
+      }}
+    />
+  );
 }

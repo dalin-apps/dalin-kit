@@ -172,3 +172,14 @@ export { BarChart, ChartKey, type BarChartProps, type BarSeries, type ChartKeyIt
 export { axisMarks, niceCeil, placeTip, scaleTicks, stackTotals, type TipPlace } from "./chart-scale.js";
 export { ScrollArea, type ScrollAreaProps } from "./scroll-area.js";
 export { Scrollbars } from "./scrollbars.js";
+export * from "./closing-positioner.js";
+export * from "./open-popups.js";
+export * from "./shared-tooltip.js";
+export * from "./middle-truncate.js";
+export * from "./find-bar.js";
+export * from "./saved-views-menu.js";
+export * from "./selection-toolbar.js";
+export * from "./context-chip.js";
+export * from "./table-copy-menu.js";
+export * from "./settings-feedback.js";
+export { MenuSearchInput, type MenuSearchInputProps } from "./menu.js";

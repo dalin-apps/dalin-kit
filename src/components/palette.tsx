@@ -10,12 +10,16 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type MutableRefObject,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
+import { useOrderWhileOpen } from "../helpers/order-while-open.js";
+import { closeOpenPopups, OpenPopupRegistration, PopupActionsProvider, ignoreHeldEscape, renderRetainedPopup } from "./open-popups.js";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog } from "@base-ui/react/dialog";
 import { startedFromKeyboard } from "../helpers/input-modality.js";
@@ -86,7 +90,8 @@ type PaletteContextValue = {
   backTo: (depth: number) => void;
   results: PaletteResults;
   marks: string;
-  active: PaletteItem | undefined;
+  highlight: ReturnType<typeof createPaletteHighlightStore>;
+  onItemDragStart?: (item: PaletteItem, event: PointerEvent) => void;
   select: (item: PaletteItem) => void;
   emptyText: ((query: string) => ReactNode) | undefined;
   body: BodyState | null;
@@ -140,6 +145,8 @@ export function usePalette(): PaletteControls {
 type PaletteOwnProps = {
   /** Whether the palette is open, for an app that owns that. Leave it out and the palette owns it. */
   open?: boolean;
+  holdOrderWhileOpen?: boolean;
+  onItemDragStart?: (item: PaletteItem, event: PointerEvent) => void;
   /** Called when the palette opens or closes, from a key, a row, Escape or a press outside. */
   onOpenChange?: (open: boolean) => void;
   /** The words in the field, for an app that owns them. Leave it out and the palette owns them. */
@@ -226,8 +233,7 @@ type PaletteOwnProps = {
  * `tabIndex` and `hidden` win over one of the same name, and `style` is
  * laid under the palette's z-index.
  */
-export type PaletteProps = PaletteOwnProps &
-  Omit<HTMLAttributes<HTMLDivElement>, keyof PaletteOwnProps | KitPopupProp>;
+export type PaletteProps = PaletteOwnProps & Omit<HTMLAttributes<HTMLDivElement>, keyof PaletteOwnProps | KitPopupProp>;
 
 /**
  * The panel's attributes the kit and Base UI own: the dialog's role and
@@ -255,6 +261,8 @@ const KIT_POPUP_PROPS: readonly string[] = ["role", "aria-label", "aria-labelled
  */
 export function Palette({
   open: openProp,
+  holdOrderWhileOpen = false,
+  onItemDragStart,
   onOpenChange,
   query: queryProp,
   onQueryChange,
@@ -290,7 +298,9 @@ export function Palette({
   const query = queryProp ?? ownQuery;
   const [pages, setPages] = useState<readonly OpenPage[]>(NO_PAGES);
   // The row the highlight is on, for the hint's verb.
-  const [active, setActive] = useState<PaletteItem | undefined>(undefined);
+  const [highlight] = useState(createPaletteHighlightStore);
+  const active = highlight.getSnapshot();
+  const popupActions = useRef<Dialog.Root.Actions | null>(null);
   const [body, setBody] = useState<BodyState | null>(null);
   const [menu, setMenu] = useState<RowMenuState | null>(null);
   // An Enter pressed while the list was stale, waiting for the answer.
@@ -316,6 +326,7 @@ export function Palette({
 
   const setOpen = useCallback(
     (next: boolean) => {
+      if (next && !openRef.current) closeOpenPopups();
       if (openProp === undefined) setOwnOpen(next);
       onOpenChange?.(next);
     },
@@ -351,6 +362,9 @@ export function Palette({
   // Ctrl K, and the app's own key.
   const openRef = useRef(open);
   openRef.current = open;
+  useLayoutEffect(() => {
+    if (open) closeOpenPopups();
+  }, [open]);
   const appKeys = useMemo(() => (appKey === undefined ? [] : typeof appKey === "string" ? [appKey] : [...appKey]), [appKey]);
   useEffect(() => {
     if (!hotkey && appKeys.length === 0) return;
@@ -385,7 +399,7 @@ export function Palette({
     selection: top ? null : selection,
     tail: top ? undefined : tail,
   });
-  const results: PaletteResults = useMemo(() => {
+  const unorderedResults: PaletteResults = useMemo(() => {
     if (!ownResults || top) return asked;
     return {
       groups: ownResults.groups.filter((group) => group.items.length > 0),
@@ -397,6 +411,21 @@ export function Palette({
       byScore: NO_SCORED,
     };
   }, [ownResults, top, asked, query]);
+  const orderedGroups = useOrderWhileOpen(unorderedResults.groups, (group) => group.id, open && holdOrderWhileOpen);
+  const orderedItems = useOrderWhileOpen(
+    unorderedResults.groups.flatMap((group) => group.items.map((item) => ({ item, group: group.id }))),
+    (row) => `${row.group}:${row.item.id}`,
+    open && holdOrderWhileOpen,
+  );
+  const results: PaletteResults = holdOrderWhileOpen
+    ? {
+        ...unorderedResults,
+        groups: orderedGroups.map((group) => ({
+          ...group,
+          items: orderedItems.filter((row) => row.group === group.id).map((row) => row.item),
+        })),
+      }
+    : unorderedResults;
   const { stale } = results;
   const keys = useRef(new WeakMap<PaletteItem, string>());
   const keyOf = useCallback((item: PaletteItem) => keys.current.get(item) ?? item.id, []);
@@ -483,6 +512,7 @@ export function Palette({
   // instead (a failed answer leaves it at 85%): it was never the answer the
   // Enter waited for.
   useEffect(() => {
+    const active = highlight.getSnapshot();
     if (!heldRow.current || stale) return;
     if (!active) {
       if (results.busy === 0) heldRow.current = false;
@@ -493,7 +523,7 @@ export function Palette({
     if (active.dim) return;
     select(active);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results.groups, active, stale]);
+  }, [results.groups, highlight, stale]);
 
   // Each row's key in its group, so a menu knows which row is its own.
   for (const group of results.groups) for (const item of group.items) keys.current.set(item, `${group.id}:${item.id}`);
@@ -530,7 +560,8 @@ export function Palette({
     backTo,
     results,
     marks,
-    active,
+    highlight,
+    onItemDragStart,
     select,
     emptyText: emptyNow,
     body,
@@ -544,7 +575,8 @@ export function Palette({
   return (
     <Dialog.Root
       open={open}
-      onOpenChange={(next, details) => {
+      actionsRef={popupActions}
+      onOpenChange={ignoreHeldEscape((next, details) => {
         if (!next && details.reason === "escape-key") {
           // A menu of the palette's own that is open takes Escape first: the
           // filter's, pressed before focus has moved into it, and a row's.
@@ -576,88 +608,94 @@ export function Palette({
           }
         }
         setOpen(next);
-      }}
+      })}
     >
-      <Dialog.Portal>
-        <Dialog.Backdrop className="dl-palette-dim" data-instant={instant ? "" : undefined} style={zStyle} />
-        <Dialog.Popup
-          {...attributes}
-          ref={setPanel}
-          data-slot="command-palette"
-          className={cx("dl-palette", className)}
-          style={zStyle ? { ...style, ...zStyle } : style}
-          data-instant={instant ? "" : undefined}
-          aria-label={label}
-          aria-modal="true"
-          initialFocus={inputRef}
-          finalFocus={finalFocus}
-          // A key pressed inside means the keyboard is driving, and what it
-          // does next (Enter, Escape) should not animate. A press hands the
-          // turn back to the pointer. Heard on the way down: the field
-          // handles its own keys and does not always let them bubble.
-          onKeyDownCapture={(event: ReactKeyboardEvent<HTMLDivElement>) => {
-            onKeyDownCapture?.(event);
-            if (event.key !== "Shift" && event.key !== "Control" && event.key !== "Alt" && event.key !== "Meta") setInstant(true);
-            // Any other key may open a menu again: its next Escape is its own.
-            if (event.key !== "Escape") escapeHeld.current = NO_ESCAPE_HELD;
-            // A key the app has spent is the app's: no held Enter, no held arrows.
-            if (event.defaultPrevented) return;
-            // An IME's Enter and arrows are its own, stale list or not.
-            if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-            if (!stale || body) return;
-            // The rows on screen answer an earlier query. Enter waits for
-            // this one's answer, and the arrows have nothing to move through.
-            if (event.key === "Enter") {
-              // A key meant for a menu or a control of the app's own is theirs.
-              if (event.target !== inputRef.current) return;
-              event.preventDefault();
-              event.stopPropagation();
-              heldEnter.current = true;
-            } else if (MOVE_KEYS.has(event.key) && event.target === inputRef.current) {
-              event.preventDefault();
-              event.stopPropagation();
-            }
-          }}
-          onPointerDownCapture={(event) => {
-            onPointerDownCapture?.(event);
-            setInstant(false);
-            escapeHeld.current = NO_ESCAPE_HELD;
-          }}
-        >
-          {/* A palette the pointer opened gives focus back with no ring (0.19). */}
-          <QuietReturn />
-          <PaletteContext.Provider value={value}>
-            <Autocomplete.Root
-              open
-              inline
-              items={body || rehighlight ? NO_GROUPS : results.groups}
-              value={query}
-              onValueChange={(next, details) => {
-                // Choosing a row would write its title into the field.
-                if (details.reason === "item-press") return;
-                // A held Enter was for the words as they stood.
-                heldEnter.current = false;
-                heldRow.current = false;
-                setQuery(next);
-              }}
-              // The sources and the action ranking have matched already.
-              filter={null}
-              itemToStringValue={(item: PaletteItem) => item.title}
-              autoHighlight="always"
-              keepHighlight
-              onItemHighlighted={(item: PaletteItem | undefined, details: { reason: string }) => {
-                setActive(item);
-                // The highlight moved by a key or the pointer: a held Enter was for the row it left.
-                if (details.reason === "keyboard" || details.reason === "pointer") heldRow.current = false;
-              }}
-            >
-              {children}
-              {footer === false ? null : (footer ?? <PaletteFooter escapeLabel={escapeLabel} />)}
-              <RowMenu state={menu} onClose={() => setMenu(null)} onRun={runEntry} returnTo={inputRef} />
-            </Autocomplete.Root>
-          </PaletteContext.Provider>
-        </Dialog.Popup>
-      </Dialog.Portal>
+      <PopupActionsProvider value={popupActions}>
+        <PalettePopupRegistration open={open} />
+      </PopupActionsProvider>
+      <PopupActionsProvider value={null}>
+        <Dialog.Portal>
+          <Dialog.Backdrop className="dl-palette-dim" data-instant={instant ? "" : undefined} style={zStyle} />
+          <Dialog.Popup
+            {...attributes}
+            render={renderRetainedPopup}
+            ref={setPanel}
+            data-slot="command-palette"
+            className={cx("dl-palette", className)}
+            style={zStyle ? { ...style, ...zStyle } : style}
+            data-instant={instant ? "" : undefined}
+            aria-label={label}
+            aria-modal="true"
+            initialFocus={inputRef}
+            finalFocus={finalFocus}
+            // A key pressed inside means the keyboard is driving, and what it
+            // does next (Enter, Escape) should not animate. A press hands the
+            // turn back to the pointer. Heard on the way down: the field
+            // handles its own keys and does not always let them bubble.
+            onKeyDownCapture={(event: ReactKeyboardEvent<HTMLDivElement>) => {
+              onKeyDownCapture?.(event);
+              if (event.key !== "Shift" && event.key !== "Control" && event.key !== "Alt" && event.key !== "Meta") setInstant(true);
+              // Any other key may open a menu again: its next Escape is its own.
+              if (event.key !== "Escape") escapeHeld.current = NO_ESCAPE_HELD;
+              // A key the app has spent is the app's: no held Enter, no held arrows.
+              if (event.defaultPrevented) return;
+              // An IME's Enter and arrows are its own, stale list or not.
+              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+              if (!stale || body) return;
+              // The rows on screen answer an earlier query. Enter waits for
+              // this one's answer, and the arrows have nothing to move through.
+              if (event.key === "Enter") {
+                // A key meant for a menu or a control of the app's own is theirs.
+                if (event.target !== inputRef.current) return;
+                event.preventDefault();
+                event.stopPropagation();
+                heldEnter.current = true;
+              } else if (MOVE_KEYS.has(event.key) && event.target === inputRef.current) {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            }}
+            onPointerDownCapture={(event) => {
+              onPointerDownCapture?.(event);
+              setInstant(false);
+              escapeHeld.current = NO_ESCAPE_HELD;
+            }}
+          >
+            {/* A palette the pointer opened gives focus back with no ring (0.19). */}
+            <QuietReturn />
+            <PaletteContext.Provider value={value}>
+              <Autocomplete.Root
+                open
+                inline
+                items={body || rehighlight ? NO_GROUPS : results.groups}
+                value={query}
+                onValueChange={(next, details) => {
+                  // Choosing a row would write its title into the field.
+                  if (details.reason === "item-press") return;
+                  // A held Enter was for the words as they stood.
+                  heldEnter.current = false;
+                  heldRow.current = false;
+                  setQuery(next);
+                }}
+                // The sources and the action ranking have matched already.
+                filter={null}
+                itemToStringValue={(item: PaletteItem) => item.title}
+                autoHighlight="always"
+                keepHighlight
+                onItemHighlighted={(item: PaletteItem | undefined, details: { reason: string }) => {
+                  highlight.set(item);
+                  // The highlight moved by a key or the pointer: a held Enter was for the row it left.
+                  if (details.reason === "keyboard" || details.reason === "pointer") heldRow.current = false;
+                }}
+              >
+                {children}
+                {footer === false ? null : (footer ?? <PaletteFooter escapeLabel={escapeLabel} />)}
+                <RowMenu state={menu} onClose={() => setMenu(null)} onRun={runEntry} returnTo={inputRef} />
+              </Autocomplete.Root>
+            </PaletteContext.Provider>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </PopupActionsProvider>
     </Dialog.Root>
   );
 }
@@ -705,7 +743,8 @@ export type PaletteFieldProps = {
  */
 export function PaletteField({ glyph, start, end, filter, completion, onKeyDown, readOnly, busy }: PaletteFieldProps): ReactNode {
   const ctx = usePaletteContext("PaletteField");
-  const { results, query, active, body, pages } = ctx;
+  const { results, query, body, pages } = ctx;
+  const active = useSyncExternalStore(ctx.highlight.subscribe, ctx.highlight.getSnapshot, ctx.highlight.getSnapshot);
   const asked = (results.answered ?? "").trim() !== "";
   const settled = !results.stale && results.busy === 0;
   const nothing = !body && results.groups.length === 0 && asked && settled;
@@ -732,7 +771,13 @@ export function PaletteField({ glyph, start, end, filter, completion, onKeyDown,
       (event as unknown as { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
     };
     // Ctrl N and Ctrl P move the highlight, as in cmdk and in Emacs.
-    if (event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && (event.key.toLowerCase() === "n" || event.key.toLowerCase() === "p")) {
+    if (
+      event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.shiftKey &&
+      (event.key.toLowerCase() === "n" || event.key.toLowerCase() === "p")
+    ) {
       stop();
       input.dispatchEvent(
         new KeyboardEvent("keydown", { key: event.key.toLowerCase() === "n" ? "ArrowDown" : "ArrowUp", bubbles: true, cancelable: true }),
@@ -826,13 +871,7 @@ export function PaletteField({ glyph, start, end, filter, completion, onKeyDown,
       </span>
       {/* One region that stays mounted, so a change in its words is announced. */}
       <div role="status" aria-live="polite" className="dl-palette-status">
-        {body
-          ? (body.status ?? "")
-          : nothing
-            ? "No results."
-            : asked && settled
-              ? `${count} ${count === 1 ? "result" : "results"}.`
-              : ""}
+        {body ? (body.status ?? "") : nothing ? "No results." : asked && settled ? `${count} ${count === 1 ? "result" : "results"}.` : ""}
       </div>
     </>
   );
@@ -922,7 +961,7 @@ export type PaletteListProps = {
  */
 export function PaletteList({ emptyText, rowContent, children }: PaletteListProps): ReactNode {
   const ctx = usePaletteContext("PaletteList");
-  const { results, query, marks, active, menu } = ctx;
+  const { results, query, marks, menu } = ctx;
   const asked = (results.answered ?? "").trim() !== "";
   const settled = !results.stale && results.busy === 0;
   const nothing = results.groups.length === 0 && asked && settled;
@@ -938,60 +977,7 @@ export function PaletteList({ emptyText, rowContent, children }: PaletteListProp
             {group.heading ? <Autocomplete.GroupLabel className="dl-palette-head">{group.heading}</Autocomplete.GroupLabel> : null}
             <Autocomplete.Collection>
               {(item: PaletteItem) => {
-                const key = `${group.id}:${item.id}`;
-                const byScore = results.byScore.has(item);
-                const own = rowContent?.(item, { highlighted: item === active, marks, byScore });
-                return (
-                  <Autocomplete.Item
-                    key={key}
-                    value={item}
-                    className={cx("dl-palette-row", item.className)}
-                    data-done={item.done ? "" : undefined}
-                    data-dim={item.dim === "waiting" ? "waiting" : item.dim ? "" : undefined}
-                    data-menu-open={menu?.key === key ? "" : undefined}
-                    onClick={() => ctx.select(item)}
-                    onContextMenu={
-                      item.menu
-                        ? (event) => {
-                            if (ctx.openMenu(item, key, { x: event.clientX, y: event.clientY })) event.preventDefault();
-                          }
-                        : undefined
-                    }
-                  >
-                    {own !== undefined ? (
-                      own
-                    ) : (
-                      <>
-                        {item.icon ? (
-                          <span className="dl-palette-icon" aria-hidden="true">
-                            {item.icon}
-                          </span>
-                        ) : null}
-                        <span className="dl-palette-text">
-                          <span className="dl-palette-title">
-                            <PaletteMarked text={item.title} query={marks} byScore={byScore} />
-                          </span>
-                          {item.subtitle ? (
-                            <span className="dl-palette-sub">
-                              {byScore ? item.subtitle : <PaletteMarked text={item.subtitle} query={marks} />}
-                            </span>
-                          ) : null}
-                        </span>
-                        {item.meta ? <span className="dl-palette-meta">{item.meta}</span> : null}
-                      </>
-                    )}
-                    {/* The row's own shortcut, and the Enter hint that takes
-                        its place on the focused row. One slot holds both, so
-                        nothing in the row moves as the focus does. */}
-                    <span className="dl-palette-keys" aria-hidden="true">
-                      {item.keys && item.keys.length > 0 ? <Kbd keys={item.keys} className="dl-palette-own" /> : null}
-                      <span className="dl-palette-enter">
-                        {item.verb ? <span className="dl-palette-verb">{item.verb}</span> : null}
-                        <Kbd>{ENTER_KEY}</Kbd>
-                      </span>
-                    </span>
-                  </Autocomplete.Item>
-                );
+                return <PaletteItemRow key={`${group.id}:${item.id}`} item={item} groupId={group.id} rowContent={rowContent} />;
               }}
             </Autocomplete.Collection>
             {group.note ? <p className="dl-palette-note dl-palette-group-note">{group.note}</p> : null}
@@ -1000,6 +986,96 @@ export function PaletteList({ emptyText, rowContent, children }: PaletteListProp
       </Autocomplete.List>
       {children}
     </div>
+  );
+}
+
+function PaletteItemRow({ item, groupId, rowContent }: { item: PaletteItem; groupId: string; rowContent: PaletteListProps["rowContent"] }) {
+  const ctx = usePaletteContext("PaletteItemRow");
+  const { results, marks, menu } = ctx;
+  const highlighted = useSyncExternalStore(
+    ctx.highlight.subscribe,
+    () => ctx.highlight.getSnapshot() === item,
+    () => false,
+  );
+  const cleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => cleanup.current?.(), []);
+  const beginDrag = (event: import("react").PointerEvent<HTMLElement>) => {
+    if (!ctx.onItemDragStart || event.button !== 0 || results.stale) return;
+    cleanup.current?.();
+    const doc = event.currentTarget.ownerDocument;
+    const x = event.clientX,
+      y = event.clientY,
+      id = event.pointerId;
+    const stop = () => {
+      doc.removeEventListener("pointermove", move, true);
+      doc.removeEventListener("pointerup", stop, true);
+      doc.removeEventListener("pointercancel", stop, true);
+      cleanup.current = null;
+    };
+    const move = (next: PointerEvent) => {
+      if (next.pointerId !== id || Math.hypot(next.clientX - x, next.clientY - y) < 6) return;
+      stop();
+      next.preventDefault();
+      flushSync(() => ctx.setOpen(false));
+      ctx.onItemDragStart?.(item, next);
+    };
+    cleanup.current = stop;
+    doc.addEventListener("pointermove", move, true);
+    doc.addEventListener("pointerup", stop, true);
+    doc.addEventListener("pointercancel", stop, true);
+  };
+  const key = `${groupId}:${item.id}`;
+  const byScore = results.byScore.has(item);
+  const own = rowContent?.(item, { highlighted: highlighted, marks, byScore });
+  return (
+    <Autocomplete.Item
+      key={key}
+      value={item}
+      className={cx("dl-palette-row", item.className)}
+      data-done={item.done ? "" : undefined}
+      data-dim={item.dim === "waiting" ? "waiting" : item.dim ? "" : undefined}
+      data-menu-open={menu?.key === key ? "" : undefined}
+      onPointerDown={beginDrag}
+      onClick={() => ctx.select(item)}
+      onContextMenu={
+        item.menu
+          ? (event) => {
+              if (ctx.openMenu(item, key, { x: event.clientX, y: event.clientY })) event.preventDefault();
+            }
+          : undefined
+      }
+    >
+      {own !== undefined ? (
+        own
+      ) : (
+        <>
+          {item.icon ? (
+            <span className="dl-palette-icon" aria-hidden="true">
+              {item.icon}
+            </span>
+          ) : null}
+          <span className="dl-palette-text">
+            <span className="dl-palette-title">
+              <PaletteMarked text={item.title} query={marks} byScore={byScore} />
+            </span>
+            {item.subtitle ? (
+              <span className="dl-palette-sub">{byScore ? item.subtitle : <PaletteMarked text={item.subtitle} query={marks} />}</span>
+            ) : null}
+          </span>
+          {item.meta ? <span className="dl-palette-meta">{item.meta}</span> : null}
+        </>
+      )}
+      {/* The row's own shortcut, and the Enter hint that takes
+                        its place on the focused row. One slot holds both, so
+                        nothing in the row moves as the focus does. */}
+      <span className="dl-palette-keys" aria-hidden="true">
+        {item.keys && item.keys.length > 0 ? <Kbd keys={item.keys} className="dl-palette-own" /> : null}
+        <span className="dl-palette-enter">
+          {item.verb ? <span className="dl-palette-verb">{item.verb}</span> : null}
+          <Kbd>{ENTER_KEY}</Kbd>
+        </span>
+      </span>
+    </Autocomplete.Item>
   );
 }
 
@@ -1046,7 +1122,9 @@ export type PaletteFooterProps = {
  * already hear the field's live region and hint description.
  */
 export function PaletteFooter({ escapeLabel }: PaletteFooterProps = {}): ReactNode {
-  const { results, active, pages, body } = usePaletteContext("PaletteFooter");
+  const ctx = usePaletteContext("PaletteFooter");
+  const { results, pages, body } = ctx;
+  const active = useSyncExternalStore(ctx.highlight.subscribe, ctx.highlight.getSnapshot, ctx.highlight.getSnapshot);
   const firstItem = results.groups.find((group) => group.items.length > 0)?.items[0];
   const hasActionable = !body && !results.stale && firstItem != null;
   const highlighted = active ?? firstItem;
@@ -1121,3 +1199,30 @@ const NO_GROUPS: PaletteGroup[] = [];
 const NO_ROWS: readonly string[] = [];
 const NO_FAILED: readonly string[] = [];
 const NO_SCORED: ReadonlySet<PaletteItem> = new Set();
+
+export function createPaletteHighlightStore() {
+  let item: PaletteItem | undefined;
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => item,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    set(next: PaletteItem | undefined) {
+      if (item === next) return;
+      item = next;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+function PalettePopupRegistration({ open }: { open: boolean }) {
+  const [registered, setRegistered] = useState(false);
+  useEffect(() => {
+    setRegistered(open);
+  }, [open]);
+  return <OpenPopupRegistration open={open && registered} />;
+}

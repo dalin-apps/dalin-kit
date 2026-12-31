@@ -1,0 +1,66 @@
+@layer dalin {
+  .dl-find-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px 4px 12px;
+    border-radius: 7px;
+    max-width: calc(100vw - 24px);
+    background: var(--dl-overlay);
+    backdrop-filter: var(--dl-overlay-blur) var(--dl-overlay-level);
+    border: 1px solid var(--dl-overlay-edge);
+    box-shadow: var(--dl-overlay-shadow);
+    color: var(--dl-fg);
+  }
+  .dl-find-bar input {
+    flex: 1;
+    min-width: 0;
+    width: 12em;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .dl-find-bar .dl-num {
+    margin-inline: 8px;
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--dl-fg-muted);
+  }
+  .dl-find-bar .dl-num[data-empty] {
+    color: var(--dl-danger-text);
+  }
+  .dl-find-bar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--dl-fg-muted);
+    cursor: pointer;
+  }
+  .dl-find-bar button:hover {
+    color: var(--dl-fg);
+  }
+  .dl-find-bar button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .dl-find-bar button:focus-visible {
+    outline: 2px solid var(--dl-focus-ring);
+    outline-offset: 1px;
+  }
+  @media (pointer: coarse) {
+    .dl-find-bar button {
+      width: 44px;
+      height: 44px;
+    }
+  }
+}

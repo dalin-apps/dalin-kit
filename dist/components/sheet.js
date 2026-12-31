@@ -12,6 +12,7 @@ import { pushBackEntry } from "./back-entry.js";
 import { cx, withClass } from "./cx.js";
 import { CloseGlyph } from "./icons.js";
 import { sheetDragBlock, sheetReleaseVelocity, sheetShouldDismiss, } from "./sheet-release.js";
+import { PopupActionsProvider, OpenPopupRegistration, renderRetainedPopup } from "./open-popups.js";
 import { useToasterTab } from "./toaster-tab.js";
 /** The attribute that marks a region whose gestures are its own. `""` for every drag, `"x"` or `"y"` for one axis. */
 export const SHEET_NO_DRAG_ATTR = "data-dl-no-drag";
@@ -125,6 +126,11 @@ export function Sheet({ open: openProp, defaultOpen = false, onOpenChange, onOpe
     escapeRef.current = ownsEscape;
     const controlled = openProp !== undefined;
     const handleChange = useCallback((next, native) => {
+        const escape = native.event;
+        if (!next && native.reason === "escape-key" && (escape?.repeat || escape?.isComposing || escape?.keyCode === 229)) {
+            native.cancel();
+            return;
+        }
         const asked = forced.current;
         forced.current = null;
         if (!next && !asked && native.reason === "swipe") {
@@ -281,7 +287,7 @@ export function Sheet({ open: openProp, defaultOpen = false, onOpenChange, onOpe
     }, []);
     const depth = parent ? parent.depth + 1 : 0;
     const value = useMemo(() => ({ open, layout, instant, modal, swipe, virtualKeyboard, depth, gesture, distance, swipeClose }), [open, layout, instant, modal, swipe, virtualKeyboard, depth, swipeClose]);
-    return (_jsx(SheetContext.Provider, { value: value, children: _jsx(Drawer.Root, { open: open && seated, onOpenChange: handleChange, onOpenChangeComplete: handleComplete, modal: modal, disablePointerDismissal: !dismissOnOutsidePress, actionsRef: base, children: virtualKeyboard ? _jsx(Drawer.VirtualKeyboardProvider, { children: children }) : children }) }));
+    return (_jsx(SheetContext.Provider, { value: value, children: _jsx(Drawer.Root, { open: open && seated, onOpenChange: handleChange, onOpenChangeComplete: handleComplete, modal: modal, disablePointerDismissal: !dismissOnOutsidePress, actionsRef: base, children: _jsxs(PopupActionsProvider, { value: base, children: [_jsx(OpenPopupRegistration, { open: open }), virtualKeyboard ? _jsx(Drawer.VirtualKeyboardProvider, { children: children }) : children] }) }) }));
 }
 /** A button that opens the sheet, for a sheet that owns its own state. */
 export function SheetTrigger(props) {
@@ -707,7 +713,7 @@ export function SheetContent({ label, container, keepMounted, scrim = true, hand
     };
     // The depth and the app's own variables, on the parts that read them.
     const partStyle = depth > 0 || vars ? { ...vars, ...(depth > 0 ? { "--dl-sheet-depth": depth } : null) } : undefined;
-    return (_jsxs(Drawer.Portal, { container: container, keepMounted: keepMounted, children: [scrim ? (_jsx(Drawer.Backdrop, { ref: setScrimNode, forceRender: true, "data-slot": "sheet-scrim", className: cx("dl-sheet-scrim", scrimClassName), style: partStyle, ...marks })) : null, _jsx(Drawer.Viewport, { ref: setViewport, "data-slot": "sheet-viewport", className: cx("dl-sheet-viewport", viewportClassName), style: partStyle, "data-layout": layout, "data-kb": virtualKeyboard ? "base" : undefined, children: _jsxs(Drawer.Popup, { ref: panelRef, "data-slot": "sheet", "aria-label": label, "aria-modal": modal !== false ? true : undefined, ...marks, ...props, className: withClass("dl-sheet", className), children: [layout === "sheet" && handle ? _jsx(SheetHandle, {}) : null, layout === "dialog" ? (_jsx(Drawer.Close, { "data-slot": "sheet-x", className: "dl-sheet-x", "aria-label": closeLabel, children: _jsx(CloseGlyph, {}) })) : null, children] }) })] }));
+    return (_jsxs(Drawer.Portal, { container: container, keepMounted: keepMounted, children: [scrim ? (_jsx(Drawer.Backdrop, { ref: setScrimNode, forceRender: true, "data-slot": "sheet-scrim", className: cx("dl-sheet-scrim", scrimClassName), style: partStyle, ...marks })) : null, _jsx(Drawer.Viewport, { ref: setViewport, "data-slot": "sheet-viewport", className: cx("dl-sheet-viewport", viewportClassName), style: partStyle, "data-layout": layout, "data-kb": virtualKeyboard ? "base" : undefined, children: _jsxs(Drawer.Popup, { render: renderRetainedPopup, ref: panelRef, "data-slot": "sheet", "aria-label": label, "aria-modal": modal !== false ? true : undefined, ...marks, ...props, className: withClass("dl-sheet", className), children: [layout === "sheet" && handle ? _jsx(SheetHandle, {}) : null, layout === "dialog" ? (_jsx(Drawer.Close, { "data-slot": "sheet-x", className: "dl-sheet-x", "aria-label": closeLabel, children: _jsx(CloseGlyph, {}) })) : null, children] }) })] }));
 }
 /**
  * The grab handle: a strip with the family's pill on it. `<SheetContent>`

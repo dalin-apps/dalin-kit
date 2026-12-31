@@ -32,6 +32,7 @@ import {
   type SheetDismissDistance,
   type SheetSample,
 } from "./sheet-release.js";
+import { PopupActionsProvider, OpenPopupRegistration, renderRetainedPopup } from "./open-popups.js";
 import { useToasterTab } from "./toaster-tab.js";
 
 /**
@@ -349,6 +350,11 @@ export function Sheet({
 
   const handleChange = useCallback(
     (next: boolean, native: SheetNativeDetails) => {
+      const escape = native.event as KeyboardEvent | undefined;
+      if (!next && native.reason === "escape-key" && (escape?.repeat || escape?.isComposing || escape?.keyCode === 229)) {
+        native.cancel();
+        return;
+      }
       const asked = forced.current;
       forced.current = null;
       if (!next && !asked && native.reason === "swipe") {
@@ -521,7 +527,10 @@ export function Sheet({
         disablePointerDismissal={!dismissOnOutsidePress}
         actionsRef={base}
       >
-        {virtualKeyboard ? <Drawer.VirtualKeyboardProvider>{children}</Drawer.VirtualKeyboardProvider> : children}
+        <PopupActionsProvider value={base}>
+          <OpenPopupRegistration open={open} />
+          {virtualKeyboard ? <Drawer.VirtualKeyboardProvider>{children}</Drawer.VirtualKeyboardProvider> : children}
+        </PopupActionsProvider>
       </Drawer.Root>
     </SheetContext.Provider>
   );
@@ -1017,6 +1026,7 @@ export function SheetContent({
         data-kb={virtualKeyboard ? "base" : undefined}
       >
         <Drawer.Popup
+          render={renderRetainedPopup}
           ref={panelRef}
           data-slot="sheet"
           aria-label={label}

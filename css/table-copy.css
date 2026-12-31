@@ -1,0 +1,52 @@
+@layer dalin {
+  .dl-table-copy {
+    position: relative;
+  }
+  /* The trigger sits on the table's top edge: just above its top right
+     corner, right edges in line, so it reads as the table's own control and
+     never covers a cell. An icon and the words, with no box behind them. */
+  .dl-table-copy-trigger {
+    position: absolute;
+    bottom: calc(100% + 2px);
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: var(--dl-fg-muted);
+    font: 500 13px/1 var(--dl-font, inherit);
+    white-space: nowrap;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .dl-table-copy-trigger svg {
+    flex: none;
+  }
+  .dl-table-copy:is(:hover, :focus-within, [data-table-active]) .dl-table-copy-trigger {
+    opacity: 1;
+  }
+  .dl-table-copy-trigger:hover {
+    color: var(--dl-fg);
+  }
+  .dl-table-copy-trigger:focus-visible {
+    outline: 2px solid var(--dl-focus-ring);
+    outline-offset: 1px;
+  }
+  .dl-table-copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @media (pointer: coarse) {
+    .dl-table-copy-trigger {
+      height: 32px;
+      opacity: 1;
+    }
+  }
+}

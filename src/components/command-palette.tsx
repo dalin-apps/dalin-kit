@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Palette, PaletteField, PaletteList } from "./palette.js";
+import { Palette, PaletteField, PaletteList, type PaletteProps } from "./palette.js";
 import type { PaletteItem, PaletteSelection, PaletteSource } from "./palette-types.js";
 
 export type {
@@ -18,6 +18,8 @@ export { SOURCE_WAIT_MS } from "./palette-results.js";
 export type CommandPaletteProps = {
   /** Whether the palette is open, for an app that owns that. Leave it out and the palette owns it. */
   open?: boolean;
+  holdOrderWhileOpen?: boolean;
+  onItemDragStart?: PaletteProps["onItemDragStart"];
   /** Called when the palette opens or closes, from a key, a row, Escape or a press outside. */
   onOpenChange?: (open: boolean) => void;
   /** What the palette searches, in the order the groups are shown. Keep the array stable between renders. */
@@ -109,6 +111,8 @@ export type CommandPaletteProps = {
  */
 export function CommandPalette({
   open,
+  holdOrderWhileOpen,
+  onItemDragStart,
   onOpenChange,
   sources,
   actions,
@@ -127,6 +131,8 @@ export function CommandPalette({
   return (
     <Palette
       open={open}
+      holdOrderWhileOpen={holdOrderWhileOpen}
+      onItemDragStart={onItemDragStart}
       onOpenChange={onOpenChange}
       sources={sources}
       actions={actions}

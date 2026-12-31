@@ -1,6 +1,9 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from "react";
+import { flushSync } from "react-dom";
+import { useOrderWhileOpen } from "../helpers/order-while-open.js";
+import { closeOpenPopups, OpenPopupRegistration, PopupActionsProvider, ignoreHeldEscape, renderRetainedPopup } from "./open-popups.js";
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog } from "@base-ui/react/dialog";
 import { startedFromKeyboard } from "../helpers/input-modality.js";
@@ -68,7 +71,7 @@ const KIT_POPUP_PROPS = ["role", "aria-label", "aria-labelledby", "aria-modal", 
  *     </PaletteList>
  *   </Palette>
  */
-export function Palette({ open: openProp, onOpenChange, query: queryProp, onQueryChange, sources = NO_SOURCES, actions = NO_ACTIONS, actionsHeading = "Actions", selection, tail, results: ownResults, marks: marksOf, placeholder = "Search", label = "Command palette", emptyText, hotkey = true, appKey, onEscape, finalFocus, zIndex, className, footer, escapeLabel, children, style, onKeyDownCapture, onPointerDownCapture, ...passed }) {
+export function Palette({ open: openProp, holdOrderWhileOpen = false, onItemDragStart, onOpenChange, query: queryProp, onQueryChange, sources = NO_SOURCES, actions = NO_ACTIONS, actionsHeading = "Actions", selection, tail, results: ownResults, marks: marksOf, placeholder = "Search", label = "Command palette", emptyText, hotkey = true, appKey, onEscape, finalFocus, zIndex, className, footer, escapeLabel, children, style, onKeyDownCapture, onPointerDownCapture, ...passed }) {
     const attributes = { ...passed };
     for (const name of KIT_POPUP_PROPS)
         delete attributes[name];
@@ -78,7 +81,9 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
     const query = queryProp ?? ownQuery;
     const [pages, setPages] = useState(NO_PAGES);
     // The row the highlight is on, for the hint's verb.
-    const [active, setActive] = useState(undefined);
+    const [highlight] = useState(createPaletteHighlightStore);
+    const active = highlight.getSnapshot();
+    const popupActions = useRef(null);
     const [body, setBody] = useState(null);
     const [menu, setMenu] = useState(null);
     // An Enter pressed while the list was stale, waiting for the answer.
@@ -102,6 +107,8 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
     const [instant, setInstant] = useState(false);
     const byKey = useRef(false);
     const setOpen = useCallback((next) => {
+        if (next && !openRef.current)
+            closeOpenPopups();
         if (openProp === undefined)
             setOwnOpen(next);
         onOpenChange?.(next);
@@ -135,6 +142,10 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
     // Ctrl K, and the app's own key.
     const openRef = useRef(open);
     openRef.current = open;
+    useLayoutEffect(() => {
+        if (open)
+            closeOpenPopups();
+    }, [open]);
     const appKeys = useMemo(() => (appKey === undefined ? [] : typeof appKey === "string" ? [appKey] : [...appKey]), [appKey]);
     useEffect(() => {
         if (!hotkey && appKeys.length === 0)
@@ -171,7 +182,7 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
         selection: top ? null : selection,
         tail: top ? undefined : tail,
     });
-    const results = useMemo(() => {
+    const unorderedResults = useMemo(() => {
         if (!ownResults || top)
             return asked;
         return {
@@ -184,6 +195,17 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
             byScore: NO_SCORED,
         };
     }, [ownResults, top, asked, query]);
+    const orderedGroups = useOrderWhileOpen(unorderedResults.groups, (group) => group.id, open && holdOrderWhileOpen);
+    const orderedItems = useOrderWhileOpen(unorderedResults.groups.flatMap((group) => group.items.map((item) => ({ item, group: group.id }))), (row) => `${row.group}:${row.item.id}`, open && holdOrderWhileOpen);
+    const results = holdOrderWhileOpen
+        ? {
+            ...unorderedResults,
+            groups: orderedGroups.map((group) => ({
+                ...group,
+                items: orderedItems.filter((row) => row.group === group.id).map((row) => row.item),
+            })),
+        }
+        : unorderedResults;
     const { stale } = results;
     const keys = useRef(new WeakMap());
     const keyOf = useCallback((item) => keys.current.get(item) ?? item.id, []);
@@ -264,6 +286,7 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
     // instead (a failed answer leaves it at 85%): it was never the answer the
     // Enter waited for.
     useEffect(() => {
+        const active = highlight.getSnapshot();
         if (!heldRow.current || stale)
             return;
         if (!active) {
@@ -278,7 +301,7 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
             return;
         select(active);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [results.groups, active, stale]);
+    }, [results.groups, highlight, stale]);
     // Each row's key in its group, so a menu knows which row is its own.
     for (const group of results.groups)
         for (const item of group.items)
@@ -315,7 +338,8 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
         backTo,
         results,
         marks,
-        active,
+        highlight,
+        onItemDragStart,
         select,
         emptyText: emptyNow,
         body,
@@ -325,7 +349,7 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
         keyOf,
         heldRow,
     };
-    return (_jsx(Dialog.Root, { open: open, onOpenChange: (next, details) => {
+    return (_jsxs(Dialog.Root, { open: open, actionsRef: popupActions, onOpenChange: ignoreHeldEscape((next, details) => {
             if (!next && details.reason === "escape-key") {
                 // A menu of the palette's own that is open takes Escape first: the
                 // filter's, pressed before focus has moved into it, and a row's.
@@ -357,60 +381,60 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
                 }
             }
             setOpen(next);
-        }, children: _jsxs(Dialog.Portal, { children: [_jsx(Dialog.Backdrop, { className: "dl-palette-dim", "data-instant": instant ? "" : undefined, style: zStyle }), _jsxs(Dialog.Popup, { ...attributes, ref: setPanel, "data-slot": "command-palette", className: cx("dl-palette", className), style: zStyle ? { ...style, ...zStyle } : style, "data-instant": instant ? "" : undefined, "aria-label": label, "aria-modal": "true", initialFocus: inputRef, finalFocus: finalFocus, 
-                    // A key pressed inside means the keyboard is driving, and what it
-                    // does next (Enter, Escape) should not animate. A press hands the
-                    // turn back to the pointer. Heard on the way down: the field
-                    // handles its own keys and does not always let them bubble.
-                    onKeyDownCapture: (event) => {
-                        onKeyDownCapture?.(event);
-                        if (event.key !== "Shift" && event.key !== "Control" && event.key !== "Alt" && event.key !== "Meta")
-                            setInstant(true);
-                        // Any other key may open a menu again: its next Escape is its own.
-                        if (event.key !== "Escape")
-                            escapeHeld.current = NO_ESCAPE_HELD;
-                        // A key the app has spent is the app's: no held Enter, no held arrows.
-                        if (event.defaultPrevented)
-                            return;
-                        // An IME's Enter and arrows are its own, stale list or not.
-                        if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
-                            return;
-                        if (!stale || body)
-                            return;
-                        // The rows on screen answer an earlier query. Enter waits for
-                        // this one's answer, and the arrows have nothing to move through.
-                        if (event.key === "Enter") {
-                            // A key meant for a menu or a control of the app's own is theirs.
-                            if (event.target !== inputRef.current)
-                                return;
-                            event.preventDefault();
-                            event.stopPropagation();
-                            heldEnter.current = true;
-                        }
-                        else if (MOVE_KEYS.has(event.key) && event.target === inputRef.current) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                        }
-                    }, onPointerDownCapture: (event) => {
-                        onPointerDownCapture?.(event);
-                        setInstant(false);
-                        escapeHeld.current = NO_ESCAPE_HELD;
-                    }, children: [_jsx(QuietReturn, {}), _jsx(PaletteContext.Provider, { value: value, children: _jsxs(Autocomplete.Root, { open: true, inline: true, items: body || rehighlight ? NO_GROUPS : results.groups, value: query, onValueChange: (next, details) => {
-                                    // Choosing a row would write its title into the field.
-                                    if (details.reason === "item-press")
+        }), children: [_jsx(PopupActionsProvider, { value: popupActions, children: _jsx(PalettePopupRegistration, { open: open }) }), _jsx(PopupActionsProvider, { value: null, children: _jsxs(Dialog.Portal, { children: [_jsx(Dialog.Backdrop, { className: "dl-palette-dim", "data-instant": instant ? "" : undefined, style: zStyle }), _jsxs(Dialog.Popup, { ...attributes, render: renderRetainedPopup, ref: setPanel, "data-slot": "command-palette", className: cx("dl-palette", className), style: zStyle ? { ...style, ...zStyle } : style, "data-instant": instant ? "" : undefined, "aria-label": label, "aria-modal": "true", initialFocus: inputRef, finalFocus: finalFocus, 
+                            // A key pressed inside means the keyboard is driving, and what it
+                            // does next (Enter, Escape) should not animate. A press hands the
+                            // turn back to the pointer. Heard on the way down: the field
+                            // handles its own keys and does not always let them bubble.
+                            onKeyDownCapture: (event) => {
+                                onKeyDownCapture?.(event);
+                                if (event.key !== "Shift" && event.key !== "Control" && event.key !== "Alt" && event.key !== "Meta")
+                                    setInstant(true);
+                                // Any other key may open a menu again: its next Escape is its own.
+                                if (event.key !== "Escape")
+                                    escapeHeld.current = NO_ESCAPE_HELD;
+                                // A key the app has spent is the app's: no held Enter, no held arrows.
+                                if (event.defaultPrevented)
+                                    return;
+                                // An IME's Enter and arrows are its own, stale list or not.
+                                if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
+                                    return;
+                                if (!stale || body)
+                                    return;
+                                // The rows on screen answer an earlier query. Enter waits for
+                                // this one's answer, and the arrows have nothing to move through.
+                                if (event.key === "Enter") {
+                                    // A key meant for a menu or a control of the app's own is theirs.
+                                    if (event.target !== inputRef.current)
                                         return;
-                                    // A held Enter was for the words as they stood.
-                                    heldEnter.current = false;
-                                    heldRow.current = false;
-                                    setQuery(next);
-                                }, 
-                                // The sources and the action ranking have matched already.
-                                filter: null, itemToStringValue: (item) => item.title, autoHighlight: "always", keepHighlight: true, onItemHighlighted: (item, details) => {
-                                    setActive(item);
-                                    // The highlight moved by a key or the pointer: a held Enter was for the row it left.
-                                    if (details.reason === "keyboard" || details.reason === "pointer")
-                                        heldRow.current = false;
-                                }, children: [children, footer === false ? null : (footer ?? _jsx(PaletteFooter, { escapeLabel: escapeLabel })), _jsx(RowMenu, { state: menu, onClose: () => setMenu(null), onRun: runEntry, returnTo: inputRef })] }) })] })] }) }));
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    heldEnter.current = true;
+                                }
+                                else if (MOVE_KEYS.has(event.key) && event.target === inputRef.current) {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                }
+                            }, onPointerDownCapture: (event) => {
+                                onPointerDownCapture?.(event);
+                                setInstant(false);
+                                escapeHeld.current = NO_ESCAPE_HELD;
+                            }, children: [_jsx(QuietReturn, {}), _jsx(PaletteContext.Provider, { value: value, children: _jsxs(Autocomplete.Root, { open: true, inline: true, items: body || rehighlight ? NO_GROUPS : results.groups, value: query, onValueChange: (next, details) => {
+                                            // Choosing a row would write its title into the field.
+                                            if (details.reason === "item-press")
+                                                return;
+                                            // A held Enter was for the words as they stood.
+                                            heldEnter.current = false;
+                                            heldRow.current = false;
+                                            setQuery(next);
+                                        }, 
+                                        // The sources and the action ranking have matched already.
+                                        filter: null, itemToStringValue: (item) => item.title, autoHighlight: "always", keepHighlight: true, onItemHighlighted: (item, details) => {
+                                            highlight.set(item);
+                                            // The highlight moved by a key or the pointer: a held Enter was for the row it left.
+                                            if (details.reason === "keyboard" || details.reason === "pointer")
+                                                heldRow.current = false;
+                                        }, children: [children, footer === false ? null : (footer ?? _jsx(PaletteFooter, { escapeLabel: escapeLabel })), _jsx(RowMenu, { state: menu, onClose: () => setMenu(null), onRun: runEntry, returnTo: inputRef })] }) })] })] }) })] }));
 }
 /**
  * The field row: the glyph, the open pages' crumbs, the app's pieces
@@ -419,7 +443,8 @@ export function Palette({ open: openProp, onOpenChange, query: queryProp, onQuer
  */
 export function PaletteField({ glyph, start, end, filter, completion, onKeyDown, readOnly, busy }) {
     const ctx = usePaletteContext("PaletteField");
-    const { results, query, active, body, pages } = ctx;
+    const { results, query, body, pages } = ctx;
+    const active = useSyncExternalStore(ctx.highlight.subscribe, ctx.highlight.getSnapshot, ctx.highlight.getSnapshot);
     const asked = (results.answered ?? "").trim() !== "";
     const settled = !results.stale && results.busy === 0;
     const nothing = !body && results.groups.length === 0 && asked && settled;
@@ -445,7 +470,11 @@ export function PaletteField({ glyph, start, end, filter, completion, onKeyDown,
             event.preventBaseUIHandler?.();
         };
         // Ctrl N and Ctrl P move the highlight, as in cmdk and in Emacs.
-        if (event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && (event.key.toLowerCase() === "n" || event.key.toLowerCase() === "p")) {
+        if (event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            !event.shiftKey &&
+            (event.key.toLowerCase() === "n" || event.key.toLowerCase() === "p")) {
             stop();
             input.dispatchEvent(new KeyboardEvent("keydown", { key: event.key.toLowerCase() === "n" ? "ArrowDown" : "ArrowUp", bubbles: true, cancelable: true }));
             return;
@@ -472,13 +501,7 @@ export function PaletteField({ glyph, start, end, filter, completion, onKeyDown,
         }
     };
     const input = (_jsx(Autocomplete.Input, { ref: ctx.inputRef, className: "dl-palette-input", placeholder: ctx.placeholder, "aria-label": ctx.placeholder, "aria-describedby": ctx.hintId, "aria-busy": results.stale || results.busy > 0 || busy || undefined, "aria-expanded": ctx.rowCount > 0, autoComplete: "off", autoCorrect: "off", spellCheck: false, readOnly: readOnly, onKeyDown: keyDown, "data-dl-owns-tab": completion && !readOnly ? "" : undefined }));
-    return (_jsxs(_Fragment, { children: [_jsxs("div", { className: "dl-palette-query", children: [glyph ?? _jsx(SearchGlyph, {}), pages.map((open, depth) => (_jsx("button", { type: "button", className: "dl-palette-crumb", tabIndex: -1, "aria-label": `Back from ${open.page.crumb}`, onMouseDown: (event) => event.preventDefault(), onClick: () => ctx.backTo(depth), children: open.page.crumb }, `${open.page.id}:${depth}`))), start, completion === undefined ? (input) : (_jsxs("span", { className: "dl-palette-field", children: [completion ? (_jsxs("span", { className: "dl-palette-ghost", "aria-hidden": "true", children: [_jsx("span", { className: "dl-palette-ghost-typed", children: query }), completion.suffix] })) : null, input] })), end, filter, _jsx(Dialog.Close, { className: "dl-palette-close", "aria-label": "Close", tabIndex: -1, children: _jsx(Kbd, { children: "Esc" }) })] }), _jsx("span", { id: ctx.hintId, className: "dl-palette-status", children: `Press Enter to ${(active?.verb ?? "open").toLocaleLowerCase()} the highlighted result.` }), _jsx("div", { role: "status", "aria-live": "polite", className: "dl-palette-status", children: body
-                    ? (body.status ?? "")
-                    : nothing
-                        ? "No results."
-                        : asked && settled
-                            ? `${count} ${count === 1 ? "result" : "results"}.`
-                            : "" })] }));
+    return (_jsxs(_Fragment, { children: [_jsxs("div", { className: "dl-palette-query", children: [glyph ?? _jsx(SearchGlyph, {}), pages.map((open, depth) => (_jsx("button", { type: "button", className: "dl-palette-crumb", tabIndex: -1, "aria-label": `Back from ${open.page.crumb}`, onMouseDown: (event) => event.preventDefault(), onClick: () => ctx.backTo(depth), children: open.page.crumb }, `${open.page.id}:${depth}`))), start, completion === undefined ? (input) : (_jsxs("span", { className: "dl-palette-field", children: [completion ? (_jsxs("span", { className: "dl-palette-ghost", "aria-hidden": "true", children: [_jsx("span", { className: "dl-palette-ghost-typed", children: query }), completion.suffix] })) : null, input] })), end, filter, _jsx(Dialog.Close, { className: "dl-palette-close", "aria-label": "Close", tabIndex: -1, children: _jsx(Kbd, { children: "Esc" }) })] }), _jsx("span", { id: ctx.hintId, className: "dl-palette-status", children: `Press Enter to ${(active?.verb ?? "open").toLocaleLowerCase()} the highlighted result.` }), _jsx("div", { role: "status", "aria-live": "polite", className: "dl-palette-status", children: body ? (body.status ?? "") : nothing ? "No results." : asked && settled ? `${count} ${count === 1 ? "result" : "results"}.` : "" })] }));
 }
 /** A line of words under the field row: mail's date hint, "Showing results for". */
 export function PaletteLine({ children, className }) {
@@ -505,7 +528,7 @@ export function PaletteMarked({ text, query, byScore = false }) {
  */
 export function PaletteList({ emptyText, rowContent, children }) {
     const ctx = usePaletteContext("PaletteList");
-    const { results, query, marks, active, menu } = ctx;
+    const { results, query, marks, menu } = ctx;
     const asked = (results.answered ?? "").trim() !== "";
     const settled = !results.stale && results.busy === 0;
     const nothing = results.groups.length === 0 && asked && settled;
@@ -513,16 +536,49 @@ export function PaletteList({ emptyText, rowContent, children }) {
     // An app's `emptyText` may answer null for a list it explains itself.
     const nothingNote = nothing ? (empty ? empty(query.trim()) : `No results for “${query.trim()}”.`) : null;
     return (_jsxs("div", { className: "dl-palette-scroll", "data-empty": results.groups.length === 0 ? "" : undefined, children: [nothingNote != null ? _jsx("p", { className: "dl-palette-note", children: nothingNote }) : null, _jsx(Autocomplete.List, { className: "dl-palette-list", "data-stale": results.stale ? "" : undefined, children: (group) => (_jsxs(Autocomplete.Group, { items: group.items, className: "dl-palette-group", children: [group.heading ? _jsx(Autocomplete.GroupLabel, { className: "dl-palette-head", children: group.heading }) : null, _jsx(Autocomplete.Collection, { children: (item) => {
-                                const key = `${group.id}:${item.id}`;
-                                const byScore = results.byScore.has(item);
-                                const own = rowContent?.(item, { highlighted: item === active, marks, byScore });
-                                return (_jsxs(Autocomplete.Item, { value: item, className: cx("dl-palette-row", item.className), "data-done": item.done ? "" : undefined, "data-dim": item.dim === "waiting" ? "waiting" : item.dim ? "" : undefined, "data-menu-open": menu?.key === key ? "" : undefined, onClick: () => ctx.select(item), onContextMenu: item.menu
-                                        ? (event) => {
-                                            if (ctx.openMenu(item, key, { x: event.clientX, y: event.clientY }))
-                                                event.preventDefault();
-                                        }
-                                        : undefined, children: [own !== undefined ? (own) : (_jsxs(_Fragment, { children: [item.icon ? (_jsx("span", { className: "dl-palette-icon", "aria-hidden": "true", children: item.icon })) : null, _jsxs("span", { className: "dl-palette-text", children: [_jsx("span", { className: "dl-palette-title", children: _jsx(PaletteMarked, { text: item.title, query: marks, byScore: byScore }) }), item.subtitle ? (_jsx("span", { className: "dl-palette-sub", children: byScore ? item.subtitle : _jsx(PaletteMarked, { text: item.subtitle, query: marks }) })) : null] }), item.meta ? _jsx("span", { className: "dl-palette-meta", children: item.meta }) : null] })), _jsxs("span", { className: "dl-palette-keys", "aria-hidden": "true", children: [item.keys && item.keys.length > 0 ? _jsx(Kbd, { keys: item.keys, className: "dl-palette-own" }) : null, _jsxs("span", { className: "dl-palette-enter", children: [item.verb ? _jsx("span", { className: "dl-palette-verb", children: item.verb }) : null, _jsx(Kbd, { children: ENTER_KEY })] })] })] }, key));
+                                return _jsx(PaletteItemRow, { item: item, groupId: group.id, rowContent: rowContent }, `${group.id}:${item.id}`);
                             } }), group.note ? _jsx("p", { className: "dl-palette-note dl-palette-group-note", children: group.note }) : null] }, group.id)) }), children] }));
+}
+function PaletteItemRow({ item, groupId, rowContent }) {
+    const ctx = usePaletteContext("PaletteItemRow");
+    const { results, marks, menu } = ctx;
+    const highlighted = useSyncExternalStore(ctx.highlight.subscribe, () => ctx.highlight.getSnapshot() === item, () => false);
+    const cleanup = useRef(null);
+    useEffect(() => () => cleanup.current?.(), []);
+    const beginDrag = (event) => {
+        if (!ctx.onItemDragStart || event.button !== 0 || results.stale)
+            return;
+        cleanup.current?.();
+        const doc = event.currentTarget.ownerDocument;
+        const x = event.clientX, y = event.clientY, id = event.pointerId;
+        const stop = () => {
+            doc.removeEventListener("pointermove", move, true);
+            doc.removeEventListener("pointerup", stop, true);
+            doc.removeEventListener("pointercancel", stop, true);
+            cleanup.current = null;
+        };
+        const move = (next) => {
+            if (next.pointerId !== id || Math.hypot(next.clientX - x, next.clientY - y) < 6)
+                return;
+            stop();
+            next.preventDefault();
+            flushSync(() => ctx.setOpen(false));
+            ctx.onItemDragStart?.(item, next);
+        };
+        cleanup.current = stop;
+        doc.addEventListener("pointermove", move, true);
+        doc.addEventListener("pointerup", stop, true);
+        doc.addEventListener("pointercancel", stop, true);
+    };
+    const key = `${groupId}:${item.id}`;
+    const byScore = results.byScore.has(item);
+    const own = rowContent?.(item, { highlighted: highlighted, marks, byScore });
+    return (_jsxs(Autocomplete.Item, { value: item, className: cx("dl-palette-row", item.className), "data-done": item.done ? "" : undefined, "data-dim": item.dim === "waiting" ? "waiting" : item.dim ? "" : undefined, "data-menu-open": menu?.key === key ? "" : undefined, onPointerDown: beginDrag, onClick: () => ctx.select(item), onContextMenu: item.menu
+            ? (event) => {
+                if (ctx.openMenu(item, key, { x: event.clientX, y: event.clientY }))
+                    event.preventDefault();
+            }
+            : undefined, children: [own !== undefined ? (own) : (_jsxs(_Fragment, { children: [item.icon ? (_jsx("span", { className: "dl-palette-icon", "aria-hidden": "true", children: item.icon })) : null, _jsxs("span", { className: "dl-palette-text", children: [_jsx("span", { className: "dl-palette-title", children: _jsx(PaletteMarked, { text: item.title, query: marks, byScore: byScore }) }), item.subtitle ? (_jsx("span", { className: "dl-palette-sub", children: byScore ? item.subtitle : _jsx(PaletteMarked, { text: item.subtitle, query: marks }) })) : null] }), item.meta ? _jsx("span", { className: "dl-palette-meta", children: item.meta }) : null] })), _jsxs("span", { className: "dl-palette-keys", "aria-hidden": "true", children: [item.keys && item.keys.length > 0 ? _jsx(Kbd, { keys: item.keys, className: "dl-palette-own" }) : null, _jsxs("span", { className: "dl-palette-enter", children: [item.verb ? _jsx("span", { className: "dl-palette-verb", children: item.verb }) : null, _jsx(Kbd, { children: ENTER_KEY })] })] })] }, key));
 }
 /**
  * A body that takes the list's place: calendar's questions about a
@@ -550,7 +606,9 @@ export function PaletteBody({ status, children, className }) {
  * already hear the field's live region and hint description.
  */
 export function PaletteFooter({ escapeLabel } = {}) {
-    const { results, active, pages, body } = usePaletteContext("PaletteFooter");
+    const ctx = usePaletteContext("PaletteFooter");
+    const { results, pages, body } = ctx;
+    const active = useSyncExternalStore(ctx.highlight.subscribe, ctx.highlight.getSnapshot, ctx.highlight.getSnapshot);
     const firstItem = results.groups.find((group) => group.items.length > 0)?.items[0];
     const hasActionable = !body && !results.stale && firstItem != null;
     const highlighted = active ?? firstItem;
@@ -596,4 +654,31 @@ const NO_GROUPS = [];
 const NO_ROWS = [];
 const NO_FAILED = [];
 const NO_SCORED = new Set();
+export function createPaletteHighlightStore() {
+    let item;
+    const listeners = new Set();
+    return {
+        getSnapshot: () => item,
+        subscribe(listener) {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+        set(next) {
+            if (item === next)
+                return;
+            item = next;
+            for (const listener of listeners)
+                listener();
+        },
+    };
+}
+function PalettePopupRegistration({ open }) {
+    const [registered, setRegistered] = useState(false);
+    useEffect(() => {
+        setRegistered(open);
+    }, [open]);
+    return _jsx(OpenPopupRegistration, { open: open && registered });
+}
 //# sourceMappingURL=palette.js.map

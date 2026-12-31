@@ -5,6 +5,8 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { QuietReturn } from "../helpers/quiet-return.js";
 import { withClass } from "./cx.js";
 import { ARROW_OFFSET_PX, PLAIN_OFFSET_PX } from "./menu.js";
+import { renderClosingPositioner } from "./closing-positioner.js";
+import { PopupActionsProvider, usePopupActionsRef, ignoreHeldEscape, renderRetainedPopup } from "./open-popups.js";
 import { usePoint } from "./point.js";
 
 /**
@@ -21,7 +23,12 @@ import { usePoint } from "./point.js";
  *   </Popover>
  */
 export function Popover(props: PopoverPrimitive.Root.Props): ReactNode {
-  return <PopoverPrimitive.Root {...props} />;
+  const actionsRef = usePopupActionsRef(props.actionsRef);
+  return (
+    <PopupActionsProvider value={actionsRef}>
+      <PopoverPrimitive.Root {...props} actionsRef={actionsRef} onOpenChange={ignoreHeldEscape(props.onOpenChange)} />
+    </PopupActionsProvider>
+  );
 }
 
 export function PopoverTrigger(props: PopoverPrimitive.Trigger.Props): ReactNode {
@@ -53,6 +60,7 @@ export function PopoverContent({
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
+        render={renderClosingPositioner}
         className="dl-menu-positioner"
         align={align}
         alignOffset={alignOffset}
@@ -67,6 +75,7 @@ export function PopoverContent({
           data-slot="popover-content"
           className={withClass(arrow ? "dl-popover dl-pointed" : "dl-popover", className)}
           {...props}
+          render={props.render ?? renderRetainedPopup}
         >
           <QuietReturn />
           {children}

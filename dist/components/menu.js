@@ -7,6 +7,8 @@ import { cx, withClass } from "./cx.js";
 import { CheckGlyph, ChevronRightGlyph } from "./icons.js";
 import { Kbd } from "./kbd.js";
 import { ariaKeyShortcuts } from "./key-names.js";
+import { renderClosingPositioner } from "./closing-positioner.js";
+import { PopupActionsProvider, usePopupActionsRef, ignoreHeldEscape, renderRetainedPopup } from "./open-popups.js";
 import { usePoint } from "./point.js";
 /**
  * The family's menu: shadcn's Base UI dropdown menu, restyled once and
@@ -37,7 +39,8 @@ import { usePoint } from "./point.js";
  * menu is this menu opened at the pointer, with no arrow.
  */
 export function Menu(props) {
-    return _jsx(MenuPrimitive.Root, { ...props });
+    const actionsRef = usePopupActionsRef(props.actionsRef);
+    return (_jsx(PopupActionsProvider, { value: actionsRef, children: _jsx(MenuPrimitive.Root, { ...props, actionsRef: actionsRef, onOpenChange: ignoreHeldEscape(props.onOpenChange) }) }));
 }
 export function MenuTrigger(props) {
     return _jsx(MenuPrimitive.Trigger, { "data-slot": "menu-trigger", ...props });
@@ -86,11 +89,11 @@ export function MenuContent({ align = "start", alignOffset = 0, side = "bottom",
             return true;
         return from.before && from.before.isConnected ? from.before : false;
     }, []);
-    return (_jsx(MenuPrimitive.Portal, { children: _jsxs(MenuPrimitive.Positioner, { className: "dl-menu-positioner", align: align, alignOffset: alignOffset, side: side, sideOffset: sideOffset ?? (arrow ? ARROW_OFFSET_PX : PLAIN_OFFSET_PX), anchor: anchor, collisionPadding: collisionPadding, collisionAvoidance: collisionAvoidance, 
+    return (_jsx(MenuPrimitive.Portal, { children: _jsxs(MenuPrimitive.Positioner, { render: renderClosingPositioner, className: "dl-menu-positioner", align: align, alignOffset: alignOffset, side: side, sideOffset: sideOffset ?? (arrow ? ARROW_OFFSET_PX : PLAIN_OFFSET_PX), anchor: anchor, collisionPadding: collisionPadding, collisionAvoidance: collisionAvoidance, 
             // Base UI's own, for a menu an app anchors to a point and slides
             // (`CONTEXT_MENU_SLIDE`): with it the slide has no limit, as in
             // <ContextMenuContent>.
-            sticky: sticky, children: [arrow ? _jsx(MenuPrimitive.Arrow, { ref: point, className: "dl-point" }) : null, arrow ? _jsx("div", { className: "dl-point-glass", "aria-hidden": true }) : null, _jsxs(MenuPrimitive.Popup, { "data-slot": "menu-content", className: withClass(arrow ? "dl-menu dl-pointed" : "dl-menu", className), finalFocus: finalFocus ?? returnFocus, ...props, children: [_jsx(QuietReturn, {}), _jsx("div", { ref: markOpened, className: "dl-menu-list", children: children })] })] }) }));
+            sticky: sticky, children: [arrow ? _jsx(MenuPrimitive.Arrow, { ref: point, className: "dl-point" }) : null, arrow ? _jsx("div", { className: "dl-point-glass", "aria-hidden": true }) : null, _jsxs(MenuPrimitive.Popup, { "data-slot": "menu-content", className: withClass(arrow ? "dl-menu dl-pointed" : "dl-menu", className), finalFocus: finalFocus ?? returnFocus, ...props, render: props.render ?? renderRetainedPopup, children: [_jsx(QuietReturn, {}), _jsx("div", { ref: markOpened, className: "dl-menu-list", children: children })] })] }) }));
 }
 export function MenuGroup(props) {
     return _jsx(MenuPrimitive.Group, { "data-slot": "menu-group", ...props });
@@ -211,7 +214,8 @@ export function MenuShortcut({ keys, children, className, "aria-keyshortcuts": s
     return (_jsx("span", { ref: caps, "data-slot": "menu-shortcut", "aria-hidden": "true", className: cx("dl-menu-end", className), ...props, children: _jsx(Kbd, { keys: keys, children: children }) }));
 }
 export function MenuSub(props) {
-    return _jsx(MenuPrimitive.SubmenuRoot, { ...props });
+    const actionsRef = usePopupActionsRef(props.actionsRef);
+    return (_jsx(PopupActionsProvider, { value: actionsRef, children: _jsx(MenuPrimitive.SubmenuRoot, { ...props, actionsRef: actionsRef, onOpenChange: ignoreHeldEscape(props.onOpenChange) }) }));
 }
 /** A row that opens a submenu: a chevron ends it. */
 export function MenuSubTrigger({ className, inset, children, ...props }) {
@@ -222,5 +226,14 @@ export function MenuSubContent({ align = "start",
 // The inset (6px) and the edge (1px), so the submenu's first row sits level with the row that opened it.
 alignOffset = -7, side = "right", sideOffset = 2, arrow = false, ...props }) {
     return _jsx(MenuContent, { align: align, alignOffset: alignOffset, side: side, sideOffset: sideOffset, arrow: arrow, ...props });
+}
+export function MenuSearchInput({ onKeyDown, className, ...props }) {
+    return (_jsx("input", { ...props, className: cx("dl-menu-search", className), onKeyDown: (event) => {
+            onKeyDown?.(event);
+            const navigate = ["ArrowUp", "ArrowDown", "Escape"].includes(event.key)
+                || ((event.key === "ArrowLeft" || event.key === "ArrowRight") && event.currentTarget.value === "");
+            if (!navigate || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
+                event.stopPropagation();
+        } }));
 }
 //# sourceMappingURL=menu.js.map

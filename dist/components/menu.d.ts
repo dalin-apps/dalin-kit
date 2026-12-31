@@ -134,5 +134,7 @@ export type MenuSubTriggerProps = MenuPrimitive.SubmenuTrigger.Props & {
 export declare function MenuSubTrigger({ className, inset, children, ...props }: MenuSubTriggerProps): ReactNode;
 /** A submenu's surface: beside its row, with no arrow. */
 export declare function MenuSubContent({ align, alignOffset, side, sideOffset, arrow, ...props }: MenuContentProps): ReactNode;
+export type MenuSearchInputProps = ComponentProps<"input">;
+export declare function MenuSearchInput({ onKeyDown, className, ...props }: MenuSearchInputProps): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=menu.d.ts.map

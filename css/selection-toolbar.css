@@ -1,0 +1,44 @@
+@layer dalin {
+  .dl-selection-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 7px;
+    z-index: var(--dl-z-overlay, 70);
+    background: var(--dl-overlay);
+    backdrop-filter: var(--dl-overlay-blur) var(--dl-overlay-level);
+    border: 1px solid var(--dl-overlay-edge);
+    box-shadow: var(--dl-overlay-shadow);
+    color: var(--dl-fg);
+  }
+  .dl-selection-toolbar[hidden] {
+    display: none;
+  }
+  .dl-selection-toolbar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: var(--dl-fg-muted);
+    cursor: pointer;
+  }
+  .dl-selection-toolbar button:hover {
+    color: var(--dl-fg);
+  }
+  .dl-selection-toolbar button:focus-visible {
+    outline: 2px solid var(--dl-focus-ring);
+    outline-offset: 1px;
+  }
+  @media (pointer: coarse) {
+    .dl-selection-toolbar button {
+      width: 44px;
+      height: 44px;
+    }
+  }
+}

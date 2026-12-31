@@ -36,6 +36,8 @@ export declare function usePalette(): PaletteControls;
 type PaletteOwnProps = {
     /** Whether the palette is open, for an app that owns that. Leave it out and the palette owns it. */
     open?: boolean;
+    holdOrderWhileOpen?: boolean;
+    onItemDragStart?: (item: PaletteItem, event: PointerEvent) => void;
     /** Called when the palette opens or closes, from a key, a row, Escape or a press outside. */
     onOpenChange?: (open: boolean) => void;
     /** The words in the field, for an app that owns them. Leave it out and the palette owns them. */
@@ -144,7 +146,7 @@ type KitPopupProp = "role" | "aria-label" | "aria-labelledby" | "aria-modal" | "
  *     </PaletteList>
  *   </Palette>
  */
-export declare function Palette({ open: openProp, onOpenChange, query: queryProp, onQueryChange, sources, actions, actionsHeading, selection, tail, results: ownResults, marks: marksOf, placeholder, label, emptyText, hotkey, appKey, onEscape, finalFocus, zIndex, className, footer, escapeLabel, children, style, onKeyDownCapture, onPointerDownCapture, ...passed }: PaletteProps): ReactNode;
+export declare function Palette({ open: openProp, holdOrderWhileOpen, onItemDragStart, onOpenChange, query: queryProp, onQueryChange, sources, actions, actionsHeading, selection, tail, results: ownResults, marks: marksOf, placeholder, label, emptyText, hotkey, appKey, onEscape, finalFocus, zIndex, className, footer, escapeLabel, children, style, onKeyDownCapture, onPointerDownCapture, ...passed }: PaletteProps): ReactNode;
 /** A ghost completion over the field: the rest of a name, laid after the words in a fainter ink. */
 export type PaletteCompletion = {
     /** What would follow the words: "na Ito" after "da". */
@@ -268,5 +270,10 @@ export type PaletteFooterProps = {
  * already hear the field's live region and hint description.
  */
 export declare function PaletteFooter({ escapeLabel }?: PaletteFooterProps): ReactNode;
+export declare function createPaletteHighlightStore(): {
+    getSnapshot: () => PaletteItem | undefined;
+    subscribe(listener: () => void): () => void;
+    set(next: PaletteItem | undefined): void;
+};
 export {};
 //# sourceMappingURL=palette.d.ts.map

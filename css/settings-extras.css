@@ -1,0 +1,121 @@
+@layer dalin {
+  .dl-save-mark {
+    display: inline-block;
+    position: relative;
+    width: 0;
+    height: 1em;
+    vertical-align: baseline;
+  }
+  .dl-save-mark-content {
+    position: absolute;
+    left: 8px;
+    bottom: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    color: var(--dl-fg-muted);
+    font-size: 0.85em;
+    transition: opacity 200ms ease;
+  }
+  .dl-save-mark-content svg {
+    width: 1em;
+    height: 1em;
+  }
+  .dl-save-mark-content[data-phase="fade"] {
+    opacity: 0;
+  }
+  .dl-save-mark-content[data-phase="error"] {
+    color: var(--dl-danger-text);
+  }
+  .dl-save-mark-content button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .dl-folded-settings-trigger {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .dl-folded-settings-trigger svg {
+    flex: none;
+    transition: rotate 150ms ease;
+  }
+  .dl-folded-settings-trigger[aria-expanded="true"] svg {
+    rotate: 90deg;
+  }
+  .dl-folded-settings-trigger:focus-visible {
+    outline: 2px solid var(--dl-focus-ring);
+    outline-offset: 2px;
+  }
+  .dl-adaptive-row {
+    container-type: inline-size;
+    container-name: dl-adaptive-row;
+    min-width: 0;
+  }
+  .dl-adaptive-row-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .dl-adaptive-row-label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .dl-adaptive-row-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .dl-adaptive-row-action {
+    flex: none;
+    margin-inline-start: auto;
+  }
+  @container dl-adaptive-row (max-width: 28em) {
+    .dl-adaptive-row-inner {
+      flex-wrap: wrap;
+      gap: 8px 12px;
+    }
+    .dl-adaptive-row-label {
+      flex-basis: 100%;
+    }
+    .dl-adaptive-row-value {
+      flex: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dl-save-mark-content,
+    .dl-folded-settings-trigger svg {
+      transition: none;
+    }
+  }
+}
+
+.dl-filter-scope { display: contents; }
+.dl-filter-scope [data-dl-filtered] { display: none !important; }
+.dl-filter-scope > input[type="search"] {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  margin-block: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--dl-overlay-edge, #ffffff25);
+  background: var(--dl-content, #1c1c1c);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+.dl-filter-scope > input:focus-visible { outline: 2px solid var(--dl-focus-ring); }
