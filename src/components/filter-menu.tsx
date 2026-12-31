@@ -77,6 +77,7 @@ export type FilterMenuProps = {
    * the coloured dot, in all four apps).
    */
   dot?: string | null;
+  children?: ReactNode;
   choice?: FilterChoice;
   facets?: readonly FilterFacet[];
   /** A facet's list was opened (its key), or closed by the phone's back row or the menu closing (null): fetch its counts now. */
@@ -197,6 +198,7 @@ function FacetRows({ facet }: { facet: FilterFacet }): ReactNode {
 export function FilterMenu({
   label = "Filters",
   dot = null,
+  children,
   choice,
   facets = [],
   onFacetOpen,
@@ -331,6 +333,7 @@ export function FilterMenu({
               ),
             )}
             {rest}
+            {children}
           </>
         )}
       </MenuContent>

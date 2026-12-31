@@ -1,8 +1,25 @@
 "use client";
-import { Children, isValidElement, useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  Children,
+  isValidElement,
+  useEffect,
+  useId,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { cx } from "./cx.js";
 import { CheckGlyph, ChevronRightGlyph } from "./icons.js";
-export type SaveMarkProps = { status: "idle" | "saving" | "saved" | "error"; saveId?: unknown; onRetry?: () => void; className?: string };
+export type SaveMarkProps = {
+  status: "idle" | "saving" | "saved" | "error";
+  saveId?: unknown;
+  onRetry?: () => void;
+  className?: string;
+};
 export function SaveMark({ status, saveId, onRetry, className }: SaveMarkProps) {
   const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "error" | "fade">("idle");
   useEffect(() => {
@@ -56,6 +73,62 @@ function plainText(children: ReactNode): string {
     )
     .join(" ");
 }
+const SettingsQuery = createContext("");
+
+export function SettingsFilter({ children }: { children: ReactNode }) {
+  const [query, setQuery] = useState("");
+  const [empty, setEmpty] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const term = query.trim().toLocaleLowerCase();
+  useLayoutEffect(() => {
+    const panel = root.current;
+    if (!panel || !term) {
+      setEmpty(false);
+      return;
+    }
+    const update = () => {
+      const sections = panel.querySelectorAll<HTMLElement>(".st-group-wrap, .dl-folded-settings");
+      let found = false;
+      for (const section of sections) {
+        if (section.parentElement?.closest(".dl-folded-settings")) continue;
+        const folded = section.classList.contains("dl-folded-settings");
+        const matches = folded ? !section.hidden : section.textContent?.toLocaleLowerCase().includes(term);
+        section.toggleAttribute("data-dl-filtered", !matches);
+        if (matches) found = true;
+      }
+      setEmpty(!found);
+    };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(panel, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+    return () => {
+      observer.disconnect();
+      panel.querySelectorAll("[data-dl-filtered]").forEach((el) => el.removeAttribute("data-dl-filtered"));
+    };
+  }, [term]);
+  return (
+    <SettingsQuery.Provider value={term}>
+      <div className="dl-filter-scope" ref={root}>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          placeholder="Filter settings"
+          aria-label="Filter settings"
+        />
+        {empty && <p role="status">No matching settings</p>}
+        {children}
+      </div>
+    </SettingsQuery.Provider>
+  );
+}
+
 export type FoldedSettingsSectionProps = Omit<ComponentProps<"section">, "title" | "onChange"> & {
   title: ReactNode;
   query?: string;
@@ -79,8 +152,16 @@ export function FoldedSettingsSection({
 }: FoldedSettingsSectionProps) {
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
   const id = useId();
-  const asked = query.trim().toLocaleLowerCase();
-  const matches = searchMatches ?? `${plainText(title)} ${searchText ?? plainText(children)}`.toLocaleLowerCase().includes(asked);
+  const inherited = useContext(SettingsQuery);
+  const asked = query.trim().toLocaleLowerCase() || inherited;
+  const content = useRef<HTMLDivElement>(null);
+  const [bodyText, setBodyText] = useState("");
+  useLayoutEffect(() => {
+    if (asked) setBodyText(content.current?.textContent ?? "");
+  }, [asked, children]);
+  const matches =
+    searchMatches ??
+    `${plainText(title)} ${searchText ?? plainText(children)} ${bodyText}`.toLocaleLowerCase().includes(asked);
   const expanded = (open ?? ownOpen) || (!!asked && matches);
   return (
     <section {...props} hidden={props.hidden || (!!asked && !matches)} className={cx("dl-folded-settings", className)}>
@@ -98,7 +179,7 @@ export function FoldedSettingsSection({
         <ChevronRightGlyph />
         {title}
       </button>
-      <div id={id} hidden={!expanded}>
+      <div ref={content} id={id} hidden={!expanded}>
         {children}
       </div>
     </section>

@@ -1,6 +1,15 @@
 "use client";
-import { useState } from "react";
-import { Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator, MenuSearchInput } from "./menu.js";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Menu,
+  MenuTrigger,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuGroup,
+  MenuLabel,
+  MenuSearchInput,
+} from "./menu.js";
 import { FilterGlyph, CheckGlyph } from "./icons.js";
 export type SavedView<T> = { id: string; name: string; value: T };
 export type SavedViewsKind<T> = { normalize: (value: T) => T; matches: (left: T, right: T) => boolean };
@@ -16,6 +25,8 @@ export type SavedViewsMenuProps<T> = {
   onDelete: (view: SavedView<T>) => void;
   label?: string;
   className?: string;
+  filter?: (dirty: boolean, rows: ReactNode) => ReactNode;
+  closeFilter?: () => void;
 };
 export function SavedViewsMenu<T>({
   kind,
@@ -29,6 +40,8 @@ export function SavedViewsMenu<T>({
   onDelete,
   label = "Saved views",
   className,
+  filter,
+  closeFilter,
 }: SavedViewsMenuProps<T>) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<"save" | "rename" | null>(null);
@@ -43,9 +56,60 @@ export function SavedViewsMenu<T>({
     if (!name.trim()) return;
     if (editing === "rename" && active) onRename(active, name.trim());
     else onSave(name.trim(), kind.normalize(value));
+    closeFilter?.();
     setOpen(false);
     setEditing(null);
   };
+  const rows = (
+    <>
+      {editing ? (
+        <>
+          <MenuSearchInput
+            aria-label={editing === "rename" ? "View name" : "New view name"}
+            autoFocus
+            value={name}
+            onChange={(event) => setName(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
+                event.preventDefault();
+                submit();
+              }
+            }}
+          />
+          <MenuItem disabled={!name.trim()} onClick={submit}>
+            {editing === "rename" ? "Rename" : "Save new"}
+          </MenuItem>
+        </>
+      ) : (
+        <>
+          {views.map((view) => (
+            <MenuItem key={view.id} onClick={() => onSelect(view)}>
+              {view.name}
+              {view.id === activeId ? <CheckGlyph className="dl-menu-end" /> : null}
+            </MenuItem>
+          ))}
+          {views.length ? <MenuSeparator /> : null}
+          {dirty && active ? (
+            <MenuItem onClick={() => onUpdate(active, kind.normalize(value))}>Update saved view</MenuItem>
+          ) : null}
+          <MenuItem closeOnClick={false} onClick={() => edit("save")}>
+            Save new
+          </MenuItem>
+          {active ? (
+            <>
+              <MenuItem closeOnClick={false} onClick={() => edit("rename")}>
+                Rename
+              </MenuItem>
+              <MenuItem variant="destructive" onClick={() => onDelete(active)}>
+                Delete
+              </MenuItem>
+            </>
+          ) : null}
+        </>
+      )}
+    </>
+  );
+  if (filter) return filter(dirty, <SavedRows reset={() => setEditing(null)}>{rows}</SavedRows>);
   return (
     <Menu
       open={open}
@@ -58,51 +122,24 @@ export function SavedViewsMenu<T>({
         <FilterGlyph />
         {dirty ? <span className="dl-dot dl-saved-view-dot" aria-label="Unsaved view changes" /> : null}
       </MenuTrigger>
-      <MenuContent arrow={false}>
-        {editing ? (
-          <>
-            <MenuSearchInput
-              aria-label={editing === "rename" ? "View name" : "New view name"}
-              autoFocus
-              value={name}
-              onChange={(event) => setName(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
-                  event.preventDefault();
-                  submit();
-                }
-              }}
-            />
-            <MenuItem disabled={!name.trim()} onClick={submit}>
-              {editing === "rename" ? "Rename" : "Save new"}
-            </MenuItem>
-          </>
-        ) : (
-          <>
-            {views.map((view) => (
-              <MenuItem key={view.id} onClick={() => onSelect(view)}>
-                {view.name}
-                {view.id === activeId ? <CheckGlyph className="dl-menu-end" /> : null}
-              </MenuItem>
-            ))}
-            {views.length ? <MenuSeparator /> : null}
-            {dirty && active ? <MenuItem onClick={() => onUpdate(active, kind.normalize(value))}>Update saved view</MenuItem> : null}
-            <MenuItem closeOnClick={false} onClick={() => edit("save")}>
-              Save new
-            </MenuItem>
-            {active ? (
-              <>
-                <MenuItem closeOnClick={false} onClick={() => edit("rename")}>
-                  Rename
-                </MenuItem>
-                <MenuItem variant="destructive" onClick={() => onDelete(active)}>
-                  Delete
-                </MenuItem>
-              </>
-            ) : null}
-          </>
-        )}
-      </MenuContent>
+      <MenuContent arrow={false}>{rows}</MenuContent>
     </Menu>
+  );
+}
+
+function SavedRows({ reset, children }: { reset: () => void; children: ReactNode }) {
+  const latest = useRef(reset);
+  useEffect(() => {
+    latest.current = reset;
+  });
+  useEffect(() => () => latest.current(), []);
+  return (
+    <>
+      <MenuSeparator />
+      <MenuGroup>
+        <MenuLabel>Saved views</MenuLabel>
+        {children}
+      </MenuGroup>
+    </>
   );
 }

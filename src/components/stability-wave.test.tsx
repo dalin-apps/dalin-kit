@@ -9,10 +9,11 @@ import { Popover, PopoverTrigger, PopoverContent } from "./popover.js";
 import { MiddleTruncate, splitExtension } from "./middle-truncate.js";
 import { FindBar } from "./find-bar.js";
 import { SavedViewsMenu } from "./saved-views-menu.js";
+import { FilterMenu } from "./filter-menu.js";
 import { SelectionToolbar } from "./selection-toolbar.js";
 import { ContextChip } from "./context-chip.js";
 import { TableCopyMenu, tableToMarkdown, tableToCsv, tableToHtml, tableToPng } from "./table-copy-menu.js";
-import { SaveMark, FoldedSettingsSection, ListRowLayout } from "./settings-feedback.js";
+import { SettingsFilter, SaveMark, FoldedSettingsSection, ListRowLayout } from "./settings-feedback.js";
 import { SharedTooltip, SharedTooltipProvider, TooltipScrollDismissArea } from "./shared-tooltip.js";
 import { Palette, PaletteField, PaletteList, createPaletteHighlightStore } from "./palette.js";
 import { CommandPalette } from "./command-palette.js";
@@ -673,4 +674,29 @@ it("PNG uses a canvas blob and HTML copy writes the text/html MIME type", async 
   await click(all('[role="menuitem"]').find((row) => row.textContent === "Copy as HTML"));
   expect(Object.keys(Clipboard.mock.calls[0]![0])).toEqual(["text/html"]);
   expect(write).toHaveBeenCalledTimes(1);
+});
+
+it("opens saved actions inside the original filter button", async () => {
+  await mount(<SavedViewsMenu
+    views={[]} value="x" kind={{normalize: v => v, matches: (a,b) => a===b}}
+    onSelect={vi.fn()} onSave={vi.fn()} onUpdate={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()}
+    filter={(_,rows) => <FilterMenu>{rows}</FilterMenu>} />);
+  expect(all(".dl-filter")).toHaveLength(1);
+  await click(one(".dl-filter"));
+  expect(one('[role="menu"]')?.textContent).toContain("Save new");
+});
+
+it("searches rendered settings and restores the prior fold on clear", async () => {
+  const Label = () => <span>Lavender</span>;
+  await mount(<SettingsFilter>
+    <section className="st-group-wrap">Accounts</section>
+    <FoldedSettingsSection title="Tags"><Label /></FoldedSettingsSection>
+  </SettingsFilter>);
+  const field = one<HTMLInputElement>('input[type="search"]');
+  await type(field, "lavender");
+  expect(one(".dl-folded-settings-trigger")?.getAttribute("aria-expanded")).toBe("true");
+  expect(one(".st-group-wrap")?.hasAttribute("data-dl-filtered")).toBe(true);
+  await type(field, "");
+  expect(one(".dl-folded-settings-trigger")?.getAttribute("aria-expanded")).toBe("false");
+  expect(one(".st-group-wrap")?.hasAttribute("data-dl-filtered")).toBe(false);
 });

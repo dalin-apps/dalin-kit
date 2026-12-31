@@ -102,3 +102,20 @@
     }
   }
 }
+
+.dl-filter-scope { display: contents; }
+.dl-filter-scope [data-dl-filtered] { display: none !important; }
+.dl-filter-scope > input[type="search"] {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  margin-block: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--dl-overlay-edge, #ffffff25);
+  background: var(--dl-content, #1c1c1c);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+.dl-filter-scope > input:focus-visible { outline: 2px solid var(--dl-focus-ring); }

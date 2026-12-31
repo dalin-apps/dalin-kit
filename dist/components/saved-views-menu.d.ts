@@ -1,3 +1,4 @@
+import { type ReactNode } from "react";
 export type SavedView<T> = {
     id: string;
     name: string;
@@ -19,6 +20,8 @@ export type SavedViewsMenuProps<T> = {
     onDelete: (view: SavedView<T>) => void;
     label?: string;
     className?: string;
+    filter?: (dirty: boolean, rows: ReactNode) => ReactNode;
+    closeFilter?: () => void;
 };
-export declare function SavedViewsMenu<T>({ kind, views, activeId, value, onSelect, onSave, onUpdate, onRename, onDelete, label, className, }: SavedViewsMenuProps<T>): import("react").JSX.Element;
+export declare function SavedViewsMenu<T>({ kind, views, activeId, value, onSelect, onSave, onUpdate, onRename, onDelete, label, className, filter, closeFilter, }: SavedViewsMenuProps<T>): string | number | bigint | boolean | Iterable<ReactNode> | Promise<string | number | bigint | boolean | import("react").ReactPortal | import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>> | Iterable<ReactNode> | null | undefined> | import("react").JSX.Element | null | undefined;
 //# sourceMappingURL=saved-views-menu.d.ts.map

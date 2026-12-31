@@ -64,7 +64,13 @@
     "./table-copy.css": "./css/table-copy.css",
     "./settings-extras.css": "./css/settings-extras.css",
     "./shared-tooltip.css": "./css/shared-tooltip.css",
-    "./saved-views.css": "./css/saved-views.css"
+    "./saved-views.css": "./css/saved-views.css",
+    "./preview": {
+      "types": "./dist/preview/index.d.ts",
+      "import": "./dist/preview/index.js",
+      "default": "./dist/preview/index.js"
+    },
+    "./preview.css": "./css/preview.css"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json && node scripts/scrollbar-frame.mjs",
@@ -106,5 +112,15 @@
     "tsrs": "7.1.0-rc.1",
     "typescript": "^5.6.0",
     "vitest": "^4.1.8"
+  },
+  "dependencies": {
+    "docx-preview": "^0.4.1",
+    "fast-xml-parser": "^5.12.2",
+    "heic-to": "^1.6.7",
+    "jszip": "^3.10.2",
+    "lucide-react": "^1.88.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "tiff": "^7.1.3"
   }
 }

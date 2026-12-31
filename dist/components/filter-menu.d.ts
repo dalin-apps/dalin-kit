@@ -56,6 +56,7 @@ export type FilterMenuProps = {
      * the coloured dot, in all four apps).
      */
     dot?: string | null;
+    children?: ReactNode;
     choice?: FilterChoice;
     facets?: readonly FilterFacet[];
     /** A facet's list was opened (its key), or closed by the phone's back row or the menu closing (null): fetch its counts now. */
@@ -113,5 +114,5 @@ export declare function filterCount(count: number | undefined, capped?: boolean)
  *     groups={[[{ key: "unread", label: "Unread", count: filterCount(n), onSelect: () => add("is:unread") }]]}
  *   />
  */
-export declare function FilterMenu({ label, dot, choice, facets, onFacetOpen, groups, variant, open: openProp, onOpenChange, tooltip, align, className, menuClassName, finalFocus, }: FilterMenuProps): ReactNode;
+export declare function FilterMenu({ label, dot, children, choice, facets, onFacetOpen, groups, variant, open: openProp, onOpenChange, tooltip, align, className, menuClassName, finalFocus, }: FilterMenuProps): ReactNode;
 //# sourceMappingURL=filter-menu.d.ts.map

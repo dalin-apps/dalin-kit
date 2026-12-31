@@ -6,6 +6,9 @@ export type SaveMarkProps = {
     className?: string;
 };
 export declare function SaveMark({ status, saveId, onRetry, className }: SaveMarkProps): import("react").JSX.Element;
+export declare function SettingsFilter({ children }: {
+    children: ReactNode;
+}): import("react").JSX.Element;
 export type FoldedSettingsSectionProps = Omit<ComponentProps<"section">, "title" | "onChange"> & {
     title: ReactNode;
     query?: string;
