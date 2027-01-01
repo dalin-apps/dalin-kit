@@ -24,4 +24,5 @@ export * from "./modal-lifecycle.js";
 export * from "./toolbar-layout.js";
 export * from "./preview-session.js";
 export * from "./safe-polygon.js";
+export { alertDialogOpen, confirmOpen, confirmQueue, createConfirmQueue, requestConfirm, splitQuestion, } from "./confirm.js";
 //# sourceMappingURL=index.js.map

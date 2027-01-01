@@ -58,3 +58,16 @@ export * from "./modal-lifecycle.js";
 export * from "./toolbar-layout.js";
 export * from "./preview-session.js";
 export * from "./safe-polygon.js";
+export {
+  alertDialogOpen,
+  confirmOpen,
+  confirmQueue,
+  createConfirmQueue,
+  requestConfirm,
+  splitQuestion,
+  type ConfirmOptions,
+  type ConfirmQueue,
+  type ConfirmState,
+  type ConfirmVariant,
+  type Confirmation,
+} from "./confirm.js";

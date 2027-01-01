@@ -67,7 +67,8 @@ describe("0.32 package surface", () => {
   });
   it("publishes every new stylesheet inside one dalin layer", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-    expect(pkg.version).toBe("0.32.0");
+    // 0.32 or later: a later release keeps what 0.32 published.
+    expect(Number(pkg.version.split(".")[1])).toBeGreaterThanOrEqual(32);
     for (const sheet of sheets) {
       expect(pkg.exports[`./${sheet}.css`]).toBe(`./css/${sheet}.css`);
       const css = read(sheet).trim();

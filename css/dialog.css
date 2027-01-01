@@ -1,0 +1,189 @@
+/* @dalin/kit dialog.css: the family's dialog and confirm (<Dialog>, <ConfirmHost>).
+
+   What it is. On a computer, a card in the middle of the window over the
+   page's dim: the overlay glass with a solid edge (--dl-overlay-edge), 10px
+   corners (--dl-r-card) and 7px buttons (--dl-r-control), 24px in, 420px
+   wide. It has no entrance: it is there on the frame after the press. A
+   close from a click fades it over --dl-t-close (110ms) on --dl-ease, and
+   a close from a key (Escape, Enter or Space on a button) lands at once:
+   <Dialog> writes `data-instant`, and `watchInputModality` writes
+   `data-input` on <html>. Reduced motion lands it at once as well.
+
+   On a phone it is the kit's sheet (sheet.css), which brings its own rise
+   and sink. This sheet adds only the stacked buttons: full width, 44px
+   tall, the act on top and the way out under it.
+
+   How an app adopts it. Import it after tokens.css and sheet.css, mount
+   <ConfirmHost /> once at the root for `requestConfirm`, and draw its own
+   dialogs from <Dialog> and its parts.
+
+   Variables an app may set, on :root:
+     --dl-dialog-w       The card's width. 420px.
+     --dl-dialog-z       The z-index of the dim and the card. --dl-z-dialog.
+     --dl-dialog-fill    The card's fill. The overlay glass.
+     --dl-dialog-blur    What the card does to the page behind. The overlay's
+                         blur and level. `none` for a solid card.
+     --dl-dialog-act     The default act's fill. The app's accent.
+     --dl-dialog-act-fg  The default act's words. Black or white, whichever
+                         the accent's lightness calls for.
+
+   What an app must not override. The corners, the close's time and curve,
+   and the rule that nothing enters.
+
+   Cascade. Every rule here is in the cascade layer `dalin` (see menu.css). */
+@layer dalin {
+.dl-dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--dl-dialog-z, var(--dl-z-dialog, 80));
+  background: var(--dl-scrim, rgb(0 0 0 / 0.62));
+  transition: opacity var(--dl-t-close, 110ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+.dl-dialog-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: var(--dl-dialog-z, var(--dl-z-dialog, 80));
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: var(--dl-space-5, 20px);
+}
+.dl-dialog {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--dl-dialog-w, 420px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: var(--dl-space-6, 24px);
+  border: 1px solid var(--dl-overlay-edge, #3d3d3d);
+  border-radius: var(--dl-r-card, 10px);
+  /* The frost is a layer behind the content, as on the sheet, so the card
+     is never the containing block for a fixed child. */
+  isolation: isolate;
+  color: var(--dl-fg, #fff);
+  box-shadow: var(--dl-overlay-shadow, 0 12px 32px -8px rgb(0 0 0 / 0.55));
+  outline: none;
+  transition: opacity var(--dl-t-close, 110ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+.dl-dialog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--dl-dialog-fill, var(--dl-overlay, rgb(32 32 32 / 0.72)));
+  backdrop-filter: var(
+    --dl-dialog-blur,
+    var(--dl-overlay-blur, blur(16px) saturate(1.5)) var(--dl-overlay-level, contrast(0.709) brightness(0.468))
+  );
+}
+/* No entrance: only the way out fades. */
+:is(.dl-dialog, .dl-dialog-scrim)[data-ending-style] {
+  opacity: 0;
+}
+:is(.dl-dialog, .dl-dialog-scrim)[data-instant],
+html[data-input="keyboard"] :is(.dl-dialog, .dl-dialog-scrim),
+html[data-dl-motion="reduce"] :is(.dl-dialog, .dl-dialog-scrim) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-dl-motion="full"]) :is(.dl-dialog, .dl-dialog-scrim) {
+    transition: none;
+  }
+}
+
+.dl-dialog-title {
+  margin: 0;
+  font-size: var(--dl-fs-head, 16px);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.dl-dialog-description,
+.dl-dialog-details {
+  margin: var(--dl-space-2, 8px) 0 0;
+  font-size: var(--dl-fs-ui, 14px);
+  line-height: var(--dl-lh-ui, 1.45);
+  color: var(--dl-fg-muted, #b8b8b8);
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+.dl-dialog-details {
+  color: var(--dl-fg-faint, #8f97a0);
+}
+.dl-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--dl-space-3, 12px);
+  margin-top: var(--dl-space-5, 20px);
+}
+.dl-dialog-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--dl-r-control, 7px);
+  background: none;
+  font: inherit;
+  font-size: var(--dl-fs-ui, 14px);
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--dl-fg-muted, #b8b8b8);
+  cursor: pointer;
+}
+.dl-dialog-button[data-variant="quiet"]:is(:hover, :focus-visible) {
+  background: var(--dl-border, #2f2f2f);
+  color: var(--dl-fg, #fff);
+}
+.dl-dialog-button[data-variant="default"] {
+  background: var(--dl-dialog-act, var(--dl-accent, #6e56cf));
+  /* Black words on a light accent (notes' yellow), white on a dark one. */
+  color: var(--dl-dialog-act-fg, oklch(from var(--dl-dialog-act, var(--dl-accent, #6e56cf)) clamp(0, (0.72 - l) * 1000, 1) 0 0));
+}
+.dl-dialog-button[data-variant="danger"] {
+  /* The red one step darker than --dl-danger, so white words hold 4.6:1. */
+  background: oklch(from var(--dl-danger, oklch(0.68 0.19 25)) calc(l - 0.1) c h);
+  color: #fff;
+}
+.dl-dialog-button:is([data-variant="default"], [data-variant="danger"]):hover {
+  filter: brightness(0.9);
+}
+.dl-dialog-button:is([data-variant="default"], [data-variant="danger"]):active {
+  filter: brightness(0.83);
+}
+.dl-dialog-button:focus-visible {
+  outline: var(--dl-focus-w, 2px) solid var(--dl-focus-ring, var(--dl-accent, currentColor));
+  outline-offset: var(--dl-focus-offset, 2px);
+}
+.dl-dialog-button:disabled {
+  opacity: var(--dl-disabled-opacity, 0.45);
+  cursor: default;
+  filter: none;
+}
+
+/* The phone: the kit's sheet, with its buttons stacked full width at 44px,
+   the act on top. */
+.dl-dialog-sheet-body {
+  padding-top: var(--dl-space-1, 4px);
+  padding-bottom: var(--dl-space-5, 20px);
+}
+.dl-dialog-sheet .dl-dialog-title {
+  font-size: 17px;
+}
+.dl-dialog-footer[data-layout="sheet"] {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: var(--dl-space-2, 8px);
+}
+.dl-dialog-footer[data-layout="sheet"] .dl-dialog-button {
+  min-height: 44px;
+  font-size: 16px;
+}
+}
