@@ -1,6 +1,6 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, File as FileIcon, FileText, Folder, Image as ImageIcon, ZoomIn, ZoomOut, } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -9,6 +9,7 @@ import { previewKind } from "./preview-kind.js";
 import { previewClient } from "./preview-client.js";
 import { archiveChildren, PAGE_ROWS, } from "./preview-data.js";
 import { PreviewSelectionBar } from "./preview-selection-bar.js";
+import { PasswordPrompt } from "./preview-password.js";
 import { FIT, STAGE_KEY_STEP, STAGE_MAX_ZOOM, fittedSize, panBy, stageKey, toggleZoom, wheelScale, zoomAround, zoomLabel, } from "./image-stage.js";
 const FALLBACK_IMAGE_RE = /\.(hei[cf]|tiff?)$/i;
 function useImageFallback(url, name, onFail) {
@@ -316,28 +317,56 @@ function PageControls({ label, canPrev, canNext, onPrev, onNext, pageHint, }) {
     return (_jsxs("span", { className: "mv-doc-pager", title: pageHint, children: [_jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Previous page", disabled: !canPrev, onClick: onPrev, children: _jsx(ChevronLeft, { "aria-hidden": true }) }), _jsx("span", { className: "mv-doc-pager-label", children: label }), _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Next page", disabled: !canNext, onClick: onNext, children: _jsx(ChevronRight, { "aria-hidden": true }) })] }));
 }
 /**
+ * The worker round for an Office file (0.36): asks for the result, and for
+ * a password when the file is locked. `unlock` sends only the password, as
+ * the worker kept the bytes it fetched.
+ */
+function useOfficeResult(op, url, name, onFail, accept) {
+    const [value, setValue] = useState(null);
+    const [lock, setLock] = useState(null);
+    const client = useRef(null);
+    const acceptRef = useRef(accept);
+    acceptRef.current = accept;
+    useEffect(() => {
+        setValue(null);
+        setLock(null);
+        const worker = previewClient((msg) => {
+            if (msg.type === "password")
+                setLock({ incorrect: msg.incorrect });
+            else if (msg.type === "result") {
+                const next = acceptRef.current(msg.value);
+                if (next === null)
+                    return;
+                setValue(next);
+                worker.close();
+            }
+            else if (msg.type === "error") {
+                worker.close();
+                onFail(msg.message);
+            }
+        });
+        client.current = worker;
+        worker.send({ op, url, name });
+        return () => {
+            worker.close();
+            client.current = null;
+        };
+    }, [op, url, name, onFail]);
+    const unlock = useCallback((password) => {
+        setLock(null);
+        client.current?.send({ op: "unlock", password });
+    }, []);
+    const prompt = lock ? (_jsx("div", { className: "mv-doc mv-doc--structured", children: _jsx(PasswordPrompt, { incorrect: lock.incorrect, onSubmit: unlock }) })) : null;
+    return { value, prompt };
+}
+/**
  * Word (.docx) preview: fetches bounded bytes in the worker and renders Word
  * pages into calm Dalin #1c1c1c chrome with docx-preview.
  */
 export function DocxDoc({ url, name, onFail }) {
-    const [blob, setBlob] = useState(null);
+    const { value: blob, prompt } = useOfficeResult("docx", url, name, onFail, (v) => (v instanceof Blob ? v : null));
     const hostRef = useRef(null);
     const scrollRef = useRef(null);
-    useEffect(() => {
-        setBlob(null);
-        const client = previewClient((msg) => {
-            if (msg.type === "result" && msg.value instanceof Blob) {
-                setBlob(msg.value);
-                client.close();
-            }
-            else if (msg.type === "error") {
-                client.close();
-                onFail(msg.message);
-            }
-        });
-        client.send({ op: "docx", url, name });
-        return () => client.close();
-    }, [url, name, onFail]);
     useEffect(() => {
         const container = hostRef.current;
         if (!blob || !container)
@@ -366,6 +395,8 @@ export function DocxDoc({ url, name, onFail }) {
             container.innerHTML = "";
         };
     }, [blob, onFail]);
+    if (prompt)
+        return prompt;
     return (_jsxs("div", { className: "mv-doc mv-doc--structured", children: [!blob && _jsx("div", { className: "mv-doc-note", children: "Loading document\u2026" }), _jsx("div", { className: "mv-doc-scroll mv-doc-scroll--docx", ref: scrollRef, children: _jsx("div", { ref: hostRef, className: "mv-docx-host" }) }), _jsx(PreviewSelectionBar, { containerRef: scrollRef })] }));
 }
 /** Excel column letters: 0 -> A, 25 -> Z, 26 -> AA. */
@@ -383,27 +414,12 @@ export function excelColumnLabel(index) {
  * Spreadsheet (.xlsx) preview with sheet tabs and paged cells.
  */
 export function XlsxDoc({ url, name, onFail }) {
-    const [sheets, setSheets] = useState(null);
+    const { value: sheets, prompt } = useOfficeResult("xlsx", url, name, onFail, (v) => (Array.isArray(v) ? v : null));
     const [active, setActive] = useState(0);
     const [start, setStart] = useState(0);
     const scrollRef = useRef(null);
-    useEffect(() => {
-        setSheets(null);
-        setActive(0);
-        setStart(0);
-        const client = previewClient((msg) => {
-            if (msg.type === "result" && Array.isArray(msg.value)) {
-                setSheets(msg.value);
-                client.close();
-            }
-            else if (msg.type === "error") {
-                client.close();
-                onFail(msg.message);
-            }
-        });
-        client.send({ op: "xlsx", url, name });
-        return () => client.close();
-    }, [url, name, onFail]);
+    if (prompt)
+        return prompt;
     if (!sheets)
         return _jsx("div", { className: "mv-doc-note", children: "Loading spreadsheet\u2026" });
     if (sheets.length === 0)
@@ -429,25 +445,9 @@ export function XlsxDoc({ url, name, onFail }) {
  * for embedded slide images.
  */
 export function PptxDoc({ url, name, onFail }) {
-    const [slides, setSlides] = useState(null);
+    const { value: slides, prompt } = useOfficeResult("pptx", url, name, onFail, (v) => (Array.isArray(v) ? v : null));
     const [index, setIndex] = useState(0);
     const stageRef = useRef(null);
-    useEffect(() => {
-        setSlides(null);
-        setIndex(0);
-        const client = previewClient((msg) => {
-            if (msg.type === "result" && Array.isArray(msg.value)) {
-                setSlides(msg.value);
-                client.close();
-            }
-            else if (msg.type === "error") {
-                client.close();
-                onFail(msg.message);
-            }
-        });
-        client.send({ op: "pptx", url, name });
-        return () => client.close();
-    }, [url, name, onFail]);
     const slide = slides?.[Math.min(index, Math.max(0, (slides?.length ?? 1) - 1))] ?? null;
     const imageUrls = useMemo(() => {
         if (!slide)
@@ -465,6 +465,8 @@ export function PptxDoc({ url, name, onFail }) {
                 URL.revokeObjectURL(blobUrl);
         };
     }, [imageUrls]);
+    if (prompt)
+        return prompt;
     if (!slides)
         return _jsx("div", { className: "mv-doc-note", children: "Loading presentation\u2026" });
     if (!slide)
