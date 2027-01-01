@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -37,6 +38,7 @@ import {
   type TextPage,
 } from "./preview-data.js";
 import { PreviewSelectionBar } from "./preview-selection-bar.js";
+import { PasswordPrompt } from "./preview-password.js";
 import {
   FIT,
   STAGE_KEY_STEP,
@@ -537,28 +539,60 @@ function PageControls({
 }
 
 /**
+ * The worker round for an Office file (0.36): asks for the result, and for
+ * a password when the file is locked. `unlock` sends only the password, as
+ * the worker kept the bytes it fetched.
+ */
+function useOfficeResult<T>(op: "docx" | "xlsx" | "pptx", url: string, name: string, onFail: OnFail, accept: (value: unknown) => T | null) {
+  const [value, setValue] = useState<T | null>(null);
+  const [lock, setLock] = useState<{ incorrect: boolean } | null>(null);
+  const client = useRef<ReturnType<typeof previewClient> | null>(null);
+  const acceptRef = useRef(accept);
+  acceptRef.current = accept;
+
+  useEffect(() => {
+    setValue(null);
+    setLock(null);
+    const worker = previewClient((msg) => {
+      if (msg.type === "password") setLock({ incorrect: msg.incorrect });
+      else if (msg.type === "result") {
+        const next = acceptRef.current(msg.value);
+        if (next === null) return;
+        setValue(next);
+        worker.close();
+      } else if (msg.type === "error") {
+        worker.close();
+        onFail(msg.message);
+      }
+    });
+    client.current = worker;
+    worker.send({ op, url, name });
+    return () => {
+      worker.close();
+      client.current = null;
+    };
+  }, [op, url, name, onFail]);
+
+  const unlock = useCallback((password: string) => {
+    setLock(null);
+    client.current?.send({ op: "unlock", password });
+  }, []);
+  const prompt = lock ? (
+    <div className="mv-doc mv-doc--structured">
+      <PasswordPrompt incorrect={lock.incorrect} onSubmit={unlock} />
+    </div>
+  ) : null;
+  return { value, prompt };
+}
+
+/**
  * Word (.docx) preview: fetches bounded bytes in the worker and renders Word
  * pages into calm Dalin #1c1c1c chrome with docx-preview.
  */
 export function DocxDoc({ url, name, onFail }: { url: string; name: string; onFail: OnFail }) {
-  const [blob, setBlob] = useState<Blob | null>(null);
+  const { value: blob, prompt } = useOfficeResult("docx", url, name, onFail, (v) => (v instanceof Blob ? v : null));
   const hostRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setBlob(null);
-    const client = previewClient((msg) => {
-      if (msg.type === "result" && msg.value instanceof Blob) {
-        setBlob(msg.value);
-        client.close();
-      } else if (msg.type === "error") {
-        client.close();
-        onFail(msg.message);
-      }
-    });
-    client.send({ op: "docx", url, name });
-    return () => client.close();
-  }, [url, name, onFail]);
 
   useEffect(() => {
     const container = hostRef.current;
@@ -586,6 +620,7 @@ export function DocxDoc({ url, name, onFail }: { url: string; name: string; onFa
     };
   }, [blob, onFail]);
 
+  if (prompt) return prompt;
   return (
     <div className="mv-doc mv-doc--structured">
       {!blob && <div className="mv-doc-note">Loading document…</div>}
@@ -613,28 +648,12 @@ export function excelColumnLabel(index: number): string {
  * Spreadsheet (.xlsx) preview with sheet tabs and paged cells.
  */
 export function XlsxDoc({ url, name, onFail }: { url: string; name: string; onFail: OnFail }) {
-  const [sheets, setSheets] = useState<Sheet[] | null>(null);
+  const { value: sheets, prompt } = useOfficeResult("xlsx", url, name, onFail, (v) => (Array.isArray(v) ? (v as Sheet[]) : null));
   const [active, setActive] = useState(0);
   const [start, setStart] = useState(0);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    setSheets(null);
-    setActive(0);
-    setStart(0);
-    const client = previewClient((msg) => {
-      if (msg.type === "result" && Array.isArray(msg.value)) {
-        setSheets(msg.value as Sheet[]);
-        client.close();
-      } else if (msg.type === "error") {
-        client.close();
-        onFail(msg.message);
-      }
-    });
-    client.send({ op: "xlsx", url, name });
-    return () => client.close();
-  }, [url, name, onFail]);
-
+  if (prompt) return prompt;
   if (!sheets) return <div className="mv-doc-note">Loading spreadsheet…</div>;
   if (sheets.length === 0) return <div className="mv-doc-note">No sheets in this workbook</div>;
 
@@ -719,25 +738,9 @@ export function XlsxDoc({ url, name, onFail }: { url: string; name: string; onFa
  * for embedded slide images.
  */
 export function PptxDoc({ url, name, onFail }: { url: string; name: string; onFail: OnFail }) {
-  const [slides, setSlides] = useState<Slide[] | null>(null);
+  const { value: slides, prompt } = useOfficeResult("pptx", url, name, onFail, (v) => (Array.isArray(v) ? (v as Slide[]) : null));
   const [index, setIndex] = useState(0);
   const stageRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setSlides(null);
-    setIndex(0);
-    const client = previewClient((msg) => {
-      if (msg.type === "result" && Array.isArray(msg.value)) {
-        setSlides(msg.value as Slide[]);
-        client.close();
-      } else if (msg.type === "error") {
-        client.close();
-        onFail(msg.message);
-      }
-    });
-    client.send({ op: "pptx", url, name });
-    return () => client.close();
-  }, [url, name, onFail]);
 
   const slide = slides?.[Math.min(index, Math.max(0, (slides?.length ?? 1) - 1))] ?? null;
 
@@ -756,6 +759,7 @@ export function PptxDoc({ url, name, onFail }: { url: string; name: string; onFa
     };
   }, [imageUrls]);
 
+  if (prompt) return prompt;
   if (!slides) return <div className="mv-doc-note">Loading presentation…</div>;
   if (!slide) return <div className="mv-doc-note">No slides in this presentation</div>;
 

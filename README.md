@@ -72,6 +72,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.35 to 0.36
+
+0.36 opens password-locked files in the preview, from the same T3 Code study. Until now a locked Word, Excel or PowerPoint file failed as if it were broken, and so did a locked PDF in drive's pdf.js pages.
+
+Office files need nothing: `<PreviewBody>` asks for the password on its own. An app that draws PDFs with pdf.js sets `task.onPassword` from `usePdfPassword()` and draws its `prompt` in place of the pages. See "A locked file" below.
+
 ## Moving an app from 0.34 to 0.35
 
 0.35 replaces the preview's image zoom, from the same T3 Code study (the zoom half of "Mark up a photo"). Until now the image view scaled by 1.15 a step from its top left corner, so a zoomed photo slid away from the pointer.
@@ -2242,6 +2248,30 @@ A picture opens fitted to the stage and centred. Zoom keeps the point under the 
 Each new picture opens at the fit, and the stage keeps focus as the arrows step, so a held arrow walks the set. The pager shows "2 of 5" in the bar. The arithmetic is exported for an app that draws its own stage: `zoomAround`, `panBy`, `toggleZoom`, `wheelScale`, `stageKey` and `clampView`, with `STAGE_MAX_ZOOM` (8) and `STAGE_CLICK_ZOOM` (2).
 
 Markup is not here yet. It goes to a round of takes first.
+
+### A locked file
+
+A locked file opens to a short form in the middle of the preview: "This file needs a password.", a field and Unlock. A wrong try says "Incorrect password. Try again." in the family's red and puts the caret back in the field. The field clears after every try.
+
+The bytes are fetched once. A retry sends only the password to the worker, which kept them, and pdf.js keeps its own the same way.
+
+| Kind | How the kit knows | Who opens it |
+| --- | --- | --- |
+| Word, Excel, PowerPoint | The file is an OLE compound file holding `EncryptionInfo` and `EncryptedPackage` instead of a zip. | The kit's worker, for the agile encryption Office has written since 2010 and the standard encryption of Office 2007. Any other scheme says "This file's encryption isn't supported". |
+| PDF | Its trailer names an `/Encrypt` dictionary (`isEncryptedPdf`). | The app's pdf.js, through `usePdfPassword()`. The kit's own `<iframe>` leaves a locked PDF to the browser's viewer. |
+
+```tsx
+import { usePdfPassword } from "@dalin/kit/preview";
+
+const { prompt, onPassword } = usePdfPassword();
+// where the app opens the PDF:
+const task = pdfjs.getDocument({ data });
+task.onPassword = onPassword;
+// where it draws:
+return prompt ?? <Pages />;
+```
+
+`<PasswordPrompt incorrect onSubmit>` is the form alone, for a viewer the kit doesn't draw. `isEncryptedOffice(bytes)` and `isEncryptedPdf(bytes)` tell a locked file from a broken one. The decryption (`@noble/ciphers` and `@noble/hashes`, 12 KB gzipped with the kit's own code) loads in the worker only when a locked Office file opens.
 
 ## The dot
 

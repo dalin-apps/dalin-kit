@@ -4,6 +4,8 @@ import { useCallback, useState } from "react";
 import { DocxDoc, ImageDoc, PptxDoc, TextCsvMarkdownDoc, XlsxDoc, ZipDoc } from "./preview-doc-views.js";
 export { previewKind, comparable } from "./preview-kind.js";
 export * from "./image-stage.js";
+export { PasswordPrompt, usePdfPassword } from "./preview-password.js";
+export { isEncryptedOffice, isEncryptedPdf, PasswordError } from "./preview-lock.js";
 export function PreviewBody(props) {
     return _jsx(Content, { ...props }, JSON.stringify([props.url, props.kind, props.name]));
 }

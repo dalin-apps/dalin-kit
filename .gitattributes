@@ -4,3 +4,6 @@
 # dist/ is the committed build output (so the package installs from GitHub with
 # no build step). Treat it as generated: collapse it in diffs and PR reviews.
 dist/** linguist-generated=true
+
+# Test fixtures are bytes, byte for byte: a PDF looks like text to git.
+test/fixtures/** binary

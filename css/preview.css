@@ -449,3 +449,71 @@
     display: none;
   }
 }
+
+/* A locked file (0.36): one line, a field and Unlock, in the middle. */
+.mv-lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3, 12px);
+  padding: var(--s-4, 16px);
+}
+.mv-lock-line {
+  margin: 0;
+  font-size: 14px;
+  color: var(--dl-fg-muted, #b8b8b8);
+}
+.mv-lock-line[data-incorrect] {
+  color: var(--dl-danger-text, oklch(0.74 0.19 25));
+}
+.mv-lock-row {
+  display: flex;
+  gap: var(--s-2, 8px);
+  width: 100%;
+  max-width: 320px;
+}
+.mv-lock-field {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--dl-border-strong, #3d3d3d);
+  border-radius: var(--dl-r-control, 7px);
+  background: var(--dl-raised, #242424);
+  color: var(--dl-fg, #fff);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.mv-lock-field:focus-visible {
+  border-color: var(--dl-focus-ring, var(--dl-accent));
+}
+.mv-lock-button {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--dl-r-control, 7px);
+  background: var(--dl-accent, #6e56cf);
+  color: oklch(from var(--dl-accent, #6e56cf) clamp(0, (0.72 - l) * 1000, 1) 0 0);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.mv-lock-button:hover {
+  filter: brightness(0.9);
+}
+.mv-lock-button:active {
+  filter: brightness(0.83);
+}
+@media (max-width: 767px) {
+  .mv-lock-field,
+  .mv-lock-button {
+    height: 44px;
+    font-size: 16px;
+  }
+}
