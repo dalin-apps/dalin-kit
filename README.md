@@ -72,6 +72,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.41 to 0.42
+
+0.42 adds Reopen closed tab and previous searches, from the same T3 Code study (findings 3 and 14). Notes' page tabs and drive's folder tabs forget a tab the moment it closes, and calendar's desktop palette starts empty every time.
+
+For closed tabs, make one `createClosedViews()`, `remember` each tab as it closes, and give Reopen closed tab a palette action and a place in the tab's menu. For previous searches, make one `createSearchHistory()`, `remember` each search as it runs, and put `useSearchHistorySource` first in the palette's `sources`. `<CommandPalette>` now takes `query` and `onQueryChange`, so a history row can put its words back. See "Reopen closed tab" and "Previous searches" below.
+
 ## Moving an app from 0.40 to 0.41
 
 0.41 adds picking several rows and the motion a list makes after a change, from the same T3 Code study (proposal 4, "Pick several pages and act on them at once", "Build as drawn"). Notes' sidebar has no multi-select, and mail's Shift range replaces the whole set, so earlier Ctrl picks are lost.
@@ -2447,6 +2453,47 @@ The steps are pure and exported on their own: `toggleRow`, `selectRange`, `remov
 It is for notes' sidebar only. The owner limited row travel to that list ("Notes sidebar only", 2027-01-01), because drive's pick of 2026-11-25 says rows don't travel after a move. Mail, calendar and drive keep their lists still.
 
 It composes with `useShiftGuard` on the same list. A slide moves a row with a transform, which leaves the guard's `offsetTop` alone, and a fading clone takes no presses and is skipped when the motion reads its rows.
+
+## Reopen closed tab
+
+```tsx
+import { createClosedViews } from "@dalin/kit";
+
+const closedTabs = createClosedViews<{ trail: string[]; scroll: number }>({ storageKey: "notes:closed-tabs", isView });
+
+// As a tab closes:
+closedTabs.remember({ owner: page.id, target: tab.id, view: { trail, scroll } });
+
+// Reopen closed tab, from the palette or the tab's menu:
+closedTabs.reopen(
+  (entry) => (!pageExists(entry.owner) ? "gone" : isOpen(entry.target) ? "open" : !loaded ? "not-ready" : "ready"),
+  (entry) => openTab(entry.target, entry.view),
+);
+```
+
+The stack holds the last 20 closed views, newest first. Closing the same tab twice keeps one entry. A reopen walks from the newest: it drops an entry whose owner is gone or that is already open, skips one that is not restorable yet (its owner still loading) and keeps it for later, and restores the first it can, taking it off the stack. `reopen` returns false when nothing could come back.
+
+With `storageKey` the stack is kept in localStorage, and `isView` checks each stored view as it loads. `planReopen` and `pushClosed` are the pure parts.
+
+A browser keeps Ctrl+Shift+T for itself, so the command needs a palette action and a place in the tab's menu. Its key, if any, goes in the app's shortcut table.
+
+## Previous searches
+
+```tsx
+import { createSearchHistory } from "@dalin/kit";
+import { CommandPalette, useSearchHistorySource } from "@dalin/kit/components";
+
+const searches = createSearchHistory("calendar:searches");
+
+const [query, setQuery] = useState("");
+const history = useSearchHistorySource(searches, { restore: setQuery });
+const sources = useMemo(() => [history, events], [history, events]);
+
+<CommandPalette query={query} onQueryChange={setQuery} sources={sources} />
+// and wherever a search runs: searches.remember(query)
+```
+
+When search opens with nothing typed, "Recent searches" offers the last 10 queries, newest first, with Clear search history at the end. Picking one puts it back in the field and the palette stays open on its results. Once a word is typed the group steps aside. The history lives in localStorage and follows other tabs. `rememberQuery` and `readQueries` are the pure parts, and `searchHistorySource` builds the group without the hook.
 
 ## The dot
 

@@ -30,4 +30,6 @@ export * from "./media-copy.js";
 export * from "./settings-search.js";
 export * from "./row-selection.js";
 export * from "./list-motion.js";
+export * from "./closed-views.js";
+export * from "./search-history.js";
 //# sourceMappingURL=index.js.map
