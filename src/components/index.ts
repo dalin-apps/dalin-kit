@@ -181,6 +181,7 @@ export * from "./saved-views-menu.js";
 export * from "./selection-toolbar.js";
 export * from "./context-chip.js";
 export * from "./table-copy-menu.js";
+export * from "./copy-actions.js";
 export * from "./settings-feedback.js";
 export { MenuSearchInput, type MenuSearchInputProps } from "./menu.js";
 export {

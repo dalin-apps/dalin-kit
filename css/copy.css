@@ -1,0 +1,60 @@
+/* Copy image, Copy video frame and Copy file (0.38).
+
+   .dl-copy-button   An icon with no box behind it, at rest, on hover or on
+                     press. It turns to a check for 1.2s after a copy works.
+   .dl-anchored-toast  The one-line toast on the control whose copy failed:
+                     the toast's frosted glass tinted in the family's red,
+                     above the control, or below it at the top of the window.
+
+   Cascade. Every rule here is in the cascade layer `dalin` (see menu.css). */
+@layer dalin {
+  .dl-copy-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--dl-fg-muted);
+    cursor: pointer;
+  }
+  .dl-copy-button:hover,
+  .dl-copy-button[data-copied] {
+    color: var(--dl-fg);
+  }
+  .dl-copy-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .dl-copy-button:disabled:hover {
+    color: var(--dl-fg-muted);
+  }
+  .dl-copy-button:focus-visible {
+    outline: 2px solid var(--dl-focus-ring);
+    outline-offset: 1px;
+    border-radius: var(--dl-r-control, 7px);
+  }
+  .dl-anchored-toast {
+    position: fixed;
+    z-index: var(--dl-z-tooltip, 95);
+    max-width: min(320px, calc(100vw - 24px));
+    padding: 6px 12px;
+    overflow: hidden;
+    border: 1px solid oklch(0.60 0.20 25 / 0.36);
+    border-radius: var(--dl-r-control, 7px);
+    background: linear-gradient(oklch(0.60 0.20 25 / 0.22), oklch(0.60 0.20 25 / 0.22)), var(--dl-overlay, rgb(32 32 32 / 0.72));
+    backdrop-filter: var(--dl-overlay-blur, blur(16px) saturate(1.5));
+    box-shadow: var(--dl-overlay-shadow, 0 12px 32px -8px rgb(0 0 0 / 0.55));
+    color: var(--dl-fg, #fff);
+    font: 500 13px/1.3 var(--dl-font, inherit);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+  }
+  .dl-anchored-toast[data-side="bottom"] {
+    transform: translate(-50%, 0);
+  }
+}

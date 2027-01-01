@@ -72,6 +72,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.37 to 0.38
+
+0.38 adds Copy image, Copy video frame and Copy file, from the same T3 Code study ("Copy an image, or the frame a video is on"). Drive, mail and notes show pictures and videos, and none of them could put one on the clipboard.
+
+Import `@dalin/kit/copy.css`, mount `<AnchoredToasts />` once beside the `<Toaster>`, and put the rows in the app's own menus. See "Copying a picture, a frame or a file" below.
+
 ## Moving an app from 0.36 to 0.37
 
 0.37 adds every preview kind T3 Code has that the kit lacked (the owner's pick: "All of T3's kinds, sqlite and notebooks included"). Until now anything past the nine kinds got "This kind of file has no preview".
@@ -2301,6 +2307,41 @@ return prompt ?? <Pages />;
 ```
 
 `<PasswordPrompt incorrect onSubmit>` is the form alone, for a viewer the kit doesn't draw. `isEncryptedOffice(bytes)` and `isEncryptedPdf(bytes)` tell a locked file from a broken one. The decryption (`@noble/ciphers` and `@noble/hashes`, 12 KB gzipped with the kit's own code) loads in the worker only when a locked Office file opens.
+
+## Copying a picture, a frame or a file
+
+```tsx
+import { AnchoredToasts, CopyButton, CopyFileItem, CopyImageItem, CopyVideoFrameItem } from "@dalin/kit/components";
+import { copyImage } from "@dalin/kit";
+import "@dalin/kit/copy.css";
+
+// Once, beside the Toaster:
+<AnchoredToasts />
+
+// In the app's own menu:
+<MenuContent>
+  <CopyImageItem src={file.url} />
+  <CopyVideoFrameItem video={videoRef.current} />
+  <CopyFileItem src={file.url} type={file.type} />
+</MenuContent>
+
+// A button:
+<CopyButton label="Copy image" copy={() => copyImage(file.url)} />
+```
+
+Copy image writes a PNG: a PNG goes as it is, and any other picture is drawn once first. Copy video frame draws the frame the video is on. Copy file writes what a browser's clipboard can hold (PNG, text, and on Chrome SVG), turns any other picture into a PNG, and refuses anything else.
+
+A copy that works turns `<CopyButton>`'s icon to a check for 1.2s, with no toast, as drive's copy button has since 2026-11-25. A menu row shows nothing, since the menu closing says the pick landed. A copy that fails shows a one-line toast on the control that failed: the button, or the trigger of the menu the row was in. It wears the toast's glass tinted in the family's red and stays 2.4s. `showAnchoredToast(element, message)` puts one anywhere.
+
+| Failure | The toast |
+| --- | --- |
+| The page isn't secure, or the browser has no `ClipboardItem` | Copying needs a secure page, download it instead |
+| A kind the clipboard can't hold | This kind of file can't be copied, download it instead |
+| Another site's picture or video without CORS | This site doesn't allow copying the picture |
+| A picture past 64 megapixels | Too large to copy, download it instead |
+| The fetch failed | The file didn't load (HTTP 404) |
+
+The rows disable themselves where the copy can't work: Copy image and Copy file on a page without the clipboard, and Copy video frame until the video has a frame it may draw (`canCopyVideoFrame`). The helpers under them are in `@dalin/kit`: `copyImage`, `copyVideoFrame`, `copyFile`, `readMediaBlob` and `drawPng`. Each throws a `CopyError` whose message is the toast's line.
 
 ## The dot
 
