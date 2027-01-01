@@ -114,19 +114,35 @@
   border-bottom: 1px solid var(--divider);
 }
 
-/* Image inspection stage */
-.mv-img-wrap {
+/* Image inspection stage (0.35): the picture is drawn fitted and centred,
+   then moved and scaled around its centre. Nothing scrolls: a drag pans. */
+.mv-img-stage {
   position: relative;
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--s-3);
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
+  outline: none;
 }
-.mv-img-wrap.is-zoomed {
-  display: block;
+.mv-img-stage:focus-visible {
+  outline: 2px solid var(--dl-focus-ring, var(--dl-accent));
+  outline-offset: -2px;
+}
+.mv-img-stage[data-zoomed] {
+  cursor: grab;
+}
+.mv-img-stage[data-dragging] {
+  cursor: grabbing;
+}
+.mv-img-stage .mv-doc-img {
+  transform-origin: center;
+  will-change: transform;
 }
 
 /* Paged text lines */

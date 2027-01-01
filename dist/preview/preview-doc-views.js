@@ -9,17 +9,8 @@ import { previewKind } from "./preview-kind.js";
 import { previewClient } from "./preview-client.js";
 import { archiveChildren, PAGE_ROWS, } from "./preview-data.js";
 import { PreviewSelectionBar } from "./preview-selection-bar.js";
+import { FIT, STAGE_KEY_STEP, STAGE_MAX_ZOOM, fittedSize, panBy, stageKey, toggleZoom, wheelScale, zoomAround, zoomLabel, } from "./image-stage.js";
 const FALLBACK_IMAGE_RE = /\.(hei[cf]|tiff?)$/i;
-const MIN_ZOOM = 0.25;
-const MAX_ZOOM = 4;
-function clampZoom(z) {
-    return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 100) / 100));
-}
-function pinchDistance(touches) {
-    const dx = touches[0].clientX - touches[1].clientX;
-    const dy = touches[0].clientY - touches[1].clientY;
-    return Math.hypot(dx, dy);
-}
 function useImageFallback(url, name, onFail) {
     const [src, setSrc] = useState(url);
     const [decoding, setDecoding] = useState(false);
@@ -71,51 +62,182 @@ function useImageFallback(url, name, onFail) {
     };
     return { src, decoding, handleError };
 }
-function useImageZoom(resetKey) {
-    const [zoom, setZoom] = useState("fit");
-    const pinchRef = useRef(null);
+/** Whether a stage had focus last: a new picture in a set takes it back. */
+let stageHadFocus = false;
+/**
+ * The stage's zoom and pan (0.35): the point under the pointer stays put,
+ * pinch and Ctrl+wheel go to 8x, a click toggles the fit and 2x, a drag
+ * pans once zoomed, and + - 0 Enter Space and the arrows work from the
+ * keys. The view goes back to the fit for each new picture.
+ */
+function useImageStage(resetKey, onStep) {
+    const stageRef = useRef(null);
+    const [view, setView] = useState(FIT);
+    const [natural, setNatural] = useState({ width: 0, height: 0 });
+    const viewRef = useRef(view);
+    viewRef.current = view;
+    const drag = useRef(null);
+    const pinch = useRef(null);
+    const touches = useRef(new Map());
+    const suppressClick = useRef(false);
+    useEffect(() => setView(FIT), [resetKey]);
+    // Stepping through a set draws a new stage. If the last one had focus,
+    // this one takes it, so the arrows keep working.
     useEffect(() => {
-        setZoom("fit");
-    }, [resetKey]);
-    const stepZoom = (delta) => setZoom((prev) => clampZoom((prev === "fit" ? 1 : prev) + delta));
-    const toggleFit = () => setZoom((prev) => (prev === "fit" ? 1 : "fit"));
-    const onWheel = (e) => {
-        if (!e.ctrlKey && !e.metaKey)
-            return;
-        e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-        setZoom((prev) => clampZoom((prev === "fit" ? 1 : prev) * factor));
+        const el = stageRef.current;
+        if (el && stageHadFocus && (!document.activeElement || document.activeElement === document.body))
+            el.focus({ preventScroll: true });
+    }, []);
+    const measure = () => {
+        // The picture's own box: the stage inside its padding. A transform
+        // leaves clientWidth alone.
+        const el = stageRef.current?.querySelector("img") ?? stageRef.current;
+        const stage = { width: el?.clientWidth ?? 0, height: el?.clientHeight ?? 0 };
+        return { stage, fitted: fittedSize(natural, stage) };
     };
-    const onTouchStart = (e) => {
-        if (e.touches.length === 2) {
-            pinchRef.current = { dist: pinchDistance(e.touches), start: zoom === "fit" ? 1 : zoom };
+    /** A client point, from the stage's centre. */
+    const fromCentre = (clientX, clientY) => {
+        const box = stageRef.current?.getBoundingClientRect();
+        if (!box)
+            return { x: 0, y: 0 };
+        return { x: clientX - (box.left + box.width / 2), y: clientY - (box.top + box.height / 2) };
+    };
+    const zoomTo = (scale, point) => {
+        const { stage, fitted } = measure();
+        setView((prev) => zoomAround(prev, scale, fitted, stage, point));
+    };
+    // Ctrl+wheel and a trackpad pinch, which arrives as one. React's wheel
+    // handler is passive and can't keep the browser from zooming the page.
+    useEffect(() => {
+        const el = stageRef.current;
+        if (!el)
+            return;
+        const onWheel = (event) => {
+            if (!(event.ctrlKey || event.metaKey) || event.deltaY === 0)
+                return;
+            event.preventDefault();
+            const { stage, fitted } = measure();
+            const point = fromCentre(event.clientX, event.clientY);
+            setView((prev) => zoomAround(prev, wheelScale(prev.scale, event.deltaY, event.deltaMode, el.clientHeight), fitted, stage, point));
+        };
+        el.addEventListener("wheel", onWheel, { passive: false });
+        return () => el.removeEventListener("wheel", onWheel);
+    });
+    const onPointerDown = (event) => {
+        suppressClick.current = false;
+        if (event.pointerType === "touch") {
+            touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (touches.current.size === 2) {
+                const [a, b] = [...touches.current.values()];
+                pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: fromCentre((a.x + b.x) / 2, (a.y + b.y) / 2), view: viewRef.current };
+                drag.current = null;
+                return;
+            }
         }
-    };
-    const onTouchMove = (e) => {
-        if (e.touches.length !== 2 || !pinchRef.current)
+        if (viewRef.current.scale <= 1 || (event.pointerType === "mouse" && event.button !== 0))
             return;
-        const ratio = pinchDistance(e.touches) / Math.max(1, pinchRef.current.dist);
-        setZoom(clampZoom(pinchRef.current.start * ratio));
+        drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+        event.currentTarget.setPointerCapture?.(event.pointerId);
     };
-    const onTouchEnd = () => {
-        pinchRef.current = null;
+    const onPointerMove = (event) => {
+        if (event.pointerType === "touch")
+            touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        const { stage, fitted } = measure();
+        if (pinch.current && touches.current.size === 2) {
+            const [a, b] = [...touches.current.values()];
+            const start = pinch.current;
+            const mid = fromCentre((a.x + b.x) / 2, (a.y + b.y) / 2);
+            const zoomed = zoomAround(start.view, (start.view.scale * Math.hypot(a.x - b.x, a.y - b.y)) / Math.max(1, start.dist), fitted, stage, start.mid);
+            setView(panBy(zoomed, mid.x - start.mid.x, mid.y - start.mid.y, fitted, stage));
+            suppressClick.current = true;
+            return;
+        }
+        const held = drag.current;
+        if (!held || held.id !== event.pointerId)
+            return;
+        const dx = event.clientX - held.x;
+        const dy = event.clientY - held.y;
+        if (!held.moved && Math.hypot(dx, dy) < 3)
+            return;
+        held.moved = true;
+        suppressClick.current = true;
+        held.x = event.clientX;
+        held.y = event.clientY;
+        setView((prev) => panBy(prev, dx, dy, fitted, stage));
     };
-    return { zoom, stepZoom, toggleFit, onWheel, onTouchStart, onTouchMove, onTouchEnd };
+    const onPointerEnd = (event) => {
+        touches.current.delete(event.pointerId);
+        if (touches.current.size < 2)
+            pinch.current = null;
+        if (drag.current?.id === event.pointerId)
+            drag.current = null;
+    };
+    const onClick = (event) => {
+        // A drag or a pinch ends in a click, which must not zoom.
+        if (suppressClick.current || event.detail > 1)
+            return;
+        const { stage, fitted } = measure();
+        const point = fromCentre(event.clientX, event.clientY);
+        setView((prev) => toggleZoom(prev, fitted, stage, point));
+    };
+    const onKeyDown = (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented)
+            return;
+        const { stage, fitted } = measure();
+        const result = stageKey(event.key, viewRef.current, fitted, stage);
+        if (!result)
+            return;
+        event.preventDefault();
+        if ("step" in result)
+            onStep(result.step);
+        else if (!(event.repeat && (event.key === "Enter" || event.key === " ")))
+            setView(result.view);
+    };
+    return {
+        stageRef,
+        view,
+        dragging: drag.current?.moved ?? false,
+        setNatural,
+        zoomIn: () => zoomTo(viewRef.current.scale * STAGE_KEY_STEP),
+        zoomOut: () => zoomTo(viewRef.current.scale / STAGE_KEY_STEP),
+        toggle: () => {
+            const { stage, fitted } = measure();
+            setView((prev) => toggleZoom(prev, fitted, stage));
+        },
+        handlers: {
+            onPointerDown,
+            onPointerMove,
+            onPointerUp: onPointerEnd,
+            onPointerCancel: onPointerEnd,
+            onClick,
+            onKeyDown,
+            onFocus: () => (stageHadFocus = true),
+            onBlur: () => (stageHadFocus = false),
+        },
+    };
 }
 /**
- * Image preview with fit / 100% / Ctrl-wheel & pinch zoom and lazy worker
- * fallback for HEIC and TIFF when native browser decoding fails.
+ * The image preview: a stage that zooms where you point, with the lazy
+ * worker decode for HEIC and TIFF when the browser can't draw one. With a
+ * `set`, the side arrows and the pager step through its pictures.
  */
-export function ImageDoc({ url, name, onFail }) {
+export function ImageDoc({ url, name, onFail, set }) {
     const { src, decoding, handleError } = useImageFallback(url, name, onFail);
-    const { zoom, stepZoom, toggleFit, onWheel, onTouchStart, onTouchMove, onTouchEnd } = useImageZoom(url);
-    const zoomLabel = zoom === "fit" ? "Fit" : `${Math.round(zoom * 100)}%`;
-    return (_jsxs("div", { className: "mv-doc mv-doc--image", onWheel: onWheel, onTouchStart: onTouchStart, onTouchMove: onTouchMove, onTouchEnd: onTouchEnd, children: [_jsxs("div", { className: "mv-doc-bar", role: "toolbar", "aria-label": "Image zoom", children: [_jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Zoom out", onClick: () => stepZoom(-0.25), disabled: zoom !== "fit" && zoom <= MIN_ZOOM, children: _jsx(ZoomOut, { "aria-hidden": true }) }), _jsx("button", { type: "button", className: "mv-doc-btn mv-doc-btn--label", "aria-label": zoom === "fit" ? "Actual size (100%)" : "Fit to window", onClick: toggleFit, children: zoomLabel }), _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Zoom in", onClick: () => stepZoom(0.25), disabled: zoom !== "fit" && zoom >= MAX_ZOOM, children: _jsx(ZoomIn, { "aria-hidden": true }) })] }), _jsx("div", { className: zoom === "fit" ? "mv-img-wrap is-fit" : "mv-img-wrap is-zoomed", children: decoding ? (_jsx("div", { className: "mv-doc-note", children: "Decoding image\u2026" })) : (
+    const count = set?.items.length ?? 0;
+    const step = (dir) => {
+        if (!set || count < 2)
+            return;
+        const next = set.index + dir;
+        if (next >= 0 && next < count)
+            set.onIndexChange(next);
+    };
+    const stage = useImageStage(url, step);
+    const { view } = stage;
+    const zoomed = view.scale > 1;
+    return (_jsxs("div", { className: "mv-doc mv-doc--image", children: [_jsxs("div", { className: "mv-doc-bar", role: "toolbar", "aria-label": "Image zoom", children: [set && count > 1 ? (_jsxs("span", { className: "mv-doc-pager", children: [_jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Previous image", onClick: () => step(-1), disabled: set.index <= 0, children: _jsx(ChevronLeft, { "aria-hidden": true }) }), _jsxs("span", { className: "mv-doc-pager-label", children: [set.index + 1, " of ", count] }), _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Next image", onClick: () => step(1), disabled: set.index >= count - 1, children: _jsx(ChevronRight, { "aria-hidden": true }) })] })) : null, _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Zoom out", onClick: stage.zoomOut, disabled: !zoomed, children: _jsx(ZoomOut, { "aria-hidden": true }) }), _jsx("button", { type: "button", className: "mv-doc-btn mv-doc-btn--label", "aria-label": zoomed ? "Fit to window" : "Zoom to 200%", onClick: stage.toggle, children: zoomLabel(view) }), _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Zoom in", onClick: stage.zoomIn, disabled: view.scale >= STAGE_MAX_ZOOM, children: _jsx(ZoomIn, { "aria-hidden": true }) })] }), _jsx("div", { ref: stage.stageRef, className: "mv-img-stage", role: "region", tabIndex: 0, "aria-label": `${name}, zoomable image`, "aria-description": "Click to zoom in or back to fit. Pinch or Ctrl+scroll to zoom, drag to pan. Plus and minus zoom, 0 fits.", "data-zoomed": zoomed ? "" : undefined, "data-dragging": stage.dragging ? "" : undefined, ...stage.handlers, children: decoding ? (_jsx("div", { className: "mv-doc-note", children: "Decoding image\u2026" })) : (
                 // Same-origin, signed, or decoded blob URL, which next/image cannot optimize.
                 // eslint-disable-next-line @next/next/no-img-element
-                _jsx("img", { className: "mv-doc-img", src: src, alt: name, onError: handleError, style: zoom === "fit"
-                        ? undefined
-                        : { width: "auto", height: "auto", maxWidth: "none", maxHeight: "none", transform: `scale(${zoom})`, transformOrigin: "top left" } })) })] }));
+                _jsx("img", { className: "mv-doc-img", src: src, alt: name, draggable: false, onError: handleError, onLoad: (event) => stage.setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight }), style: zoomed ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` } : undefined })) })] }));
 }
 function formatTextMeta(kind, isMarkdownView, page) {
     const parts = [];
