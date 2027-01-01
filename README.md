@@ -72,6 +72,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.40 to 0.41
+
+0.41 adds picking several rows and the motion a list makes after a change, from the same T3 Code study (proposal 4, "Pick several pages and act on them at once", "Build as drawn"). Notes' sidebar has no multi-select, and mail's Shift range replaces the whole set, so earlier Ctrl picks are lost.
+
+Notes' sidebar takes both. Mail takes only the selection, in place of its own Shift range. See "Picking several rows" below.
+
 ## Moving an app from 0.39 to 0.40
 
 0.40 adds the plumbing for searching single settings, from the same T3 Code study (proposal 2, "Search for one setting", "Build as drawn"). None of the four apps can search its settings, and calendar has 16 pages of them.
@@ -2417,6 +2423,30 @@ Each app supplies its own registry; the kit holds the matching, the field and th
 - The field sits on top of the rail with its icon in the rail's 28px icon slot (`--dl-settings-search-icon-slot`). Typing swaps the rail for the results, each with its page under it. Up, Down and Enter pick; Escape clears the field first. Nothing matching says "No setting matches “…”" on one line.
 - A pick clears the field and calls `onPick`, which switches the page. Then `revealSetting(entry)` opens the folded group the row hides in, waits for the row to draw, scrolls it to the middle, focuses it with no ring and tints it in the app's accent at 22%, held a moment and faded back over about a second. There is no ring pulse, which would add a line. Under reduced motion the row takes focus with no tint.
 - `<SettingsFold>` is a folded group with a chevron and a summary while folded. An app's own fold can listen for `SETTINGS_FOLD_OPEN_EVENT` on an element marked `data-settings-fold` instead.
+
+## Picking several rows
+
+```tsx
+import { createRowSelection, useListMotion, useShiftGuard } from "@dalin/kit";
+
+const picks = createRowSelection();
+
+// In the list:
+const selection = useSyncExternalStore(picks.subscribe, picks.get);
+<li onClick={(event) => picks.click(page.id, event, order, openId, isMac) || openPage(page.id)} data-selected={selection.selected.has(page.id)} />
+```
+
+Ctrl (Cmd on a Mac) on a row adds it or takes it out. Shift selects from the anchor to the row, in the list's order. A new Shift range replaces only what the last range added, so rows picked with Ctrl stay picked. When a selection starts from nothing, the open row joins it, since it already looks picked. `click` returns false for a plain click, which the app opens as before.
+
+The steps are pure and exported on their own: `toggleRow`, `selectRange`, `removeRows` (for rows archived or deleted) and `clickRow`. The browser selects text on a Shift press, so a list that takes Shift clicks sets `user-select: none` on its rows.
+
+### Rows that slide into place
+
+`useListMotion(listRef)` (or `createListMotion(list)` and its `update()` after each commit) slides every row that moved over 150ms, starting at most 40px from its new place, and fades a clone of a removed row where it stood. Nothing animates offscreen (past 100px either side of the viewport) or under reduced motion. The list must be positioned, as the shift guard's is.
+
+It is for notes' sidebar only. The owner limited row travel to that list ("Notes sidebar only", 2027-01-01), because drive's pick of 2026-11-25 says rows don't travel after a move. Mail, calendar and drive keep their lists still.
+
+It composes with `useShiftGuard` on the same list. A slide moves a row with a transform, which leaves the guard's `offsetTop` alone, and a fading clone takes no presses and is skipped when the motion reads its rows.
 
 ## The dot
 
