@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useState, type ReactNode } from "react";
-import { DocxDoc, ImageDoc, PptxDoc, TextCsvMarkdownDoc, XlsxDoc, ZipDoc } from "./preview-doc-views.js";
+import { DocxDoc, ImageDoc, PptxDoc, TextCsvMarkdownDoc, XlsxDoc, ZipDoc, type ImageSet } from "./preview-doc-views.js";
 import type { PreviewKind } from "./preview-kind.js";
 export { previewKind, comparable, type PreviewKind } from "./preview-kind.js";
+export type { ImageSet } from "./preview-doc-views.js";
+export * from "./image-stage.js";
 
 type Props = {
   kind: PreviewKind;
@@ -10,12 +12,14 @@ type Props = {
   name: string;
   fallback?: ReactNode;
   pdf?: (url: string, onFail: (reason: string | true) => void) => ReactNode;
+  /** The pictures an image steps through with the side arrows and the pager (0.35). */
+  imageSet?: ImageSet;
 };
 export function PreviewBody(props: Props) {
   return <Content key={JSON.stringify([props.url, props.kind, props.name])} {...props} />;
 }
 
-function Content({ kind, url, name, fallback, pdf }: Props) {
+function Content({ kind, url, name, fallback, pdf, imageSet }: Props) {
   const [failure, setFailure] = useState<string | true | null>(null);
   const onFail = useCallback((reason: string | true) => setFailure(reason), []);
   if (failure)
@@ -25,7 +29,7 @@ function Content({ kind, url, name, fallback, pdf }: Props) {
   const source = { url, name, onFail };
   switch (kind) {
     case "image":
-      return <ImageDoc {...source} />;
+      return <ImageDoc {...source} set={imageSet} />;
     case "pdf":
       return pdf ? pdf(url, onFail) : <iframe title={name} sandbox="" src={url} className="mv-doc" />;
     case "text":

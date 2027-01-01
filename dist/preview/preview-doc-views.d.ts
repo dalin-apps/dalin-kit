@@ -1,14 +1,25 @@
 import { type ReactNode } from "react";
 import { type PreviewKind } from "./preview-kind.js";
 type OnFail = (message: string | true) => void;
+/** A set of pictures the stage steps through with the side arrows and the pager. */
+export type ImageSet = {
+    items: ReadonlyArray<{
+        url: string;
+        name: string;
+    }>;
+    index: number;
+    onIndexChange: (index: number) => void;
+};
 /**
- * Image preview with fit / 100% / Ctrl-wheel & pinch zoom and lazy worker
- * fallback for HEIC and TIFF when native browser decoding fails.
+ * The image preview: a stage that zooms where you point, with the lazy
+ * worker decode for HEIC and TIFF when the browser can't draw one. With a
+ * `set`, the side arrows and the pager step through its pictures.
  */
-export declare function ImageDoc({ url, name, onFail }: {
+export declare function ImageDoc({ url, name, onFail, set }: {
     url: string;
     name: string;
     onFail: OnFail;
+    set?: ImageSet;
 }): import("react").JSX.Element;
 /**
  * Worker-backed large text, CSV/TSV, and Markdown preview.
