@@ -11,6 +11,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   ArrowLeft,
@@ -20,6 +21,7 @@ import {
   FileText,
   Folder,
   Image as ImageIcon,
+  Pencil,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -54,6 +56,7 @@ import {
   type Size,
   type StageView,
 } from "./image-stage.js";
+import { MarkupBar, MarkupLayer, useMarkup, type Markup, type MarkupDone } from "./image-markup-view.js";
 
 type OnFail = (message: string | true) => void;
 
@@ -126,7 +129,7 @@ let stageHadFocus = false;
  * keys. The view goes back to the fit for each new picture.
  */
 
-function useImageStage(resetKey: string, onStep: (dir: -1 | 1) => void) {
+function useImageStage(resetKey: string, onStep: (dir: -1 | 1) => void, lockedRef: { readonly current: boolean }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [view, setView] = useState<StageView>(FIT);
   const [natural, setNatural] = useState<Size>({ width: 0, height: 0 });
@@ -171,6 +174,7 @@ function useImageStage(resetKey: string, onStep: (dir: -1 | 1) => void) {
     const onWheel = (event: WheelEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.deltaY === 0) return;
       event.preventDefault();
+      if (lockedRef.current) return;
       const { stage, fitted } = measure();
       const point = fromCentre(event.clientX, event.clientY);
       setView((prev) => zoomAround(prev, wheelScale(prev.scale, event.deltaY, event.deltaMode, el.clientHeight), fitted, stage, point));
@@ -181,6 +185,7 @@ function useImageStage(resetKey: string, onStep: (dir: -1 | 1) => void) {
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     suppressClick.current = false;
+    if (lockedRef.current) return;
     if (event.pointerType === "touch") {
       touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (touches.current.size === 2) {
@@ -195,6 +200,7 @@ function useImageStage(resetKey: string, onStep: (dir: -1 | 1) => void) {
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (lockedRef.current) return;
     if (event.pointerType === "touch") touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const { stage, fitted } = measure();
     if (pinch.current && touches.current.size === 2) {
@@ -224,13 +230,13 @@ function useImageStage(resetKey: string, onStep: (dir: -1 | 1) => void) {
   };
   const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     // A drag or a pinch ends in a click, which must not zoom.
-    if (suppressClick.current || event.detail > 1) return;
+    if (lockedRef.current || suppressClick.current || event.detail > 1) return;
     const { stage, fitted } = measure();
     const point = fromCentre(event.clientX, event.clientY);
     setView((prev) => toggleZoom(prev, fitted, stage, point));
   };
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+    if (lockedRef.current || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
     const { stage, fitted } = measure();
     const result = stageKey(event.key, viewRef.current, fitted, stage);
     if (!result) return;
@@ -243,7 +249,9 @@ function useImageStage(resetKey: string, onStep: (dir: -1 | 1) => void) {
     stageRef,
     view,
     dragging: drag.current?.moved ?? false,
+    natural,
     setNatural,
+    fit: () => setView(FIT),
     zoomIn: () => zoomTo(viewRef.current.scale * STAGE_KEY_STEP),
     zoomOut: () => zoomTo(viewRef.current.scale / STAGE_KEY_STEP),
     toggle: () => {
@@ -263,81 +271,190 @@ function useImageStage(resetKey: string, onStep: (dir: -1 | 1) => void) {
   };
 }
 
+/** The zoom bar: the pager for a set, zoom out, the fit or the zoom, zoom in, and Mark up when the app takes a copy. */
+function ZoomBar({
+  view,
+  stage,
+  set,
+  step,
+  onMarkUp,
+}: {
+  view: StageView;
+  stage: Pick<ReturnType<typeof useImageStage>, "zoomIn" | "zoomOut" | "toggle">;
+  set?: ImageSet;
+  step: (dir: -1 | 1) => void;
+  onMarkUp?: () => void;
+}) {
+  const zoomed = view.scale > 1;
+  const count = set?.items.length ?? 0;
+  return (
+    <>
+      {set && count > 1 ? (
+        <span className="mv-doc-pager">
+          <button type="button" className="mv-doc-btn" aria-label="Previous image" onClick={() => step(-1)} disabled={set.index <= 0}>
+            <ChevronLeft aria-hidden />
+          </button>
+          <span className="mv-doc-pager-label">
+            {set.index + 1} of {count}
+          </span>
+          <button type="button" className="mv-doc-btn" aria-label="Next image" onClick={() => step(1)} disabled={set.index >= count - 1}>
+            <ChevronRight aria-hidden />
+          </button>
+        </span>
+      ) : null}
+      <button type="button" className="mv-doc-btn" aria-label="Zoom out" onClick={stage.zoomOut} disabled={!zoomed}>
+        <ZoomOut aria-hidden />
+      </button>
+      <button type="button" className="mv-doc-btn mv-doc-btn--label" aria-label={zoomed ? "Fit to window" : "Zoom to 200%"} onClick={stage.toggle}>
+        {zoomLabel(view)}
+      </button>
+      <button type="button" className="mv-doc-btn" aria-label="Zoom in" onClick={stage.zoomIn} disabled={view.scale >= STAGE_MAX_ZOOM}>
+        <ZoomIn aria-hidden />
+      </button>
+      {onMarkUp ? (
+        <>
+          <span className="mv-doc-sep" aria-hidden />
+          <button type="button" className="mv-doc-btn mv-doc-btn--fill mv-doc-btn--label" onClick={onMarkUp}>
+            <Pencil aria-hidden />
+            Mark up
+          </button>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** What the image preview takes for markup (0.43). */
+export type ImageMarkup = {
+  /** Shows Mark up in the bar and is handed the marked copy on Done. Left out, there is no Mark up. */
+  onMarkupDone?: MarkupDone;
+  /** Told when markup starts and ends, so an app can hide its own file steps while drawing. */
+  onMarkingChange?: (marking: boolean) => void;
+};
+
 /**
  * The image preview: a stage that zooms where you point, with the lazy
  * worker decode for HEIC and TIFF when the browser can't draw one. With a
- * `set`, the side arrows and the pager step through its pictures.
+ * `set`, the side arrows and the pager step through its pictures. With
+ * `onMarkupDone`, Mark up swaps the bar for the markup tools.
  */
-export function ImageDoc({ url, name, onFail, set }: { url: string; name: string; onFail: OnFail; set?: ImageSet }) {
+export function ImageDoc({
+  url,
+  name,
+  onFail,
+  set,
+  onMarkupDone,
+  onMarkingChange,
+}: { url: string; name: string; onFail: OnFail; set?: ImageSet } & ImageMarkup) {
   const { src, decoding, handleError } = useImageFallback(url, name, onFail);
+  const imageRef = useRef<HTMLImageElement | null>(null);
   const count = set?.items.length ?? 0;
+  // While marking up, the stage holds still: no zoom, no pan, no steps.
+  const locked = useRef(false);
   const step = (dir: -1 | 1) => {
-    if (!set || count < 2) return;
+    if (!set || count < 2 || locked.current) return;
     const next = set.index + dir;
     if (next >= 0 && next < count) set.onIndexChange(next);
   };
-  const stage = useImageStage(url, step);
+  const stage = useImageStage(url, step, locked);
+  const markup = useMarkup({
+    src,
+    name,
+    natural: stage.natural,
+    imageRef,
+    stageRef: stage.stageRef,
+    onDone: onMarkupDone,
+    onMarkingChange,
+  });
+  locked.current = markup.marking;
   const { view } = stage;
-  const zoomed = view.scale > 1;
+  const canMark = Boolean(onMarkupDone) && !decoding && stage.natural.width > 0;
 
   return (
-    <div className="mv-doc mv-doc--image">
-      <div className="mv-doc-bar" role="toolbar" aria-label="Image zoom">
-        {set && count > 1 ? (
-          <span className="mv-doc-pager">
-            <button type="button" className="mv-doc-btn" aria-label="Previous image" onClick={() => step(-1)} disabled={set.index <= 0}>
-              <ChevronLeft aria-hidden />
-            </button>
-            <span className="mv-doc-pager-label">
-              {set.index + 1} of {count}
-            </span>
-            <button type="button" className="mv-doc-btn" aria-label="Next image" onClick={() => step(1)} disabled={set.index >= count - 1}>
-              <ChevronRight aria-hidden />
-            </button>
-          </span>
-        ) : null}
-        <button type="button" className="mv-doc-btn" aria-label="Zoom out" onClick={stage.zoomOut} disabled={!zoomed}>
-          <ZoomOut aria-hidden />
-        </button>
-        <button
-          type="button"
-          className="mv-doc-btn mv-doc-btn--label"
-          aria-label={zoomed ? "Fit to window" : "Zoom to 200%"}
-          onClick={stage.toggle}
-        >
-          {zoomLabel(view)}
-        </button>
-        <button type="button" className="mv-doc-btn" aria-label="Zoom in" onClick={stage.zoomIn} disabled={view.scale >= STAGE_MAX_ZOOM}>
-          <ZoomIn aria-hidden />
-        </button>
-      </div>
-      <div
-        ref={stage.stageRef}
-        className="mv-img-stage"
-        role="region"
-        tabIndex={0}
-        aria-label={`${name}, zoomable image`}
-        aria-description="Click to zoom in or back to fit. Pinch or Ctrl+scroll to zoom, drag to pan. Plus and minus zoom, 0 fits."
-        data-zoomed={zoomed ? "" : undefined}
-        data-dragging={stage.dragging ? "" : undefined}
-        {...stage.handlers}
-      >
-        {decoding ? (
-          <div className="mv-doc-note">Decoding image…</div>
+    <div className="mv-doc mv-doc--image" data-marking={markup.marking ? "" : undefined} onKeyDown={markup.onKeyDown}>
+      <div className="mv-doc-bar" role="toolbar" aria-label={markup.marking ? "Markup" : "Image zoom"}>
+        {markup.marking ? (
+          <MarkupBar markup={markup} />
         ) : (
-          // Same-origin, signed, or decoded blob URL, which next/image cannot optimize.
-          // eslint-disable-next-line @next/next/no-img-element
+          <ZoomBar
+            view={view}
+            stage={stage}
+            set={set}
+            step={step}
+            onMarkUp={
+              canMark
+                ? () => {
+                    // Markup draws on the fitted picture, so it starts at the fit.
+                    stage.fit();
+                    markup.start();
+                  }
+                : undefined
+            }
+          />
+        )}
+      </div>
+      <ImageStage stage={stage} markup={markup} name={name} src={src} decoding={decoding} onError={handleError} imageRef={imageRef} />
+    </div>
+  );
+}
+
+const STAGE_HINT = {
+  zoom: "Click to zoom in or back to fit. Pinch or Ctrl+scroll to zoom, drag to pan. Plus and minus zoom, 0 fits.",
+  markup: "Draw with the pointer. D, A, T and E pick a tool, Enter keeps a marked copy, Escape leaves without one.",
+};
+
+/** The stage: the picture, moved and scaled by the view, and the ink layer over it while marking. */
+function ImageStage({
+  stage,
+  markup,
+  name,
+  src,
+  decoding,
+  onError,
+  imageRef,
+}: {
+  stage: ReturnType<typeof useImageStage>;
+  markup: Markup;
+  name: string;
+  src: string;
+  decoding: boolean;
+  onError: () => void;
+  imageRef: RefObject<HTMLImageElement | null>;
+}) {
+  const { view } = stage;
+  const zoomed = view.scale > 1;
+  const mode = markup.marking ? "markup" : "zoom";
+  return (
+    <div
+      ref={stage.stageRef}
+      className="mv-img-stage"
+      role="region"
+      tabIndex={0}
+      aria-label={`${name}, ${markup.marking ? "marking up" : "zoomable image"}`}
+      aria-description={STAGE_HINT[mode]}
+      data-zoomed={zoomed ? "" : undefined}
+      data-dragging={stage.dragging ? "" : undefined}
+      {...stage.handlers}
+    >
+      {decoding ? (
+        <div className="mv-doc-note">Decoding image…</div>
+      ) : (
+        <>
+          {/* Same-origin, signed, or decoded blob URL, which next/image cannot optimize. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            ref={imageRef}
             className="mv-doc-img"
             src={src}
             alt={name}
             draggable={false}
-            onError={handleError}
+            onError={onError}
             onLoad={(event) => stage.setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
             style={zoomed ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` } : undefined}
           />
-        )}
-      </div>
+          {markup.marking ? <MarkupLayer markup={markup} natural={stage.natural} imageRef={imageRef} /> : null}
+        </>
+      )}
     </div>
   );
 }

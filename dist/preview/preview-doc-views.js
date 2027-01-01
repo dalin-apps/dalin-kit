@@ -1,7 +1,7 @@
 "use client";
-import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, File as FileIcon, FileText, Folder, Image as ImageIcon, ZoomIn, ZoomOut, } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, File as FileIcon, FileText, Folder, Image as ImageIcon, Pencil, ZoomIn, ZoomOut, } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { formatBytes, formatDateTime, MidName } from "./format.js";
@@ -11,6 +11,7 @@ import { archiveChildren, PAGE_ROWS, } from "./preview-data.js";
 import { PreviewSelectionBar } from "./preview-selection-bar.js";
 import { PasswordPrompt } from "./preview-password.js";
 import { FIT, STAGE_KEY_STEP, STAGE_MAX_ZOOM, fittedSize, panBy, stageKey, toggleZoom, wheelScale, zoomAround, zoomLabel, } from "./image-stage.js";
+import { MarkupBar, MarkupLayer, useMarkup } from "./image-markup-view.js";
 const FALLBACK_IMAGE_RE = /\.(hei[cf]|tiff?)$/i;
 function useImageFallback(url, name, onFail) {
     const [src, setSrc] = useState(url);
@@ -71,7 +72,7 @@ let stageHadFocus = false;
  * pans once zoomed, and + - 0 Enter Space and the arrows work from the
  * keys. The view goes back to the fit for each new picture.
  */
-function useImageStage(resetKey, onStep) {
+function useImageStage(resetKey, onStep, lockedRef) {
     const stageRef = useRef(null);
     const [view, setView] = useState(FIT);
     const [natural, setNatural] = useState({ width: 0, height: 0 });
@@ -117,6 +118,8 @@ function useImageStage(resetKey, onStep) {
             if (!(event.ctrlKey || event.metaKey) || event.deltaY === 0)
                 return;
             event.preventDefault();
+            if (lockedRef.current)
+                return;
             const { stage, fitted } = measure();
             const point = fromCentre(event.clientX, event.clientY);
             setView((prev) => zoomAround(prev, wheelScale(prev.scale, event.deltaY, event.deltaMode, el.clientHeight), fitted, stage, point));
@@ -126,6 +129,8 @@ function useImageStage(resetKey, onStep) {
     });
     const onPointerDown = (event) => {
         suppressClick.current = false;
+        if (lockedRef.current)
+            return;
         if (event.pointerType === "touch") {
             touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
             if (touches.current.size === 2) {
@@ -141,6 +146,8 @@ function useImageStage(resetKey, onStep) {
         event.currentTarget.setPointerCapture?.(event.pointerId);
     };
     const onPointerMove = (event) => {
+        if (lockedRef.current)
+            return;
         if (event.pointerType === "touch")
             touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
         const { stage, fitted } = measure();
@@ -175,14 +182,14 @@ function useImageStage(resetKey, onStep) {
     };
     const onClick = (event) => {
         // A drag or a pinch ends in a click, which must not zoom.
-        if (suppressClick.current || event.detail > 1)
+        if (lockedRef.current || suppressClick.current || event.detail > 1)
             return;
         const { stage, fitted } = measure();
         const point = fromCentre(event.clientX, event.clientY);
         setView((prev) => toggleZoom(prev, fitted, stage, point));
     };
     const onKeyDown = (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented)
+        if (lockedRef.current || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented)
             return;
         const { stage, fitted } = measure();
         const result = stageKey(event.key, viewRef.current, fitted, stage);
@@ -198,7 +205,9 @@ function useImageStage(resetKey, onStep) {
         stageRef,
         view,
         dragging: drag.current?.moved ?? false,
+        natural,
         setNatural,
+        fit: () => setView(FIT),
         zoomIn: () => zoomTo(viewRef.current.scale * STAGE_KEY_STEP),
         zoomOut: () => zoomTo(viewRef.current.scale / STAGE_KEY_STEP),
         toggle: () => {
@@ -217,28 +226,62 @@ function useImageStage(resetKey, onStep) {
         },
     };
 }
+/** The zoom bar: the pager for a set, zoom out, the fit or the zoom, zoom in, and Mark up when the app takes a copy. */
+function ZoomBar({ view, stage, set, step, onMarkUp, }) {
+    const zoomed = view.scale > 1;
+    const count = set?.items.length ?? 0;
+    return (_jsxs(_Fragment, { children: [set && count > 1 ? (_jsxs("span", { className: "mv-doc-pager", children: [_jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Previous image", onClick: () => step(-1), disabled: set.index <= 0, children: _jsx(ChevronLeft, { "aria-hidden": true }) }), _jsxs("span", { className: "mv-doc-pager-label", children: [set.index + 1, " of ", count] }), _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Next image", onClick: () => step(1), disabled: set.index >= count - 1, children: _jsx(ChevronRight, { "aria-hidden": true }) })] })) : null, _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Zoom out", onClick: stage.zoomOut, disabled: !zoomed, children: _jsx(ZoomOut, { "aria-hidden": true }) }), _jsx("button", { type: "button", className: "mv-doc-btn mv-doc-btn--label", "aria-label": zoomed ? "Fit to window" : "Zoom to 200%", onClick: stage.toggle, children: zoomLabel(view) }), _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Zoom in", onClick: stage.zoomIn, disabled: view.scale >= STAGE_MAX_ZOOM, children: _jsx(ZoomIn, { "aria-hidden": true }) }), onMarkUp ? (_jsxs(_Fragment, { children: [_jsx("span", { className: "mv-doc-sep", "aria-hidden": true }), _jsxs("button", { type: "button", className: "mv-doc-btn mv-doc-btn--fill mv-doc-btn--label", onClick: onMarkUp, children: [_jsx(Pencil, { "aria-hidden": true }), "Mark up"] })] })) : null] }));
+}
 /**
  * The image preview: a stage that zooms where you point, with the lazy
  * worker decode for HEIC and TIFF when the browser can't draw one. With a
- * `set`, the side arrows and the pager step through its pictures.
+ * `set`, the side arrows and the pager step through its pictures. With
+ * `onMarkupDone`, Mark up swaps the bar for the markup tools.
  */
-export function ImageDoc({ url, name, onFail, set }) {
+export function ImageDoc({ url, name, onFail, set, onMarkupDone, onMarkingChange, }) {
     const { src, decoding, handleError } = useImageFallback(url, name, onFail);
+    const imageRef = useRef(null);
     const count = set?.items.length ?? 0;
+    // While marking up, the stage holds still: no zoom, no pan, no steps.
+    const locked = useRef(false);
     const step = (dir) => {
-        if (!set || count < 2)
+        if (!set || count < 2 || locked.current)
             return;
         const next = set.index + dir;
         if (next >= 0 && next < count)
             set.onIndexChange(next);
     };
-    const stage = useImageStage(url, step);
+    const stage = useImageStage(url, step, locked);
+    const markup = useMarkup({
+        src,
+        name,
+        natural: stage.natural,
+        imageRef,
+        stageRef: stage.stageRef,
+        onDone: onMarkupDone,
+        onMarkingChange,
+    });
+    locked.current = markup.marking;
+    const { view } = stage;
+    const canMark = Boolean(onMarkupDone) && !decoding && stage.natural.width > 0;
+    return (_jsxs("div", { className: "mv-doc mv-doc--image", "data-marking": markup.marking ? "" : undefined, onKeyDown: markup.onKeyDown, children: [_jsx("div", { className: "mv-doc-bar", role: "toolbar", "aria-label": markup.marking ? "Markup" : "Image zoom", children: markup.marking ? (_jsx(MarkupBar, { markup: markup })) : (_jsx(ZoomBar, { view: view, stage: stage, set: set, step: step, onMarkUp: canMark
+                        ? () => {
+                            // Markup draws on the fitted picture, so it starts at the fit.
+                            stage.fit();
+                            markup.start();
+                        }
+                        : undefined })) }), _jsx(ImageStage, { stage: stage, markup: markup, name: name, src: src, decoding: decoding, onError: handleError, imageRef: imageRef })] }));
+}
+const STAGE_HINT = {
+    zoom: "Click to zoom in or back to fit. Pinch or Ctrl+scroll to zoom, drag to pan. Plus and minus zoom, 0 fits.",
+    markup: "Draw with the pointer. D, A, T and E pick a tool, Enter keeps a marked copy, Escape leaves without one.",
+};
+/** The stage: the picture, moved and scaled by the view, and the ink layer over it while marking. */
+function ImageStage({ stage, markup, name, src, decoding, onError, imageRef, }) {
     const { view } = stage;
     const zoomed = view.scale > 1;
-    return (_jsxs("div", { className: "mv-doc mv-doc--image", children: [_jsxs("div", { className: "mv-doc-bar", role: "toolbar", "aria-label": "Image zoom", children: [set && count > 1 ? (_jsxs("span", { className: "mv-doc-pager", children: [_jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Previous image", onClick: () => step(-1), disabled: set.index <= 0, children: _jsx(ChevronLeft, { "aria-hidden": true }) }), _jsxs("span", { className: "mv-doc-pager-label", children: [set.index + 1, " of ", count] }), _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Next image", onClick: () => step(1), disabled: set.index >= count - 1, children: _jsx(ChevronRight, { "aria-hidden": true }) })] })) : null, _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Zoom out", onClick: stage.zoomOut, disabled: !zoomed, children: _jsx(ZoomOut, { "aria-hidden": true }) }), _jsx("button", { type: "button", className: "mv-doc-btn mv-doc-btn--label", "aria-label": zoomed ? "Fit to window" : "Zoom to 200%", onClick: stage.toggle, children: zoomLabel(view) }), _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Zoom in", onClick: stage.zoomIn, disabled: view.scale >= STAGE_MAX_ZOOM, children: _jsx(ZoomIn, { "aria-hidden": true }) })] }), _jsx("div", { ref: stage.stageRef, className: "mv-img-stage", role: "region", tabIndex: 0, "aria-label": `${name}, zoomable image`, "aria-description": "Click to zoom in or back to fit. Pinch or Ctrl+scroll to zoom, drag to pan. Plus and minus zoom, 0 fits.", "data-zoomed": zoomed ? "" : undefined, "data-dragging": stage.dragging ? "" : undefined, ...stage.handlers, children: decoding ? (_jsx("div", { className: "mv-doc-note", children: "Decoding image\u2026" })) : (
-                // Same-origin, signed, or decoded blob URL, which next/image cannot optimize.
-                // eslint-disable-next-line @next/next/no-img-element
-                _jsx("img", { className: "mv-doc-img", src: src, alt: name, draggable: false, onError: handleError, onLoad: (event) => stage.setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight }), style: zoomed ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` } : undefined })) })] }));
+    const mode = markup.marking ? "markup" : "zoom";
+    return (_jsx("div", { ref: stage.stageRef, className: "mv-img-stage", role: "region", tabIndex: 0, "aria-label": `${name}, ${markup.marking ? "marking up" : "zoomable image"}`, "aria-description": STAGE_HINT[mode], "data-zoomed": zoomed ? "" : undefined, "data-dragging": stage.dragging ? "" : undefined, ...stage.handlers, children: decoding ? (_jsx("div", { className: "mv-doc-note", children: "Decoding image\u2026" })) : (_jsxs(_Fragment, { children: [_jsx("img", { ref: imageRef, className: "mv-doc-img", src: src, alt: name, draggable: false, onError: onError, onLoad: (event) => stage.setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight }), style: zoomed ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` } : undefined }), markup.marking ? _jsx(MarkupLayer, { markup: markup, natural: stage.natural, imageRef: imageRef }) : null] })) }));
 }
 function formatTextMeta(kind, isMarkdownView, page) {
     const parts = [];

@@ -145,6 +145,136 @@
   will-change: transform;
 }
 
+/* Markup (0.43). Mark up sits after zoom in; pressing it swaps the bar's
+   buttons for the tools, inks, Undo and Done in the same 40px, so the
+   picture never moves. Icons stand alone, and a picked or hovered one
+   fills. */
+.mv-doc--image {
+  container-type: inline-size;
+}
+.mv-doc-sep {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 var(--s-1);
+  background: var(--divider);
+}
+.mv-doc-btn[aria-pressed="true"] {
+  color: var(--fg);
+}
+.mv-doc-btn--fill[aria-pressed="true"] svg > :first-child {
+  fill: currentColor;
+}
+@media (hover: hover) {
+  .mv-doc-btn--fill:not(:disabled):hover svg > :first-child {
+    fill: currentColor;
+  }
+}
+.mv-mark-ink {
+  min-width: 22px;
+}
+.mv-mark-ink i {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.4);
+}
+.mv-mark-ink[aria-pressed="true"] i {
+  outline: 1.5px solid var(--fg);
+  outline-offset: 2px;
+}
+/* Done is the one committing button: the app's solid accent with its dark ink. */
+.mv-mark-done {
+  flex: none;
+  height: 28px;
+  margin-left: var(--s-1);
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--dl-accent);
+  color: var(--dl-accent-fg, oklch(0.16 0 0));
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .mv-mark-done:not(:disabled):hover {
+    background: oklch(from var(--dl-accent) calc(l + 0.04) c h);
+  }
+}
+.mv-mark-done:not(:disabled):active {
+  background: oklch(from var(--dl-accent) calc(l - 0.04) c h);
+}
+.mv-mark-done:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.mv-doc--image[data-marking] .mv-doc-bar button:focus-visible {
+  outline: 2px solid var(--dl-focus-ring, var(--dl-accent));
+  outline-offset: 1px;
+  border-radius: 7px;
+}
+.mv-doc--image[data-marking] .mv-img-stage {
+  cursor: default;
+}
+.mv-mark-layer {
+  position: absolute;
+  touch-action: none;
+  cursor: crosshair;
+}
+.mv-mark-layer[data-tool="text"] {
+  cursor: text;
+}
+.mv-mark-layer[data-tool="erase"] {
+  cursor: pointer;
+}
+.mv-mark-text {
+  paint-order: stroke;
+  white-space: pre;
+  font-family: inherit;
+}
+/* The field a label is typed in: the family's glass, centred on the press. */
+.mv-mark-label {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  height: 32px;
+  margin-top: -16px;
+  padding: 0 var(--s-2);
+  border: 1px solid #3d3d3d;
+  border-radius: 7px;
+  background: rgb(32 32 32 / 0.72);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--fs-sm);
+  outline: none;
+}
+.mv-mark-label:focus-visible {
+  border-color: var(--dl-focus-ring, var(--dl-accent));
+}
+/* A phone's bar: the same controls, closer together, so all ten fit in 360px. */
+@container (max-width: 480px) {
+  .mv-doc--image[data-marking] .mv-doc-bar {
+    gap: 2px;
+    padding: 0 6px;
+  }
+  .mv-doc--image[data-marking] .mv-doc-btn {
+    min-width: 26px;
+    padding: 0;
+  }
+  .mv-doc--image[data-marking] .mv-mark-ink {
+    min-width: 20px;
+  }
+  .mv-doc--image[data-marking] .mv-doc-sep {
+    margin: 0 2px;
+  }
+}
+
 /* Paged text lines */
 .mv-doc-lines {
   display: flex;

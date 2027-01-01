@@ -28,7 +28,7 @@ const VIEWS = {
 export function PreviewBody(props) {
     return _jsx(Content, { ...props }, JSON.stringify([props.url, props.kind, props.name]));
 }
-function Content({ kind, url, name, fallback, pdf, imageSet }) {
+function Content({ kind, url, name, fallback, pdf, imageSet, onMarkupDone, onMarkingChange }) {
     const [failure, setFailure] = useState(null);
     const onFail = useCallback((reason) => setFailure(reason), []);
     if (failure)
@@ -36,7 +36,7 @@ function Content({ kind, url, name, fallback, pdf, imageSet }) {
     const source = { url, name, onFail };
     switch (kind) {
         case "image":
-            return _jsx(ImageDoc, { ...source, set: imageSet });
+            return _jsx(ImageDoc, { ...source, set: imageSet, onMarkupDone: onMarkupDone, onMarkingChange: onMarkingChange });
         case "pdf":
             return pdf ? pdf(url, onFail) : _jsx("iframe", { title: name, sandbox: "", src: url, className: "mv-doc" });
         case "text":

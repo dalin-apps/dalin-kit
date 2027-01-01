@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import { type PreviewKind } from "./preview-kind.js";
 import { type Sheet } from "./preview-data.js";
+import { type MarkupDone } from "./image-markup-view.js";
 type OnFail = (message: string | true) => void;
 /** A set of pictures the stage steps through with the side arrows and the pager. */
 export type ImageSet = {
@@ -11,17 +12,25 @@ export type ImageSet = {
     index: number;
     onIndexChange: (index: number) => void;
 };
+/** What the image preview takes for markup (0.43). */
+export type ImageMarkup = {
+    /** Shows Mark up in the bar and is handed the marked copy on Done. Left out, there is no Mark up. */
+    onMarkupDone?: MarkupDone;
+    /** Told when markup starts and ends, so an app can hide its own file steps while drawing. */
+    onMarkingChange?: (marking: boolean) => void;
+};
 /**
  * The image preview: a stage that zooms where you point, with the lazy
  * worker decode for HEIC and TIFF when the browser can't draw one. With a
- * `set`, the side arrows and the pager step through its pictures.
+ * `set`, the side arrows and the pager step through its pictures. With
+ * `onMarkupDone`, Mark up swaps the bar for the markup tools.
  */
-export declare function ImageDoc({ url, name, onFail, set }: {
+export declare function ImageDoc({ url, name, onFail, set, onMarkupDone, onMarkingChange, }: {
     url: string;
     name: string;
     onFail: OnFail;
     set?: ImageSet;
-}): import("react").JSX.Element;
+} & ImageMarkup): import("react").JSX.Element;
 /**
  * Worker-backed large text, CSV/TSV, and Markdown preview.
  * Streams the first 16 KiB for instant paint, pages long files in 160-row
