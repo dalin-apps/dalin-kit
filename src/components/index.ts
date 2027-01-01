@@ -184,6 +184,7 @@ export * from "./table-copy-menu.js";
 export * from "./copy-actions.js";
 export * from "./row-hover-card.js";
 export * from "./row-hover-place.js";
+export * from "./settings-search.js";
 export * from "./settings-feedback.js";
 export { MenuSearchInput, type MenuSearchInputProps } from "./menu.js";
 export {
