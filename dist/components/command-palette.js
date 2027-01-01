@@ -42,7 +42,7 @@ export { SOURCE_WAIT_MS } from "./palette-results.js";
  *     actions={[{ id: "new", title: "New page", keys: ["N"], onSelect: newPage }]}
  *   />
  */
-export function CommandPalette({ open, holdOrderWhileOpen, onItemDragStart, onOpenChange, sources, actions, actionsHeading, selection, placeholder, label, emptyText, hotkey, appKey, filter, className, footer, escapeLabel, }) {
-    return (_jsxs(Palette, { open: open, holdOrderWhileOpen: holdOrderWhileOpen, onItemDragStart: onItemDragStart, onOpenChange: onOpenChange, sources: sources, actions: actions, actionsHeading: actionsHeading, selection: selection, placeholder: placeholder, label: label, emptyText: emptyText, hotkey: hotkey, appKey: appKey, className: className, footer: footer, escapeLabel: escapeLabel, children: [_jsx(PaletteField, { filter: filter }), _jsx(PaletteList, {})] }));
+export function CommandPalette({ open, holdOrderWhileOpen, onItemDragStart, onOpenChange, query, onQueryChange, sources, actions, actionsHeading, selection, placeholder, label, emptyText, hotkey, appKey, filter, className, footer, escapeLabel, }) {
+    return (_jsxs(Palette, { open: open, holdOrderWhileOpen: holdOrderWhileOpen, onItemDragStart: onItemDragStart, onOpenChange: onOpenChange, query: query, onQueryChange: onQueryChange, sources: sources, actions: actions, actionsHeading: actionsHeading, selection: selection, placeholder: placeholder, label: label, emptyText: emptyText, hotkey: hotkey, appKey: appKey, className: className, footer: footer, escapeLabel: escapeLabel, children: [_jsx(PaletteField, { filter: filter }), _jsx(PaletteList, {})] }));
 }
 //# sourceMappingURL=command-palette.js.map

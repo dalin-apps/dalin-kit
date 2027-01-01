@@ -40,6 +40,7 @@ export * from "./copy-actions.js";
 export * from "./row-hover-card.js";
 export * from "./row-hover-place.js";
 export * from "./settings-search.js";
+export * from "./search-history-source.js";
 export * from "./settings-feedback.js";
 export { MenuSearchInput, type MenuSearchInputProps } from "./menu.js";
 export { Dialog, DialogAction, DialogClose, DialogContent, DialogDescription, DialogDetails, DialogFooter, DialogTitle, DialogTrigger, useDialogLayout, type DialogButtonProps, type DialogChangeDetails, type DialogContentProps, type DialogLayout, type DialogProps, } from "./dialog.js";

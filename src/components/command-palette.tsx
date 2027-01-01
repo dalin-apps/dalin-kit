@@ -22,6 +22,10 @@ export type CommandPaletteProps = {
   onItemDragStart?: PaletteProps["onItemDragStart"];
   /** Called when the palette opens or closes, from a key, a row, Escape or a press outside. */
   onOpenChange?: (open: boolean) => void;
+  /** The words in the field, for an app that owns them, as a search history row needs (0.42). Leave it out and the palette owns them. */
+  query?: string;
+  /** Called as the words change. */
+  onQueryChange?: (query: string) => void;
   /** What the palette searches, in the order the groups are shown. Keep the array stable between renders. */
   sources?: readonly PaletteSource[];
   /**
@@ -114,6 +118,8 @@ export function CommandPalette({
   holdOrderWhileOpen,
   onItemDragStart,
   onOpenChange,
+  query,
+  onQueryChange,
   sources,
   actions,
   actionsHeading,
@@ -134,6 +140,8 @@ export function CommandPalette({
       holdOrderWhileOpen={holdOrderWhileOpen}
       onItemDragStart={onItemDragStart}
       onOpenChange={onOpenChange}
+      query={query}
+      onQueryChange={onQueryChange}
       sources={sources}
       actions={actions}
       actionsHeading={actionsHeading}
