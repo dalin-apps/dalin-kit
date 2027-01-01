@@ -38,4 +38,6 @@ export * from "./context-chip.js";
 export * from "./table-copy-menu.js";
 export * from "./settings-feedback.js";
 export { MenuSearchInput } from "./menu.js";
+export { Dialog, DialogAction, DialogClose, DialogContent, DialogDescription, DialogDetails, DialogFooter, DialogTitle, DialogTrigger, useDialogLayout, } from "./dialog.js";
+export { ConfirmHost } from "./confirm-host.js";
 //# sourceMappingURL=index.js.map

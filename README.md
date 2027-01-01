@@ -35,6 +35,7 @@ import "@dalin/kit/phone.css";
 import "@dalin/kit/seg.css";
 import "@dalin/kit/filter.css";
 import "@dalin/kit/sheet.css";
+import "@dalin/kit/dialog.css";
 import "@dalin/kit/data.css";
 import "@dalin/kit/dot.css";
 ```
@@ -70,6 +71,12 @@ Before 0.6 a third line set `--dl-focus-ring: var(--dl-accent)`. The kit defines
 The toast and the helpers import from `@dalin/kit`, and every component from `@dalin/kit/components`.
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
+
+## Moving an app from 0.32 to 0.33
+
+0.33 adds one dialog and an awaitable confirm for the family, from the T3 Code study the owner answered on 2027-01-01 ("Build as drawn"). Thirty files across the four apps draw their own `role="dialog"`, drive and notes each keep a `confirm-dialog.tsx`, and mail has its own modal class.
+
+To move, import `@dalin/kit/dialog.css` after `sheet.css`, mount `<ConfirmHost />` once at the root, and replace each hand-built question with `await requestConfirm(...)`. Then move the app's other dialogs onto `<Dialog>` one at a time, and delete each copy's scrim, focus trap and Escape handling as it goes. See "The dialog and the confirm" below.
 
 ## Moving an app from 0.28 to 0.29
 
@@ -2128,6 +2135,73 @@ Five surfaces look like one and should stay as they are.
 - Menus. A menu opens under its control, and mail's and notes' phone menus are menus by decision.
 - Mail's reader. It is a page that slides in from the side and goes back on an edge swipe, with the inbox moving behind it.
 - Notes' icon picker. It waits for the keyboard before it shows and docks to the keyboard's top edge, and it has to focus its search field to raise that keyboard.
+
+## The dialog and the confirm
+
+```tsx
+import { requestConfirm } from "@dalin/kit";
+import { ConfirmHost } from "@dalin/kit/components";
+
+// Once, at the root:
+<ConfirmHost />
+
+// Anywhere:
+if (!(await requestConfirm("Delete this note for good?", { variant: "danger", confirmLabel: "Delete" }))) return;
+```
+
+`requestConfirm(question, options)` resolves `true` for the act and `false` for Cancel, Escape, a press on the dim, a swipe down on the phone, or the host unmounting. With no host mounted it resolves `false` at once. It needs `dialog.css` and `sheet.css`.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `variant` | `"default"` | `"danger"` fills the act in the family's red. The default fills it in the app's accent. |
+| `confirmLabel` | `"Confirm"` | The act's verb. A danger question names its act: Delete, Disconnect. |
+| `cancelLabel` | `"Cancel"` | The way out's words. |
+| `description` | the question's other lines | A muted line under the question. `"Delete this note?\nIt can't be undone."` splits on its own: the line that ends in a question mark is the title. |
+| `details` | none | A fainter line under the description, for what else goes with the act. |
+| `initialFocus` | `"cancel"` | Which button holds focus first. Cancel, as in drive, so Enter never commits a question nobody read. |
+
+Questions wait in line, first in first out: a second question appears once the first has closed and faded. An answer names the question it answers, so a late click, or a close that finishes after the next question is up, can't answer the next one. `confirmOpen()` says whether a confirm is up or fading, and `alertDialogOpen()` says whether any `role="alertdialog"` is open on the page. Global shortcuts stand down while either is true. `createConfirmQueue()` makes a queue of its own, for a test or a second window, and `<ConfirmHost queue={...}>` draws it.
+
+`<Dialog>` is the same surface for the app's own dialogs:
+
+```tsx
+import { Dialog, DialogAction, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@dalin/kit/components";
+
+<Dialog open={open} onOpenChange={setOpen}>
+  <DialogContent>
+    <DialogTitle>Rename this page</DialogTitle>
+    <DialogDescription>Links to it keep working.</DialogDescription>
+    {field}
+    <DialogFooter>
+      <DialogClose>Cancel</DialogClose>
+      <DialogAction onClick={save}>Rename</DialogAction>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
+```
+
+On a computer it is a card in the middle of the window: the overlay glass with a solid edge, 10px corners and 7px buttons, 24px in and 420px wide, over `--dl-scrim`. It has no entrance. A close from a click fades it over `--dl-t-close` (110ms), and a close from a key (Escape, or Enter or Space on a button) lands at once, as it does under reduced motion. Below the phone width (`usePhoneLayout`, 767px) it is `<Sheet>` itself, with its rise, its sink and its drag, and `<DialogFooter>` stacks the buttons full width at 44px with the act on top. `layout="dialog"` or `layout="sheet"` decides for an app whose phone layout starts elsewhere, such as calendar's 900px.
+
+From T3 Code it takes four rules. Focus goes back to what opened the dialog, if that is still on the page and focus has not moved elsewhere. The content stays drawn while it fades. One Escape closes one layer, and a held Escape closes nothing more. A dialog over a dialog is a `<Dialog>` drawn inside the first one's content.
+
+| Part | What it is |
+| --- | --- |
+| `Dialog` | The root: `open`, `defaultOpen`, `onOpenChange(open, details)`, `onOpenChangeComplete`, `layout`, `dismissOnOutsidePress` and `actionsRef`. `details.cancel()` refuses a close. |
+| `DialogTrigger` | A button that opens it. |
+| `DialogContent` | The dim and the card, or the sheet. `role="alertdialog"` makes it an alert dialog. `initialFocus` and `finalFocus` are Base UI's own. Left out, focus lands on a button marked `autoFocus`, then on the first control on a computer and on the panel on a phone. |
+| `DialogTitle`, `DialogDescription`, `DialogDetails` | The question, its muted line and its fainter line. |
+| `DialogFooter` | The buttons. |
+| `DialogClose` | The way out, a quiet button. It closes the dialog, and `onOpenChange` hears `"close-press"`. |
+| `DialogAction` | The act, filled in the accent or, with `variant="danger"`, in red. It closes nothing by itself: the app closes the dialog in `onClick`. |
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `--dl-dialog-w` | 420px | The card's width. |
+| `--dl-dialog-z` | `--dl-z-dialog` | The z-index of the dim and the card. |
+| `--dl-dialog-fill`, `--dl-dialog-blur` | the overlay glass | The card's fill, and what it does to the page behind. `none` for the blur makes it solid. |
+| `--dl-dialog-act`, `--dl-dialog-act-fg` | the accent, and black or white by its lightness | The default act's fill and words. |
+
+An app must not override the corners, the close's time and curve, or the rule that nothing enters.
 
 ## The dot
 

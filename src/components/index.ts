@@ -183,3 +183,21 @@ export * from "./context-chip.js";
 export * from "./table-copy-menu.js";
 export * from "./settings-feedback.js";
 export { MenuSearchInput, type MenuSearchInputProps } from "./menu.js";
+export {
+  Dialog,
+  DialogAction,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogDetails,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+  useDialogLayout,
+  type DialogButtonProps,
+  type DialogChangeDetails,
+  type DialogContentProps,
+  type DialogLayout,
+  type DialogProps,
+} from "./dialog.js";
+export { ConfirmHost, type ConfirmHostProps } from "./confirm-host.js";
