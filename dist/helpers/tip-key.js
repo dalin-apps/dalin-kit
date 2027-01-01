@@ -1,4 +1,5 @@
 import { jsxs as _jsxs } from "react/jsx-runtime";
+import { commandLabel } from "./shortcuts.js";
 /**
  * The action's key, after the label inside a tooltip: "New page · N". A
  * middle dot, then the key, muted and at the label's own size, so the label
@@ -15,7 +16,8 @@ import { jsxs as _jsxs } from "react/jsx-runtime";
  * (`--dl-fg-muted`); pass `className` to colour it with the app's own
  * utility instead.
  */
-export function TipKey({ keys, className }) {
+export function TipKey({ keys, command, className, }) {
+    keys ??= command ? commandLabel(command) : null;
     if (!keys)
         return null;
     return (_jsxs("span", { "data-slot": "tooltip-key", className: className, style: className ? undefined : { color: "var(--dl-fg-muted, #b8b8b8)" }, children: [" ", "\u00B7 ", keys] }));

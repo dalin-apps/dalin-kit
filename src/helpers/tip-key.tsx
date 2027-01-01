@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { commandLabel } from "./shortcuts.js";
 
 /**
  * The action's key, after the label inside a tooltip: "New page · N". A
@@ -16,7 +17,17 @@ import type { ReactNode } from "react";
  * (`--dl-fg-muted`); pass `className` to colour it with the app's own
  * utility instead.
  */
-export function TipKey({ keys, className }: { keys?: string | null; className?: string }): ReactNode {
+export function TipKey({
+  keys,
+  command,
+  className,
+}: {
+  keys?: string | null;
+  /** A command in the app's shortcut table (0.34): its chord for the platform, in place of `keys`. */
+  command?: string;
+  className?: string;
+}): ReactNode {
+  keys ??= command ? commandLabel(command) : null;
   if (!keys) return null;
   return (
     <span
