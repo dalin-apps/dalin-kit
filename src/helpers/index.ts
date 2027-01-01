@@ -95,3 +95,4 @@ export {
   type ShortcutTable,
   type ShortcutWhen,
 } from "./shortcuts.js";
+export * from "./media-copy.js";
