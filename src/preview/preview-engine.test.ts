@@ -33,8 +33,32 @@ describe("previewKind and comparable", () => {
     expect(previewKind("IMG_1024.HEIC", null)).toBe("image");
     expect(previewKind("scan.tif", null)).toBe("image");
     expect(previewKind("app.tsx", null)).toBe("text");
-    expect(previewKind("movie.mp4", "video/mp4")).toBeNull();
     expect(previewKind("archive.bin", "application/octet-stream")).toBeNull();
+  });
+
+  it("classifies the kinds 0.37 adds, by name and by type", () => {
+    expect(previewKind("movie.mp4", "video/mp4")).toBe("video");
+    expect(previewKind("clip", "video/quicktime")).toBe("video");
+    expect(previewKind("take 3.m4a", null)).toBe("audio");
+    expect(previewKind("voice", "audio/ogg")).toBe("audio");
+    expect(previewKind("index.html", null)).toBe("html");
+    expect(previewKind("Inter.woff2", null)).toBe("font");
+    expect(previewKind("face", "font/otf")).toBe("font");
+    expect(previewKind("flow.mmd", null)).toBe("mermaid");
+    expect(previewKind("songs.tar", null)).toBe("tar");
+    expect(previewKind("songs.tar.gz", null)).toBe("tar");
+    expect(previewKind("songs.tgz", null)).toBe("tar");
+    expect(previewKind("app.jar", null)).toBe("zip");
+    expect(previewKind("cache.sqlite3", null)).toBe("sqlite");
+    expect(previewKind("letter.odt", null)).toBe("odt");
+    expect(previewKind("budget.ods", null)).toBe("ods");
+    expect(previewKind("talk.odp", null)).toBe("odp");
+    expect(previewKind("old.rtf", null)).toBe("rtf");
+    expect(previewKind("novel.epub", null)).toBe("epub");
+    expect(previewKind("analysis.ipynb", null)).toBe("ipynb");
+    expect(previewKind("macro.docm", null)).toBe("docx");
+    expect(previewKind("budget.xlsm", null)).toBe("xlsx");
+    expect(previewKind("show.ppsx", null)).toBe("pptx");
   });
 
   it("marks text, markdown and csv as comparable for version diff", () => {

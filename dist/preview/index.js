@@ -2,10 +2,29 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useCallback, useState } from "react";
 import { DocxDoc, ImageDoc, PptxDoc, TextCsvMarkdownDoc, XlsxDoc, ZipDoc } from "./preview-doc-views.js";
+import { AudioDoc, EpubDoc, FontDoc, HtmlDoc, MermaidDoc, NotebookDoc, OdpDoc, OdsDoc, OdtDoc, RtfDoc, SqliteDoc, VideoDoc } from "./preview-more-views.js";
 export { previewKind, comparable } from "./preview-kind.js";
 export * from "./image-stage.js";
 export { PasswordPrompt, usePdfPassword } from "./preview-password.js";
 export { isEncryptedOffice, isEncryptedPdf, PasswordError } from "./preview-lock.js";
+/** The kinds that need nothing but the file (0.37). */
+const VIEWS = {
+    docx: DocxDoc,
+    xlsx: XlsxDoc,
+    pptx: PptxDoc,
+    audio: AudioDoc,
+    video: VideoDoc,
+    html: HtmlDoc,
+    font: FontDoc,
+    mermaid: MermaidDoc,
+    sqlite: SqliteDoc,
+    odt: OdtDoc,
+    ods: OdsDoc,
+    odp: OdpDoc,
+    rtf: RtfDoc,
+    epub: EpubDoc,
+    ipynb: NotebookDoc,
+};
 export function PreviewBody(props) {
     return _jsx(Content, { ...props }, JSON.stringify([props.url, props.kind, props.name]));
 }
@@ -24,14 +43,13 @@ function Content({ kind, url, name, fallback, pdf, imageSet }) {
         case "markdown":
         case "csv":
             return _jsx(TextCsvMarkdownDoc, { kind: kind, ...source });
-        case "docx":
-            return _jsx(DocxDoc, { ...source });
-        case "xlsx":
-            return _jsx(XlsxDoc, { ...source });
-        case "pptx":
-            return _jsx(PptxDoc, { ...source });
         case "zip":
-            return (_jsx(ZipDoc, { ...source, renderMember: (member) => _jsx(PreviewBody, { kind: member.kind, url: member.url, name: member.name, pdf: pdf }) }));
+        case "tar":
+            return (_jsx(ZipDoc, { ...source, op: kind, renderMember: (member) => _jsx(PreviewBody, { kind: member.kind, url: member.url, name: member.name, pdf: pdf }) }));
+        default: {
+            const View = VIEWS[kind];
+            return _jsx(View, { ...source });
+        }
     }
 }
 //# sourceMappingURL=index.js.map

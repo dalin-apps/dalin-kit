@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import { type PreviewKind } from "./preview-kind.js";
+import { type Sheet } from "./preview-data.js";
 type OnFail = (message: string | true) => void;
 /** A set of pictures the stage steps through with the side arrows and the pager. */
 export type ImageSet = {
@@ -32,6 +33,14 @@ export declare function TextCsvMarkdownDoc({ kind, url, name, onFail, }: {
     name: string;
     onFail: OnFail;
 }): import("react").JSX.Element;
+export declare function PageControls({ label, canPrev, canNext, onPrev, onNext, pageHint, }: {
+    label: string;
+    canPrev: boolean;
+    canNext: boolean;
+    onPrev: () => void;
+    onNext: () => void;
+    pageHint?: string;
+}): import("react").JSX.Element;
 /**
  * Word (.docx) preview: fetches bounded bytes in the worker and renders Word
  * pages into calm Dalin #1c1c1c chrome with docx-preview.
@@ -52,6 +61,19 @@ export declare function XlsxDoc({ url, name, onFail }: {
     onFail: OnFail;
 }): import("react").JSX.Element;
 /**
+ * Tabs of tables, a page of rows at a time: an Excel or OpenDocument
+ * workbook, or a database's tables (0.37). `headers` names a tab's
+ * columns; left out, they are Excel's letters. `note` is a line for a tab
+ * whose table couldn't be read whole.
+ */
+export declare function SheetsView({ sheets, headers, notes, empty, label, }: {
+    sheets: Sheet[];
+    headers?: (index: number) => string[];
+    notes?: (index: number) => string | undefined;
+    empty?: string;
+    label?: string;
+}): import("react").JSX.Element;
+/**
  * Presentation (.pptx) preview with slide navigation and clean blob URL cleanup
  * for embedded slide images.
  */
@@ -65,12 +87,9 @@ type OpenMember = {
     kind: PreviewKind;
     url: string;
 };
-/**
- * ZIP archive browser: lists folders and files matching Drive's file-row
- * language, steps into folders and text/image members without extracting, and
- * preserves scroll position on Back.
- */
-export declare function ZipDoc({ url, name, onFail, renderMember, }: {
+export declare function ZipDoc({ url, name, onFail, renderMember, op, }: {
+    /** "tar" reads a .tar, .tar.gz, .tgz or lone .gz (0.37). */
+    op: "zip" | "tar";
     url: string;
     name: string;
     onFail: OnFail;

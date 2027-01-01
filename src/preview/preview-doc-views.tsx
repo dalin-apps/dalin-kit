@@ -510,7 +510,7 @@ function CsvTable({ rows, start, columns }: { rows: string[][]; start: number; c
   );
 }
 
-function PageControls({
+export function PageControls({
   label,
   canPrev,
   canNext,
@@ -649,15 +649,40 @@ export function excelColumnLabel(index: number): string {
  */
 export function XlsxDoc({ url, name, onFail }: { url: string; name: string; onFail: OnFail }) {
   const { value: sheets, prompt } = useOfficeResult("xlsx", url, name, onFail, (v) => (Array.isArray(v) ? (v as Sheet[]) : null));
+  if (prompt) return prompt;
+  if (!sheets) return <div className="mv-doc-note">Loading spreadsheet…</div>;
+  return <SheetsView sheets={sheets} />;
+}
+
+/**
+ * Tabs of tables, a page of rows at a time: an Excel or OpenDocument
+ * workbook, or a database's tables (0.37). `headers` names a tab's
+ * columns; left out, they are Excel's letters. `note` is a line for a tab
+ * whose table couldn't be read whole.
+ */
+export function SheetsView({
+  sheets,
+  headers,
+  notes,
+  empty = "No sheets in this workbook",
+  label = "Sheets",
+}: {
+  sheets: Sheet[];
+  headers?: (index: number) => string[];
+  notes?: (index: number) => string | undefined;
+  empty?: string;
+  label?: string;
+}) {
   const [active, setActive] = useState(0);
   const [start, setStart] = useState(0);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  if (prompt) return prompt;
-  if (!sheets) return <div className="mv-doc-note">Loading spreadsheet…</div>;
-  if (sheets.length === 0) return <div className="mv-doc-note">No sheets in this workbook</div>;
+  if (sheets.length === 0) return <div className="mv-doc-note">{empty}</div>;
 
-  const sheet = sheets[Math.min(active, sheets.length - 1)]!;
+  const index = Math.min(active, sheets.length - 1);
+  const sheet = sheets[index]!;
+  const names = headers?.(index);
+  const note = notes?.(index);
   const totalRows = sheet.rows.length;
   const pageRows = sheet.rows.slice(start, start + PAGE_ROWS);
   const rangeEnd = Math.min(totalRows, start + PAGE_ROWS);
@@ -665,7 +690,7 @@ export function XlsxDoc({ url, name, onFail }: { url: string; name: string; onFa
   return (
     <div className="mv-doc mv-doc--structured">
       <div className="mv-doc-bar">
-        <div className="mv-doc-tabs" role="tablist" aria-label="Sheets">
+        <div className="mv-doc-tabs" role="tablist" aria-label={label}>
           {sheets.map((s, i) => (
             <button
               key={s.name + i}
@@ -706,13 +731,14 @@ export function XlsxDoc({ url, name, onFail }: { url: string; name: string; onFa
         </div>
       </div>
 
+      {note ? <div className="mv-doc-note mv-doc-note--inline">{note}</div> : null}
       <div className="mv-doc-scroll" ref={scrollRef}>
         <table className="mv-doc-table">
           <thead>
             <tr>
               <th className="mv-doc-rn" aria-label="Row" />
               {Array.from({ length: sheet.columns }, (_, c) => (
-                <th key={c}>{excelColumnLabel(c)}</th>
+                <th key={c}>{names?.[c] ?? excelColumnLabel(c)}</th>
               ))}
             </tr>
           </thead>
@@ -907,7 +933,7 @@ function isMemberBlob(value: unknown): value is { name: string; blob: Blob } {
   return Boolean(value && typeof value === "object" && "blob" in value && "name" in value);
 }
 
-function useZipWorker(url: string, name: string, onFail: OnFail) {
+function useZipWorker(url: string, name: string, onFail: OnFail, op: "zip" | "tar") {
   const [entries, setEntries] = useState<ArchiveEntry[] | null>(null);
   const [member, setMember] = useState<OpenMember | null>(null);
   const [memberLoading, setMemberLoading] = useState(false);
@@ -945,7 +971,7 @@ function useZipWorker(url: string, name: string, onFail: OnFail) {
       }
     });
     clientRef.current = client;
-    client.send({ op: "zip", url, name });
+    client.send({ op, url, name });
     return () => {
       client.close();
       if (clientRef.current === client) clientRef.current = null;
@@ -954,7 +980,7 @@ function useZipWorker(url: string, name: string, onFail: OnFail) {
         return null;
       });
     };
-  }, [url, name, onFail]);
+  }, [url, name, onFail, op]);
 
   const requestMember = (entryName: string) => {
     setMemberError(null);
@@ -978,12 +1004,31 @@ function useZipWorker(url: string, name: string, onFail: OnFail) {
  * language, steps into folders and text/image members without extracting, and
  * preserves scroll position on Back.
  */
+/** A file opened from inside an archive, with the way back to its folder. */
+function OpenedMember({ member, onBack, render }: { member: OpenMember; onBack: () => void; render: (member: OpenMember) => ReactNode }) {
+  return (
+    <div className="mv-doc mv-doc--structured">
+      <div className="mv-doc-bar">
+        <button type="button" className="mv-doc-btn mv-doc-btn--back" onClick={onBack}>
+          <ArrowLeft aria-hidden />
+          <span>Back</span>
+        </button>
+        <span className="mv-doc-meta mv-doc-meta--path">{member.name.split("/").pop() ?? member.name}</span>
+      </div>
+      <div className="mv-doc-member-stage">{render(member)}</div>
+    </div>
+  );
+}
+
 export function ZipDoc({
   url,
   name,
   onFail,
   renderMember,
+  op,
 }: {
+  /** "tar" reads a .tar, .tar.gz, .tgz or lone .gz (0.37). */
+  op: "zip" | "tar";
   url: string;
   name: string;
   onFail: OnFail;
@@ -996,6 +1041,7 @@ export function ZipDoc({
     url,
     name,
     onFail,
+    op,
   );
 
   useEffect(() => {
@@ -1029,21 +1075,7 @@ export function ZipDoc({
 
   if (!entries) return <div className="mv-doc-note">Loading archive…</div>;
 
-  if (member) {
-    const label = member.name.split("/").pop() ?? member.name;
-    return (
-      <div className="mv-doc mv-doc--structured">
-        <div className="mv-doc-bar">
-          <button type="button" className="mv-doc-btn mv-doc-btn--back" onClick={closeMember}>
-            <ArrowLeft aria-hidden />
-            <span>Back</span>
-          </button>
-          <span className="mv-doc-meta mv-doc-meta--path">{label}</span>
-        </div>
-        <div className="mv-doc-member-stage">{renderMember(member)}</div>
-      </div>
-    );
-  }
+  if (member) return <OpenedMember member={member} onBack={closeMember} render={renderMember} />;
 
   return (
     <div className="mv-doc mv-doc--structured">
