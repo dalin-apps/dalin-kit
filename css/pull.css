@@ -36,8 +36,16 @@
     width: 16px;
     height: 16px;
   }
+  .dl-pull-check, .dl-pull[data-success="true"] .dl-pull-icon > svg:first-child {
+    display: none;
+  }
+  .dl-pull[data-success="true"] .dl-pull-check {
+    display: block;
+  }
   .dl-pull[data-spinning="true"] .dl-pull-icon svg {
     animation: dl-pull-spin 1s linear infinite;
+    animation-play-state: var(--visible-animation-state, paused);
+    will-change: var(--visible-animation-will-change, auto);
   }
   @keyframes dl-pull-spin {
     to {

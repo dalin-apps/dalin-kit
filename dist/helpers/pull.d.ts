@@ -10,10 +10,10 @@
  */
 /** Pull distance (after resistance) that arms a sync on release. */
 export declare const PULL_READY_PX = 64;
-/** The strip never opens past this while pulled. */
+/** Maximum resisted distance for wheel rotation. */
 export declare const PULL_MAX_PX = 100;
 /** The strip's height while a sync runs. */
-export declare const PULL_OPEN_PX = 44;
+export declare const PULL_OPEN_PX = 32;
 /** How long the strip takes to close: the time a phone sheet takes to leave. */
 export declare const PULL_CLOSE_MS = 180;
 /** One turn of the wheel while a sync runs. */
@@ -45,6 +45,8 @@ export declare function spinFinish(fromDeg: number, elapsedMs: number): {
 export interface PullToSyncOptions {
     /** Runs the sync. The wheel turns until it settles, failed or not. */
     onPull: () => Promise<unknown>;
+    /** Shown only when onPull explicitly resolves true. */
+    successLabel?: string;
     /** The pull crossed the line that arms a sync: a light haptic. */
     onReady?: () => void;
     /** The finger lifted past the line and the sync starts: a firmer haptic. */

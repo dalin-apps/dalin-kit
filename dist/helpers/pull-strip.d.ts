@@ -12,5 +12,6 @@ export declare const PullStrip: import("react").ForwardRefExoticComponent<{
     label: string;
     closeMs?: number;
     className?: string;
+    paper?: "mail" | "notes";
 } & import("react").RefAttributes<HTMLDivElement>>;
 //# sourceMappingURL=pull-strip.d.ts.map
