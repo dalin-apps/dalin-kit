@@ -72,6 +72,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.39 to 0.40
+
+0.40 adds the plumbing for searching single settings, from the same T3 Code study (proposal 2, "Search for one setting", "Build as drawn"). None of the four apps can search its settings, and calendar has 16 pages of them.
+
+Import `@dalin/kit/settings-search.css`, write the app's registry of settings, wrap the Settings rail in `<SettingsRailSearch>`, and mark each row with `data-setting`. See "Settings search" below. Mail goes first, then calendar, notes and drive.
+
 ## Moving an app from 0.38 to 0.39
 
 0.39 lifts calendar's event hover card into the kit as one shared card for a list of rows, from the same T3 Code study (proposal 3, "One hover card for the sidebar's rows"). Notes' sidebar takes it first and drive's file list next. Calendar moves onto it in a later run and keeps its 600ms wait.
@@ -2382,6 +2388,35 @@ It wears calendar's card: the tooltip's glass, ring and arrow, 12 by 14px inside
 | `minLeft` on `<RowHoverCard>` | 12 | The card never goes left of this. |
 
 Rows report hover to a store outside React, so pointing down a list of 500 rows re-renders only the card. `placeHoverCard`, `hoverOpening` and `coveredArea` are the pure parts, exported for a test.
+
+## Settings search
+
+```tsx
+import { SettingsFold, SettingsRailSearch } from "@dalin/kit/components";
+import type { SettingsEntry } from "@dalin/kit";
+import "@dalin/kit/settings-search.css";
+
+const SETTINGS: SettingsEntry[] = [
+  { id: "undo-send", title: "Undo send", page: "sending", pageLabel: "Sending", aliases: ["unsend"] },
+  { id: "quiet-from", title: "From", page: "notifications", pageLabel: "Notifications", group: "Quiet overnight", aliases: ["do not disturb"], fold: "quiet" },
+];
+
+<SettingsRailSearch entries={SETTINGS} onPick={(entry) => setPage(entry.page)}>
+  {rail}
+</SettingsRailSearch>
+
+// On the page, each row carries its id, and a folded group its fold id:
+<SettingsFold id="quiet" title="Quiet overnight" summary="10 PM to 7 AM">
+  <Row data-setting="quiet-from">…</Row>
+</SettingsFold>
+```
+
+Each app supplies its own registry; the kit holds the matching, the field and the jump.
+
+- The matcher (`searchSettings`) needs every word of the query in the title, the page, the group or an alias. Matches on the title rank first, then a field holding the whole query, then the registry's order.
+- The field sits on top of the rail with its icon in the rail's 28px icon slot (`--dl-settings-search-icon-slot`). Typing swaps the rail for the results, each with its page under it. Up, Down and Enter pick; Escape clears the field first. Nothing matching says "No setting matches “…”" on one line.
+- A pick clears the field and calls `onPick`, which switches the page. Then `revealSetting(entry)` opens the folded group the row hides in, waits for the row to draw, scrolls it to the middle, focuses it with no ring and tints it in the app's accent at 22%, held a moment and faded back over about a second. There is no ring pulse, which would add a line. Under reduced motion the row takes focus with no tint.
+- `<SettingsFold>` is a folded group with a chevron and a summary while folded. An app's own fold can listen for `SETTINGS_FOLD_OPEN_EVENT` on an element marked `data-settings-fold` instead.
 
 ## The dot
 

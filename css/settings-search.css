@@ -1,0 +1,185 @@
+/* Settings search, the folded group and the row's tint (0.40).
+
+   .dl-settings-search-field  The field on top of the rail. Its icon sits in
+                              the rail's icon slot (--dl-settings-search-icon-slot,
+                              28px) so its words line up with the rail's labels.
+   .dl-settings-result        A matching setting, its page under it.
+   .dl-settings-fold          A folded group: a chevron, a title, a summary
+                              while folded.
+   [data-setting-tint]        The row a jump landed on: the app's accent at
+                              22%, held a moment, then fading back over about
+                              a second. No ring, so no line is added.
+
+   Cascade. Every rule here is in the cascade layer `dalin` (see menu.css). */
+@layer dalin {
+  .dl-settings-search {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .dl-settings-search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 32px;
+    border-radius: var(--dl-r-control, 7px);
+    background: var(--dl-raised, #242424);
+    color: var(--dl-fg-muted);
+  }
+  .dl-settings-search-field:focus-within {
+    box-shadow: 0 0 0 1px var(--dl-focus-ring, var(--dl-accent));
+  }
+  .dl-settings-search-icon {
+    flex: none;
+    width: var(--dl-settings-search-icon-slot, 28px);
+    height: 16px;
+  }
+  .dl-settings-search-field input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 28px 0 0;
+    border: 0;
+    background: none;
+    color: var(--dl-fg);
+    font: inherit;
+    font-size: var(--dl-fs-ui, 14px);
+    outline: none;
+  }
+  .dl-settings-search-field input::placeholder {
+    color: var(--dl-fg-muted);
+  }
+  .dl-settings-search-field input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .dl-settings-search-clear {
+    position: absolute;
+    right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--dl-fg-muted);
+    cursor: pointer;
+  }
+  .dl-settings-search-clear:hover {
+    color: var(--dl-fg);
+  }
+  .dl-settings-search-clear svg {
+    width: 14px;
+    height: 14px;
+  }
+  .dl-settings-results {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .dl-settings-result {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: var(--dl-r-menu-row, 8px);
+    background: none;
+    color: var(--dl-fg);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .dl-settings-result[aria-selected="true"] {
+    background: var(--dl-hover-sidebar, #232323);
+  }
+  .dl-settings-result-title {
+    font-size: var(--dl-fs-ui, 14px);
+    line-height: var(--dl-lh-tight, 1.2);
+  }
+  .dl-settings-result-page {
+    color: var(--dl-fg-muted);
+    font-size: var(--dl-fs-meta, 12px);
+    line-height: var(--dl-lh-tight, 1.2);
+  }
+  .dl-settings-results-empty {
+    margin: 0;
+    padding: 6px 10px;
+    color: var(--dl-fg-muted);
+    font-size: var(--dl-fs-ui, 14px);
+  }
+  .dl-settings-fold-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--dl-settings-row-h, 48px);
+    padding: 0 var(--dl-settings-row-pad, 16px);
+  }
+  .dl-settings-fold-toggle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--dl-fg);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .dl-settings-fold-chevron {
+    flex: none;
+    color: var(--dl-fg-muted);
+    transition: rotate 150ms var(--dl-ease-move, ease);
+  }
+  .dl-settings-fold[data-open] .dl-settings-fold-chevron {
+    rotate: 90deg;
+  }
+  .dl-settings-fold-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .dl-settings-fold-summary {
+    overflow: hidden;
+    color: var(--dl-fg-muted);
+    font-size: var(--dl-fs-meta, 12px);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-setting-tint] {
+    animation: dl-setting-tint 1200ms ease;
+  }
+  [data-setting]:focus {
+    outline: none;
+  }
+  [data-setting]:focus-visible {
+    outline: 2px solid var(--dl-focus-ring, var(--dl-accent));
+    outline-offset: -2px;
+  }
+  @keyframes dl-setting-tint {
+    0%,
+    25% {
+      background-color: color-mix(in oklab, var(--dl-accent) 22%, transparent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:not([data-dl-motion="full"]) [data-setting-tint],
+    html:not([data-dl-motion="full"]) .dl-settings-fold-chevron {
+      animation: none;
+      transition: none;
+    }
+  }
+  [data-dl-motion="reduce"] :is([data-setting-tint], .dl-settings-fold-chevron) {
+    animation: none;
+    transition: none;
+  }
+}

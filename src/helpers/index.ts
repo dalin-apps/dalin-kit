@@ -96,3 +96,4 @@ export {
   type ShortcutWhen,
 } from "./shortcuts.js";
 export * from "./media-copy.js";
+export * from "./settings-search.js";

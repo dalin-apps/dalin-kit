@@ -27,4 +27,5 @@ export * from "./safe-polygon.js";
 export { alertDialogOpen, confirmOpen, confirmQueue, createConfirmQueue, requestConfirm, splitQuestion, type ConfirmOptions, type ConfirmQueue, type ConfirmState, type ConfirmVariant, type Confirmation, } from "./confirm.js";
 export { FAMILY_SHORTCUTS, capsFor, commandLabel, createShortcutTable, hasCommandForKeyDown, isEditable, matchesChord, parseWhen, readFocusContext, registerCommands, setShortcutTable, shortcutCaps, shortcutTable, whenHolds, type CommandHandler, type CommandHandlers, type CommandScopeOptions, type ShortcutBinding, type ShortcutContext, type ShortcutEvent, type ShortcutTable, type ShortcutWhen, } from "./shortcuts.js";
 export * from "./media-copy.js";
+export * from "./settings-search.js";
 //# sourceMappingURL=index.d.ts.map
