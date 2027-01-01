@@ -28,4 +28,6 @@ export { alertDialogOpen, confirmOpen, confirmQueue, createConfirmQueue, request
 export { FAMILY_SHORTCUTS, capsFor, commandLabel, createShortcutTable, hasCommandForKeyDown, isEditable, matchesChord, parseWhen, readFocusContext, registerCommands, setShortcutTable, shortcutCaps, shortcutTable, whenHolds, } from "./shortcuts.js";
 export * from "./media-copy.js";
 export * from "./settings-search.js";
+export * from "./row-selection.js";
+export * from "./list-motion.js";
 //# sourceMappingURL=index.js.map
