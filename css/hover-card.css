@@ -1,0 +1,95 @@
+/* The row hover card (0.39), lifted from calendar's event hover card: the
+   tooltip's glass, ring and arrow, 12 by 14px inside, 260px at most, a
+   150ms entrance for the first card and none for a neighbour.
+
+   .dl-hover-card         The card. data-side says which side of its row.
+   .dl-hover-card-title   The row's name, a step up from the lines.
+   .dl-hover-card-line    A muted line under it, 4px down.
+   .dl-hover-card-group   A line that starts a new group, 8px down.
+   .dl-hover-card-arrow   The arrow, level with the row's first line.
+
+   Cascade. Every rule here is in the cascade layer `dalin` (see menu.css). */
+@layer dalin {
+  .dl-hover-card {
+    position: fixed;
+    z-index: var(--dl-z-tooltip, 95);
+    max-width: 260px;
+    padding: 12px 14px;
+    border-radius: var(--dl-r-control, 7px);
+    background: var(--dl-overlay);
+    backdrop-filter: var(--dl-overlay-blur) var(--dl-overlay-level);
+    box-shadow: 0 0 0 1px var(--dl-overlay-edge), var(--dl-overlay-shadow);
+    color: var(--dl-fg);
+    font-size: 12px;
+    line-height: 1.35;
+    pointer-events: none;
+    transform-origin: left var(--dl-hover-arrow-y, 50%);
+  }
+  .dl-hover-card[data-enter] {
+    animation: dl-hover-card-in 150ms ease;
+  }
+  .dl-hover-card[data-side="left"] {
+    transform-origin: right var(--dl-hover-arrow-y, 50%);
+    --dl-hover-card-from: 8px;
+  }
+  .dl-hover-card[data-closing] {
+    animation: dl-hover-card-out 150ms ease forwards;
+  }
+  @keyframes dl-hover-card-in {
+    from {
+      opacity: 0;
+      transform: translateX(var(--dl-hover-card-from, -8px)) scale(0.95);
+    }
+  }
+  @keyframes dl-hover-card-out {
+    to {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+  /* The tooltip's arrow: a rotated square bordered on its two outer edges,
+     clipped to the half outside the card, so the glass isn't laid twice. */
+  .dl-hover-card-arrow {
+    position: absolute;
+    z-index: -1;
+    top: var(--dl-hover-arrow-y, 50%);
+    left: -4px;
+    width: 14px;
+    height: 14px;
+    border: 0 solid var(--dl-overlay-edge);
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-radius: 2px;
+    background: var(--dl-overlay);
+    backdrop-filter: var(--dl-overlay-blur) var(--dl-overlay-level);
+    transform: translateY(-50%) rotate(45deg);
+    clip-path: polygon(0 4.24px, 0 100%, 9.76px 100%);
+  }
+  .dl-hover-card[data-side="left"] .dl-hover-card-arrow {
+    left: auto;
+    right: -4px;
+    border-width: 1px 1px 0 0;
+    clip-path: polygon(4.24px 0, 100% 0, 100% 9.76px);
+  }
+  .dl-hover-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .dl-hover-card-line {
+    margin-top: 4px;
+    color: var(--dl-fg-muted);
+    overflow-wrap: anywhere;
+  }
+  .dl-hover-card-group {
+    margin-top: 8px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:not([data-dl-motion="full"]) .dl-hover-card {
+      animation: none;
+    }
+  }
+  [data-dl-motion="reduce"] .dl-hover-card {
+    animation: none;
+  }
+}

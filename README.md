@@ -72,6 +72,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.38 to 0.39
+
+0.39 lifts calendar's event hover card into the kit as one shared card for a list of rows, from the same T3 Code study (proposal 3, "One hover card for the sidebar's rows"). Notes' sidebar takes it first and drive's file list next. Calendar moves onto it in a later run and keeps its 600ms wait.
+
+Import `@dalin/kit/hover-card.css`, make one `createRowHoverCard()` for the list, spread `rowProps(item)` on each row and draw `<RowHoverCard>` once. See "The row hover card" below.
+
 ## Moving an app from 0.37 to 0.38
 
 0.38 adds Copy image, Copy video frame and Copy file, from the same T3 Code study ("Copy an image, or the frame a video is on"). Drive, mail and notes show pictures and videos, and none of them could put one on the clipboard.
@@ -2342,6 +2348,40 @@ A copy that works turns `<CopyButton>`'s icon to a check for 1.2s, with no toast
 | The fetch failed | The file didn't load (HTTP 404) |
 
 The rows disable themselves where the copy can't work: Copy image and Copy file on a page without the clipboard, and Copy video frame until the video has a frame it may draw (`canCopyVideoFrame`). The helpers under them are in `@dalin/kit`: `copyImage`, `copyVideoFrame`, `copyFile`, `readMediaBlob` and `drawPng`. Each throws a `CopyError` whose message is the toast's line.
+
+## The row hover card
+
+```tsx
+import { createRowHoverCard, RowHoverCard } from "@dalin/kit/components";
+import "@dalin/kit/hover-card.css";
+
+const pageCard = createRowHoverCard<Page>();
+
+{pages.map((page) => <Row key={page.id} {...pageCard.rowProps(page)} />)}
+
+<RowHoverCard source={pageCard}>
+  {(page) => (
+    <>
+      <div className="dl-hover-card-title">{page.title}</div>
+      <div className="dl-hover-card-line">{page.edited}</div>
+      <div className="dl-hover-card-line dl-hover-card-group">{page.folder}</div>
+    </>
+  )}
+</RowHoverCard>
+```
+
+One card serves the whole list, and it stays one element. Rest the pointer on a row for 800ms and the card appears beside it with calendar's 150ms entrance. Move straight to a neighbour within 400ms and the card changes its words, moves and re-points its arrow at once, with no entrance. A press, a scroll or Escape puts it away, and the next card waits again. Only a mouse at rest opens one, so a touch or a drag passing over shows nothing.
+
+It wears calendar's card: the tooltip's glass, ring and arrow, 12 by 14px inside, 260px at most, with a 14px title, 4px between lines and 8px before a new group (`.dl-hover-card-group`). Its corners are the tooltip's 7px. It sits right of the row, or left near the window's right edge, and level with the row's first line.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `delayMs` | 800 | The first wait. Calendar keeps its picked 600. |
+| `enabled(item)` | every row | Read as the pointer arrives: a setting, or a row with nothing more to say. |
+| `keepClear` on `<RowHoverCard>` | nothing | Boxes the card avoids covering, such as an open editor. It takes the side that covers less. |
+| `minLeft` on `<RowHoverCard>` | 12 | The card never goes left of this. |
+
+Rows report hover to a store outside React, so pointing down a list of 500 rows re-renders only the card. `placeHoverCard`, `hoverOpening` and `coveredArea` are the pure parts, exported for a test.
 
 ## The dot
 
