@@ -72,6 +72,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.36 to 0.37
+
+0.37 adds every preview kind T3 Code has that the kit lacked (the owner's pick: "All of T3's kinds, sqlite and notebooks included"). Until now anything past the nine kinds got "This kind of file has no preview".
+
+`previewKind()` now answers for audio, video, HTML, fonts, Mermaid, tar archives, SQLite, OpenDocument, RTF, EPUB and notebooks, and `<PreviewBody>` draws them. Two answers changed. A video or an audio file was `null` and is now `"video"` or `"audio"`, so an app with a player of its own (drive's) keeps routing those to it before it calls `<PreviewBody>`. `.html`, `.htm` and `.rtf` were `"text"` and now draw the page or the document, with the source a toggle away for HTML. See "The kinds" below.
+
 ## Moving an app from 0.35 to 0.36
 
 0.36 opens password-locked files in the preview, from the same T3 Code study. Until now a locked Word, Excel or PowerPoint file failed as if it were broken, and so did a locked PDF in drive's pdf.js pages.
@@ -2248,6 +2254,29 @@ A picture opens fitted to the stage and centred. Zoom keeps the point under the 
 Each new picture opens at the fit, and the stage keeps focus as the arrows step, so a held arrow walks the set. The pager shows "2 of 5" in the bar. The arithmetic is exported for an app that draws its own stage: `zoomAround`, `panBy`, `toggleZoom`, `wheelScale`, `stageKey` and `clampView`, with `STAGE_MAX_ZOOM` (8) and `STAGE_CLICK_ZOOM` (2).
 
 Markup is not here yet. It goes to a round of takes first.
+
+### The kinds
+
+| Kind | Files | What it shows |
+| --- | --- | --- |
+| `image` | pictures, HEIC, TIFF | The stage above. |
+| `pdf` | .pdf | The app's `pdf` renderer, or the browser's viewer. |
+| `text`, `markdown`, `csv` | code, logs, .md, .csv, .tsv | Lines a page at a time, Markdown as a reading view, CSV as a table. |
+| `docx`, `xlsx`, `pptx` | Word, Excel, PowerPoint, with their macro-enabled files and templates | Pages, sheets and slides. A macro never runs. |
+| `odt`, `ods`, `odp` | LibreOffice's text, sheets and slides | The words, headings, lists and tables; sheets in the Excel view; each slide's text. |
+| `rtf` | .rtf | The paragraphs, without fonts or pictures. |
+| `zip`, `tar` | .zip, .jar, .tar, .tar.gz, .tgz, .gz | The folders, and any file inside opened in place. A .gz that holds one file lists that file. |
+| `sqlite` | .sqlite, .sqlite3, .db | A tab per table, its column names and first 200 rows, with the full count. |
+| `epub` | .epub | A chapter at a time on a white page, with the book's pictures and styles. |
+| `ipynb` | Jupyter notebooks | Markdown cells as prose, code with its run count, and each output as text or a picture. |
+| `mermaid` | .mmd, .mermaid | The diagram, with its source a toggle away. |
+| `html` | .html, .htm | The page, with its source a toggle away. |
+| `font` | .ttf, .otf, .woff, .woff2 | The font's own name, a grid of its glyphs and a waterfall from 12 to 64px. |
+| `audio`, `video` | mp3, m4a, wav, ogg, flac, mp4, webm, mov | The browser's player. |
+
+Nothing in a preview runs or reaches the network. HTML and EPUB draw in a sandboxed frame under a policy that refuses every request, so a tracking pixel in a page doesn't load. A Mermaid diagram and a notebook's pictures show as images. A notebook's HTML outputs show their plain text.
+
+Each reader loads in the worker only when its kind opens. Only Mermaid brings a library: `mermaid` 13, which lays out with no page DOM, so it renders in the worker. Its core is 264 KB minified (96 KB gzipped), and each diagram type is a chunk of its own that loads only when a diagram uses it. SQLite is read by the kit's own reader of the file format, in place of sql.js and its 650 KB of WebAssembly. Tar and gzip use the browser's `DecompressionStream`. A disk image (.dmg), which T3 Code also lists, is not here: reading one takes decoders for three compression formats.
 
 ### A locked file
 

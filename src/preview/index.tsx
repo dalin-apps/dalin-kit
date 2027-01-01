@@ -2,11 +2,32 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { DocxDoc, ImageDoc, PptxDoc, TextCsvMarkdownDoc, XlsxDoc, ZipDoc, type ImageSet } from "./preview-doc-views.js";
 import type { PreviewKind } from "./preview-kind.js";
+import { AudioDoc, EpubDoc, FontDoc, HtmlDoc, MermaidDoc, NotebookDoc, OdpDoc, OdsDoc, OdtDoc, RtfDoc, SqliteDoc, VideoDoc } from "./preview-more-views.js";
 export { previewKind, comparable, type PreviewKind } from "./preview-kind.js";
 export type { ImageSet } from "./preview-doc-views.js";
 export * from "./image-stage.js";
 export { PasswordPrompt, usePdfPassword } from "./preview-password.js";
 export { isEncryptedOffice, isEncryptedPdf, PasswordError } from "./preview-lock.js";
+
+type Source = { url: string; name: string; onFail: (reason: string | true) => void };
+/** The kinds that need nothing but the file (0.37). */
+const VIEWS: Record<Exclude<PreviewKind, "image" | "pdf" | "text" | "markdown" | "csv" | "zip" | "tar">, (source: Source) => ReactNode> = {
+  docx: DocxDoc,
+  xlsx: XlsxDoc,
+  pptx: PptxDoc,
+  audio: AudioDoc,
+  video: VideoDoc,
+  html: HtmlDoc,
+  font: FontDoc,
+  mermaid: MermaidDoc,
+  sqlite: SqliteDoc,
+  odt: OdtDoc,
+  ods: OdsDoc,
+  odp: OdpDoc,
+  rtf: RtfDoc,
+  epub: EpubDoc,
+  ipynb: NotebookDoc,
+};
 
 type Props = {
   kind: PreviewKind;
@@ -38,18 +59,18 @@ function Content({ kind, url, name, fallback, pdf, imageSet }: Props) {
     case "markdown":
     case "csv":
       return <TextCsvMarkdownDoc kind={kind} {...source} />;
-    case "docx":
-      return <DocxDoc {...source} />;
-    case "xlsx":
-      return <XlsxDoc {...source} />;
-    case "pptx":
-      return <PptxDoc {...source} />;
     case "zip":
+    case "tar":
       return (
         <ZipDoc
           {...source}
+          op={kind}
           renderMember={(member) => <PreviewBody kind={member.kind} url={member.url} name={member.name} pdf={pdf} />}
         />
       );
+    default: {
+      const View = VIEWS[kind];
+      return <View {...source} />;
+    }
   }
 }

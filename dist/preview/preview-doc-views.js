@@ -313,7 +313,7 @@ function CsvTable({ rows, start, columns }) {
     const colCount = Math.max(columns, header?.length ?? 0);
     return (_jsxs("table", { className: "mv-doc-table", children: [header && (_jsx("thead", { children: _jsxs("tr", { children: [_jsx("th", { className: "mv-doc-rn", "aria-label": "Row" }), Array.from({ length: colCount }, (_, c) => (_jsx("th", { children: header[c] ?? "" }, c)))] }) })), _jsx("tbody", { children: body.map((row, r) => (_jsxs("tr", { children: [_jsx("td", { className: "mv-doc-rn", children: start + (header ? r + 2 : r + 1) }), Array.from({ length: colCount }, (_, c) => (_jsx("td", { children: row[c] ?? "" }, c)))] }, start + r))) })] }));
 }
-function PageControls({ label, canPrev, canNext, onPrev, onNext, pageHint, }) {
+export function PageControls({ label, canPrev, canNext, onPrev, onNext, pageHint, }) {
     return (_jsxs("span", { className: "mv-doc-pager", title: pageHint, children: [_jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Previous page", disabled: !canPrev, onClick: onPrev, children: _jsx(ChevronLeft, { "aria-hidden": true }) }), _jsx("span", { className: "mv-doc-pager-label", children: label }), _jsx("button", { type: "button", className: "mv-doc-btn", "aria-label": "Next page", disabled: !canNext, onClick: onNext, children: _jsx(ChevronRight, { "aria-hidden": true }) })] }));
 }
 /**
@@ -415,20 +415,32 @@ export function excelColumnLabel(index) {
  */
 export function XlsxDoc({ url, name, onFail }) {
     const { value: sheets, prompt } = useOfficeResult("xlsx", url, name, onFail, (v) => (Array.isArray(v) ? v : null));
-    const [active, setActive] = useState(0);
-    const [start, setStart] = useState(0);
-    const scrollRef = useRef(null);
     if (prompt)
         return prompt;
     if (!sheets)
         return _jsx("div", { className: "mv-doc-note", children: "Loading spreadsheet\u2026" });
+    return _jsx(SheetsView, { sheets: sheets });
+}
+/**
+ * Tabs of tables, a page of rows at a time: an Excel or OpenDocument
+ * workbook, or a database's tables (0.37). `headers` names a tab's
+ * columns; left out, they are Excel's letters. `note` is a line for a tab
+ * whose table couldn't be read whole.
+ */
+export function SheetsView({ sheets, headers, notes, empty = "No sheets in this workbook", label = "Sheets", }) {
+    const [active, setActive] = useState(0);
+    const [start, setStart] = useState(0);
+    const scrollRef = useRef(null);
     if (sheets.length === 0)
-        return _jsx("div", { className: "mv-doc-note", children: "No sheets in this workbook" });
-    const sheet = sheets[Math.min(active, sheets.length - 1)];
+        return _jsx("div", { className: "mv-doc-note", children: empty });
+    const index = Math.min(active, sheets.length - 1);
+    const sheet = sheets[index];
+    const names = headers?.(index);
+    const note = notes?.(index);
     const totalRows = sheet.rows.length;
     const pageRows = sheet.rows.slice(start, start + PAGE_ROWS);
     const rangeEnd = Math.min(totalRows, start + PAGE_ROWS);
-    return (_jsxs("div", { className: "mv-doc mv-doc--structured", children: [_jsxs("div", { className: "mv-doc-bar", children: [_jsx("div", { className: "mv-doc-tabs", role: "tablist", "aria-label": "Sheets", children: sheets.map((s, i) => (_jsx("button", { type: "button", role: "tab", "aria-selected": i === active, className: i === active ? "mv-doc-tab is-active" : "mv-doc-tab", onClick: () => {
+    return (_jsxs("div", { className: "mv-doc mv-doc--structured", children: [_jsxs("div", { className: "mv-doc-bar", children: [_jsx("div", { className: "mv-doc-tabs", role: "tablist", "aria-label": label, children: sheets.map((s, i) => (_jsx("button", { type: "button", role: "tab", "aria-selected": i === active, className: i === active ? "mv-doc-tab is-active" : "mv-doc-tab", onClick: () => {
                                 setActive(i);
                                 setStart(0);
                                 scrollRef.current?.scrollTo({ top: 0, left: 0 });
@@ -438,7 +450,7 @@ export function XlsxDoc({ url, name, onFail }) {
                                 }, onNext: () => {
                                     setStart((s) => s + PAGE_ROWS);
                                     scrollRef.current?.scrollTo({ top: 0 });
-                                } }))] })] }), _jsx("div", { className: "mv-doc-scroll", ref: scrollRef, children: _jsxs("table", { className: "mv-doc-table", children: [_jsx("thead", { children: _jsxs("tr", { children: [_jsx("th", { className: "mv-doc-rn", "aria-label": "Row" }), Array.from({ length: sheet.columns }, (_, c) => (_jsx("th", { children: excelColumnLabel(c) }, c)))] }) }), _jsx("tbody", { children: pageRows.map((row, r) => (_jsxs("tr", { children: [_jsx("td", { className: "mv-doc-rn", children: start + r + 1 }), Array.from({ length: sheet.columns }, (_, c) => (_jsx("td", { children: row[c] ?? "" }, c)))] }, start + r))) })] }) }), _jsx(PreviewSelectionBar, { containerRef: scrollRef })] }));
+                                } }))] })] }), note ? _jsx("div", { className: "mv-doc-note mv-doc-note--inline", children: note }) : null, _jsx("div", { className: "mv-doc-scroll", ref: scrollRef, children: _jsxs("table", { className: "mv-doc-table", children: [_jsx("thead", { children: _jsxs("tr", { children: [_jsx("th", { className: "mv-doc-rn", "aria-label": "Row" }), Array.from({ length: sheet.columns }, (_, c) => (_jsx("th", { children: names?.[c] ?? excelColumnLabel(c) }, c)))] }) }), _jsx("tbody", { children: pageRows.map((row, r) => (_jsxs("tr", { children: [_jsx("td", { className: "mv-doc-rn", children: start + r + 1 }), Array.from({ length: sheet.columns }, (_, c) => (_jsx("td", { children: row[c] ?? "" }, c)))] }, start + r))) })] }) }), _jsx(PreviewSelectionBar, { containerRef: scrollRef })] }));
 }
 /**
  * Presentation (.pptx) preview with slide navigation and clean blob URL cleanup
@@ -518,7 +530,7 @@ function ZipMemberList({ items, folder, onStepFolder, onOpenMember, }) {
 function isMemberBlob(value) {
     return Boolean(value && typeof value === "object" && "blob" in value && "name" in value);
 }
-function useZipWorker(url, name, onFail) {
+function useZipWorker(url, name, onFail, op) {
     const [entries, setEntries] = useState(null);
     const [member, setMember] = useState(null);
     const [memberLoading, setMemberLoading] = useState(false);
@@ -557,7 +569,7 @@ function useZipWorker(url, name, onFail) {
             }
         });
         clientRef.current = client;
-        client.send({ op: "zip", url, name });
+        client.send({ op, url, name });
         return () => {
             client.close();
             if (clientRef.current === client)
@@ -568,7 +580,7 @@ function useZipWorker(url, name, onFail) {
                 return null;
             });
         };
-    }, [url, name, onFail]);
+    }, [url, name, onFail, op]);
     const requestMember = (entryName) => {
         setMemberError(null);
         setMemberLoading(true);
@@ -589,11 +601,15 @@ function useZipWorker(url, name, onFail) {
  * language, steps into folders and text/image members without extracting, and
  * preserves scroll position on Back.
  */
-export function ZipDoc({ url, name, onFail, renderMember, }) {
+/** A file opened from inside an archive, with the way back to its folder. */
+function OpenedMember({ member, onBack, render }) {
+    return (_jsxs("div", { className: "mv-doc mv-doc--structured", children: [_jsxs("div", { className: "mv-doc-bar", children: [_jsxs("button", { type: "button", className: "mv-doc-btn mv-doc-btn--back", onClick: onBack, children: [_jsx(ArrowLeft, { "aria-hidden": true }), _jsx("span", { children: "Back" })] }), _jsx("span", { className: "mv-doc-meta mv-doc-meta--path", children: member.name.split("/").pop() ?? member.name })] }), _jsx("div", { className: "mv-doc-member-stage", children: render(member) })] }));
+}
+export function ZipDoc({ url, name, onFail, renderMember, op, }) {
     const [folder, setFolder] = useState("");
     const scrollerRef = useRef(null);
     const scrollByFolder = useRef(new Map());
-    const { entries, member, memberLoading, memberError, setMemberError, requestMember, closeMember } = useZipWorker(url, name, onFail);
+    const { entries, member, memberLoading, memberError, setMemberError, requestMember, closeMember } = useZipWorker(url, name, onFail, op);
     useEffect(() => {
         setFolder("");
         scrollByFolder.current.clear();
@@ -622,10 +638,8 @@ export function ZipDoc({ url, name, onFail, renderMember, }) {
     };
     if (!entries)
         return _jsx("div", { className: "mv-doc-note", children: "Loading archive\u2026" });
-    if (member) {
-        const label = member.name.split("/").pop() ?? member.name;
-        return (_jsxs("div", { className: "mv-doc mv-doc--structured", children: [_jsxs("div", { className: "mv-doc-bar", children: [_jsxs("button", { type: "button", className: "mv-doc-btn mv-doc-btn--back", onClick: closeMember, children: [_jsx(ArrowLeft, { "aria-hidden": true }), _jsx("span", { children: "Back" })] }), _jsx("span", { className: "mv-doc-meta mv-doc-meta--path", children: label })] }), _jsx("div", { className: "mv-doc-member-stage", children: renderMember(member) })] }));
-    }
+    if (member)
+        return _jsx(OpenedMember, { member: member, onBack: closeMember, render: renderMember });
     return (_jsxs("div", { className: "mv-doc mv-doc--structured", children: [_jsxs("div", { className: "mv-doc-bar", children: [folder ? (_jsxs("button", { type: "button", className: "mv-doc-btn mv-doc-btn--back", onClick: () => setFolder(parentFolder), children: [_jsx(ArrowLeft, { "aria-hidden": true }), _jsx("span", { children: "Back" })] })) : null, _jsx("span", { className: "mv-doc-meta mv-doc-meta--path", children: folder || "Archive root" }), _jsxs("span", { className: "mv-doc-bar-end mv-doc-meta", children: [items.length.toLocaleString(), " ", items.length === 1 ? "item" : "items"] })] }), memberLoading && _jsx("div", { className: "mv-doc-status", children: "Opening member\u2026" }), memberError && _jsx("div", { className: "mv-doc-status", children: memberError }), _jsx("div", { className: "mv-doc-scroll", ref: scrollerRef, children: _jsx(ZipMemberList, { items: items, folder: folder, onStepFolder: stepIntoFolder, onOpenMember: openMember }) })] }));
 }
 //# sourceMappingURL=preview-doc-views.js.map

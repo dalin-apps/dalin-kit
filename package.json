@@ -1,6 +1,6 @@
 {
   "name": "@dalin/kit",
-  "version": "0.36.0",
+  "version": "0.37.0",
   "description": "The shared design base of the dalin apps: tokens, the toast, the create button, the wordmark and family switcher, frosted menus, the command palette and its parts, the phone header and search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the dot, the pull strip, and the helpers each app had copied.",
   "type": "module",
   "license": "MIT",
@@ -123,6 +123,7 @@
     "fast-xml-parser": "^5.12.2",
     "heic-to": "^1.6.7",
     "jszip": "^3.10.2",
+    "mermaid": "^13.0.0",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "tiff": "^7.1.3"
