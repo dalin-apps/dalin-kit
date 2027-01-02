@@ -72,6 +72,17 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.34 to 0.35
+
+0.35 replaces the preview's image zoom, from the same T3 Code study (the zoom half of "Mark up a photo"). Until now the image view scaled by 1.15 a step from its top left corner, so a zoomed photo slid away from the pointer.
+
+Nothing has to change: `<PreviewBody kind="image">` draws the new stage. An app that opens a photo from a set (drive's folder, mail's attachments, notes' images) passes `imageSet` so the side arrows and the pager step through it. Then delete any zoom the app built around the preview. See "The preview" below.
+
+Two things an app may lean on have changed:
+
+- The picture no longer sits in `.mv-img-wrap`, and its `is-fit` and `is-zoomed` classes are gone. An app rule that targets any of the three stops applying without an error. The stage is `.mv-img-stage` now, marked `data-zoomed` while zoomed and `data-dragging` during a pan, so move such a rule there or drop it.
+- The zoom label counts from the fit. "200%" is twice the fitted size, and "100%" no longer means the file's own pixels. An app that showed or tested actual size from the label has to work it out from the picture's natural size instead.
+
 ## Moving an app from 0.33 to 0.34
 
 0.34 adds one shortcut table and a dispatcher with scopes, from the same T3 Code study ("Kit table and scopes, no rebinding"). Mail decides when its keys stand down by matching a list of open layers that every new popup has to join, drive threads `overlayOpen` flags into its key handler, and calendar keeps its own `lib/shortcuts.ts`.
@@ -2208,6 +2219,34 @@ From T3 Code it takes four rules. Focus goes back to what opened the dialog, if 
 | `--dl-dialog-act`, `--dl-dialog-act-fg` | the accent, and black or white by its lightness | The default act's fill and words. |
 
 An app must not override the corners, the close's time and curve, or the rule that nothing enters.
+
+## The preview
+
+```tsx
+import { PreviewBody, previewKind } from "@dalin/kit/preview";
+import "@dalin/kit/preview.css";
+
+<PreviewBody kind={previewKind(name, mime)} url={url} name={name} imageSet={{ items, index, onIndexChange: setIndex }} />
+```
+
+`<PreviewBody>` draws a file by its kind. A kind it can't draw, or a file that fails, shows `fallback`.
+
+### The image stage
+
+A picture opens fitted to the stage and centred. Zoom keeps the point under the pointer where it is, so the detail you point at stays under the pointer as it grows.
+
+| Input | What it does |
+| --- | --- |
+| A click, Enter or Space | From the fit to 2x at that point, and from any zoom back to the fit. The bar's middle button does the same at the centre. |
+| Ctrl or ⌘ and the wheel, or a trackpad pinch | Zooms smoothly around the pointer, from the fit up to 8x. |
+| Two fingers | Pinch zooms around the point between them, and moving them pans. |
+| A drag | Pans a zoomed picture. A drag never zooms, and the picture never leaves the stage. |
+| + and - | One step of 1.25x around the centre. 0 goes back to the fit. |
+| Left and Right | Step through `imageSet`. On a zoomed picture wider than the stage they pan instead, as Up and Down do. |
+
+Each new picture opens at the fit, and the stage keeps focus as the arrows step, so a held arrow walks the set. The pager shows "2 of 5" in the bar. The arithmetic is exported for an app that draws its own stage: `zoomAround`, `panBy`, `toggleZoom`, `wheelScale`, `stageKey` and `clampView`, with `STAGE_MAX_ZOOM` (8) and `STAGE_CLICK_ZOOM` (2).
+
+Markup is not here yet. It goes to a round of takes first.
 
 ## The dot
 
