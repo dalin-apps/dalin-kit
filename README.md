@@ -72,6 +72,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.42 to 0.43
+
+0.43 adds markup to the image stage, from the same T3 Code study (take T1a, "Mark up in the zoom bar"). Drive, mail and notes show photos, and none of them could draw on one.
+
+Pass `onMarkupDone` to `<PreviewBody kind="image">` and Mark up joins the zoom bar. The kit hands over the marked copy and saves nothing: drive puts it beside the original, mail attaches it to the reply, and notes inserts it under the original, each in its own PR. An app that draws its own file steps around the preview hides them while `onMarkingChange` says true. See "Markup" below.
+
 ## Moving an app from 0.41 to 0.42
 
 0.42 adds Reopen closed tab and previous searches, from the same T3 Code study (findings 3 and 14). Notes' page tabs and drive's folder tabs forget a tab the moment it closes, and calendar's desktop palette starts empty every time.
@@ -2283,7 +2289,39 @@ A picture opens fitted to the stage and centred. Zoom keeps the point under the 
 
 Each new picture opens at the fit, and the stage keeps focus as the arrows step, so a held arrow walks the set. The pager shows "2 of 5" in the bar. The arithmetic is exported for an app that draws its own stage: `zoomAround`, `panBy`, `toggleZoom`, `wheelScale`, `stageKey` and `clampView`, with `STAGE_MAX_ZOOM` (8) and `STAGE_CLICK_ZOOM` (2).
 
-Markup is not here yet. It goes to a round of takes first.
+### Markup
+
+```tsx
+<PreviewBody
+  kind="image"
+  url={url}
+  name={name}
+  onMarkingChange={setMarking}
+  onMarkupDone={async (copy, info) => {
+    await saveBeside(file, copy, info.name);
+    info.toast("Saved a marked copy beside it");
+  }}
+/>
+```
+
+With `onMarkupDone`, a Mark up button follows zoom in. Pressing it puts the picture back at the fit and swaps the bar's buttons for the tools, four inks, Undo and Done. The bar keeps its 40px, so the picture doesn't move. The pager goes while you draw, and Left and Right step nowhere.
+
+| Control | Key | What it does |
+| --- | --- | --- |
+| Draw | D | A freehand line. |
+| Arrow | A | A straight arrow, its tip kept inside the picture. Markup opens on it. |
+| Text | T | A label where you press: type, then Enter. A right-to-left label (Hebrew, Arabic) ends at the press and runs left. |
+| Erase | E | Takes the mark under the pointer. A drag takes every mark it crosses, as one Undo. |
+| Red, yellow, blue, white | | The ink for the next mark. An ink picked while erasing goes back to Draw. |
+| Undo | Ctrl or ⌘ and Z | The last mark, or a label still being typed. |
+| Done | Enter | Hands the copy over and leaves markup. With nothing drawn it just leaves. |
+| | Escape | Drops a label being typed, or else leaves with no copy. The page never sees this Escape, so a viewer doesn't close under it. |
+
+Done flattens the marks onto the original's full-size pixels, turned the way its EXIF says. A Display P3 photo is drawn and written in P3. A JPEG or WebP stays one, a HEIC becomes a JPEG, and anything else becomes a PNG. The original is never touched.
+
+`onMarkupDone(copy, info)` gets the copy as a `Blob` and `info`: its `name` ("Chapel stage marked.jpg"), `type`, `width`, `height` and `toast(message, kind?)`, which shows one line in the family's toast, green unless `kind` is `"error"`. Return `false`, or throw, to stay in markup with the marks kept, as after a failed save. A throw also shows "Couldn't keep the marked copy", and a copy the browser can't draw shows "Couldn't make the marked copy". While the promise runs, Done reads Saving.
+
+Marks live in the picture's own pixels, so a stroke is 5px and a label 20px on screen at the fit, whatever the photo's size. Zoom waits until Done or Escape.
 
 ### The kinds
 

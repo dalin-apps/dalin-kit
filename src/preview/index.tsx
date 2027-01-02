@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useState, type ReactNode } from "react";
-import { DocxDoc, ImageDoc, PptxDoc, TextCsvMarkdownDoc, XlsxDoc, ZipDoc, type ImageSet } from "./preview-doc-views.js";
+import { DocxDoc, ImageDoc, PptxDoc, TextCsvMarkdownDoc, XlsxDoc, ZipDoc, type ImageMarkup, type ImageSet } from "./preview-doc-views.js";
 import type { PreviewKind } from "./preview-kind.js";
 import { AudioDoc, EpubDoc, FontDoc, HtmlDoc, MermaidDoc, NotebookDoc, OdpDoc, OdsDoc, OdtDoc, RtfDoc, SqliteDoc, VideoDoc } from "./preview-more-views.js";
 export { previewKind, comparable, type PreviewKind } from "./preview-kind.js";
-export type { ImageSet } from "./preview-doc-views.js";
+export type { ImageMarkup, ImageSet } from "./preview-doc-views.js";
+export type { MarkupCopy, MarkupDone } from "./image-markup-view.js";
 export * from "./image-stage.js";
 export { PasswordPrompt, usePdfPassword } from "./preview-password.js";
 export { isEncryptedOffice, isEncryptedPdf, PasswordError } from "./preview-lock.js";
@@ -37,12 +38,12 @@ type Props = {
   pdf?: (url: string, onFail: (reason: string | true) => void) => ReactNode;
   /** The pictures an image steps through with the side arrows and the pager (0.35). */
   imageSet?: ImageSet;
-};
+} & ImageMarkup;
 export function PreviewBody(props: Props) {
   return <Content key={JSON.stringify([props.url, props.kind, props.name])} {...props} />;
 }
 
-function Content({ kind, url, name, fallback, pdf, imageSet }: Props) {
+function Content({ kind, url, name, fallback, pdf, imageSet, onMarkupDone, onMarkingChange }: Props) {
   const [failure, setFailure] = useState<string | true | null>(null);
   const onFail = useCallback((reason: string | true) => setFailure(reason), []);
   if (failure)
@@ -52,7 +53,7 @@ function Content({ kind, url, name, fallback, pdf, imageSet }: Props) {
   const source = { url, name, onFail };
   switch (kind) {
     case "image":
-      return <ImageDoc {...source} set={imageSet} />;
+      return <ImageDoc {...source} set={imageSet} onMarkupDone={onMarkupDone} onMarkingChange={onMarkingChange} />;
     case "pdf":
       return pdf ? pdf(url, onFail) : <iframe title={name} sandbox="" src={url} className="mv-doc" />;
     case "text":
