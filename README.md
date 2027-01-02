@@ -78,6 +78,11 @@ Then delete the app's own copy of whatever the kit now covers. Two copies of a t
 
 Nothing has to change: `<PreviewBody kind="image">` draws the new stage. An app that opens a photo from a set (drive's folder, mail's attachments, notes' images) passes `imageSet` so the side arrows and the pager step through it. Then delete any zoom the app built around the preview. See "The preview" below.
 
+Two things an app may lean on have changed:
+
+- The picture no longer sits in `.mv-img-wrap`, and its `is-fit` and `is-zoomed` classes are gone. An app rule that targets any of the three stops applying without an error. The stage is `.mv-img-stage` now, marked `data-zoomed` while zoomed and `data-dragging` during a pan, so move such a rule there or drop it.
+- The zoom label counts from the fit. "200%" is twice the fitted size, and "100%" no longer means the file's own pixels. An app that showed or tested actual size from the label has to work it out from the picture's natural size instead.
+
 ## Moving an app from 0.33 to 0.34
 
 0.34 adds one shortcut table and a dispatcher with scopes, from the same T3 Code study ("Kit table and scopes, no rebinding"). Mail decides when its keys stand down by matching a list of open layers that every new popup has to join, drive threads `overlayOpen` flags into its key handler, and calendar keeps its own `lib/shortcuts.ts`.
