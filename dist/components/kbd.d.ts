@@ -2,6 +2,12 @@ import type { ReactNode } from "react";
 export type KbdProps = {
     /** One cap per key, with no plus between them: `["Ctrl", "K"]`. */
     keys?: readonly string[];
+    /**
+     * A command in the app's shortcut table (0.34), in place of `keys`: the
+     * caps are that command's chord for the platform, so the hint is the key
+     * that works. Nothing is drawn for a command with no key.
+     */
+    command?: string;
     /** A single cap's text, in place of `keys`. */
     children?: ReactNode;
     className?: string;
@@ -16,5 +22,5 @@ export type KbdProps = {
  * Build a chord's keys for the platform with `shortcutLabel` or pass them
  * as written: `<Kbd keys={["Ctrl", "K"]} />`, `<Kbd>E</Kbd>`.
  */
-export declare function Kbd({ keys, children, className }: KbdProps): ReactNode;
+export declare function Kbd({ keys, command, children, className }: KbdProps): ReactNode;
 //# sourceMappingURL=kbd.d.ts.map

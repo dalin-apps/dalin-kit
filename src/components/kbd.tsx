@@ -1,9 +1,16 @@
 import type { ReactNode } from "react";
+import { shortcutCaps } from "../helpers/shortcuts.js";
 import { cx } from "./cx.js";
 
 export type KbdProps = {
   /** One cap per key, with no plus between them: `["Ctrl", "K"]`. */
   keys?: readonly string[];
+  /**
+   * A command in the app's shortcut table (0.34), in place of `keys`: the
+   * caps are that command's chord for the platform, so the hint is the key
+   * that works. Nothing is drawn for a command with no key.
+   */
+  command?: string;
   /** A single cap's text, in place of `keys`. */
   children?: ReactNode;
   className?: string;
@@ -19,8 +26,10 @@ export type KbdProps = {
  * Build a chord's keys for the platform with `shortcutLabel` or pass them
  * as written: `<Kbd keys={["Ctrl", "K"]} />`, `<Kbd>E</Kbd>`.
  */
-export function Kbd({ keys, children, className }: KbdProps): ReactNode {
-  const caps = keys && keys.length > 0 ? keys : null;
+export function Kbd({ keys, command, children, className }: KbdProps): ReactNode {
+  const chosen = keys ?? (command ? shortcutCaps(command) : undefined);
+  const caps = chosen && chosen.length > 0 ? chosen : null;
+  if (command && !caps && !keys) return null;
   if (!caps && (children === null || children === undefined || children === false)) return null;
   return (
     <span data-slot="kbd" className={cx("dl-kbd", className)}>

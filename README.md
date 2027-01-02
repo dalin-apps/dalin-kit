@@ -72,6 +72,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.33 to 0.34
+
+0.34 adds one shortcut table and a dispatcher with scopes, from the same T3 Code study ("Kit table and scopes, no rebinding"). Mail decides when its keys stand down by matching a list of open layers that every new popup has to join, drive threads `overlayOpen` flags into its key handler, and calendar keeps its own `lib/shortcuts.ts`.
+
+To move, build the app's table from `FAMILY_SHORTCUTS` and its own bindings, hand it to `setShortcutTable` once, and register each surface's handlers with `registerCommands` from an effect. Point the app's keycaps at the table with `<Kbd command>`, `<TipKey command>` and `shortcutCaps(command)` for a palette row's `keys`. Then delete the app's own listeners, its list of blocking layers and its hand-written shortcut hints. See "The shortcut table" below.
+
 ## Moving an app from 0.32 to 0.33
 
 0.33 adds one dialog and an awaitable confirm for the family, from the T3 Code study the owner answered on 2027-01-01 ("Build as drawn"). Thirty files across the four apps draw their own `role="dialog"`, drive and notes each keep a `confirm-dialog.tsx`, and mail has its own modal class.
@@ -2338,6 +2344,39 @@ const onKey = (e: KeyboardEvent) => {
 It's true for Option/Alt+Space and for Ctrl/Cmd+Shift+Space, and false for a bare Space. Neither chord types anything, so the app fires it from a text field too. `preventDefault` stays unconditional: without it, macOS types a non-breaking space for each Option+Space held down. `e.repeat` keeps a held chord to one toggle.
 
 It reads the physical key from `code`, because macOS reports Option+Space as U+00A0 in `key`. It refuses Alt held with Ctrl, which is how Windows reports AltGr, so an accented letter never folds the sidebar. And the Ctrl/Cmd chord needs Shift, which leaves a bare Ctrl+Space to the input method switcher. `SIDEBAR_SHORTCUT` is `["Alt", "Space"]` and `SIDEBAR_SHORTCUT_FALLBACK` is `["Mod", "Shift", "Space"]`, the names `shortcutLabel` takes: `shortcutLabel(...SIDEBAR_SHORTCUT)` reads "⌥Space" on a Mac and "Alt+Space" on a PC. Each app keeps its own sidebar and decides when the chord stands down, behind a menu or a dialog.
+
+### The shortcut table
+
+```tsx
+import { FAMILY_SHORTCUTS, createShortcutTable, registerCommands, setShortcutTable } from "@dalin/kit";
+
+setShortcutTable(
+  createShortcutTable([
+    ...FAMILY_SHORTCUTS,
+    { command: "mail.archive", keys: ["E"], when: "!editableFocus && !menuOpen" },
+  ]),
+);
+
+useEffect(() => registerCommands({ "settings.open": openSettings, "mail.archive": archive }), []);
+```
+
+One table says which keys run which command, and when. A binding is `{ command, keys, when }`. `keys` is one chord in `shortcutLabel`'s names: `Mod` for ⌘ on a Mac and Ctrl elsewhere, `Ctrl` for Control everywhere, `Shift`, `Alt`, then one key as `KeyboardEvent.key` names it. A printed symbol such as `?` matches whatever Shift it took, and under Option the physical key counts, since macOS types a character of its own. `when` is a predicate or a clause over names with `!`, `&&`, `||` and brackets, as T3 Code writes them. A clause the kit can't read throws when the table is made, not at a press.
+
+`FAMILY_SHORTCUTS` is the family's shared set, picked on 2026-11-23: ⌘, Settings (`settings.open`), ⌘. the shortcuts sheet (`shortcuts.open`), ⌘/ the account (`account.open`) and / the palette (`palette.open`, not from a text field, a menu or a dialog). Calendar's ?, drive's Space and U, and every app's own keys go in the app's table. There is no rebinding.
+
+`registerCommands(handlers, options)` registers the commands a surface handles while it is on screen, and returns the function that takes them off. The newest scope hears a key first. A handler that returns `false` passes the key to the scope under it. One that returns anything else, nothing included, has handled it: the dispatcher calls `preventDefault()` for it, so the `/` that opens the palette is never typed into the palette's field, and no scope under it or in the other phase hears the key. Focus is read at the press, into four names every clause can use: `editableFocus` (a text field, a `<select>`, an editable region), `menuOpen`, `dialogOpen` (a modal dialog, the kit's `<Dialog>` and sheet included, or an alert dialog) and `alertOpen`. While an alert dialog is open, such as the kit's confirm, no scope runs at all.
+
+| Option | What it does |
+| --- | --- |
+| `when` | `(event) => boolean`, read at the press. A scope whose guard fails is skipped. |
+| `context` | `() => ({ readerOpen })`: names the kit can't know, beside its four. |
+| `capture` | Hears the key in the capture phase, before a focused widget that swallows it. |
+| `onKeyDown` | A handler for a key outside the table (Escape, a bare arrow), run before the lookup. It returns `false` for every key it leaves alone: returning nothing counts as handled and stops the key there, this scope's table included. It owns the key's default, so call `preventDefault()` yourself where you want it. |
+| `table` | A table for this scope alone. |
+
+`hasCommandForKeyDown(event)` lets an embedded widget (an editor, a PDF viewer) ask before it swallows a key, and let it through when a command would take it.
+
+The same table writes the keycaps. `<Kbd command="settings.open" />` draws ⌘ and , on a Mac and Ctrl and , elsewhere, `<TipKey command="settings.open" />` writes "⌘," in a tooltip, and `shortcutCaps(command)` gives a palette row's `keys`. `commandLabel(command)` is the chord as one string. A command with no key draws nothing. The pure parts (`matchesChord`, `parseWhen`, `whenHolds`, `capsFor`, `readFocusContext`) are exported for tests.
 
 ### The tooltip's wait
 

@@ -15,8 +15,10 @@ import type { ReactNode } from "react";
  * (`--dl-fg-muted`); pass `className` to colour it with the app's own
  * utility instead.
  */
-export declare function TipKey({ keys, className }: {
+export declare function TipKey({ keys, command, className, }: {
     keys?: string | null;
+    /** A command in the app's shortcut table (0.34): its chord for the platform, in place of `keys`. */
+    command?: string;
     className?: string;
 }): ReactNode;
 //# sourceMappingURL=tip-key.d.ts.map

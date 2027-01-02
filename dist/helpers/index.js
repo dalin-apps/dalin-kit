@@ -25,4 +25,5 @@ export * from "./toolbar-layout.js";
 export * from "./preview-session.js";
 export * from "./safe-polygon.js";
 export { alertDialogOpen, confirmOpen, confirmQueue, createConfirmQueue, requestConfirm, splitQuestion, } from "./confirm.js";
+export { FAMILY_SHORTCUTS, capsFor, commandLabel, createShortcutTable, hasCommandForKeyDown, isEditable, matchesChord, parseWhen, readFocusContext, registerCommands, setShortcutTable, shortcutCaps, shortcutTable, whenHolds, } from "./shortcuts.js";
 //# sourceMappingURL=index.js.map
