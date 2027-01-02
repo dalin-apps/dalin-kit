@@ -166,6 +166,33 @@ export {
   type SheetDragBlock,
   type SheetSample,
 } from "./sheet-release.js";
+export {
+  SheetPage,
+  SheetPages,
+  useSheetPages,
+  type SheetPageProps,
+  type SheetPagesApi,
+  type SheetPagesProps,
+} from "./sheet-pages.js";
+export {
+  SHEET_PAGE_BACK_FRACTION,
+  SHEET_PAGE_EDGE_PX,
+  SHEET_PAGE_MIN_MS,
+  SHEET_PAGE_MS,
+  SHEET_PAGE_SLOP_PX,
+  backSheetPage,
+  currentSheetPage,
+  popToSheetPage,
+  pushSheetPage,
+  sheetPageAxis,
+  sheetPageDragHeight,
+  sheetPageEdgeStart,
+  sheetPageGoesBack,
+  sheetPageReturn,
+  sheetPageSettleMs,
+  sheetPageTurn,
+  type SheetPageEntry,
+} from "./sheet-pages-stack.js";
 export { Meter, MeterWord, type MeterProps, type MeterWordProps } from "./meter.js";
 export { RowBar, type RowBarProps } from "./row-bar.js";
 export { BarChart, ChartKey, type BarChartProps, type BarSeries, type ChartKeyItem } from "./bar-chart.js";

@@ -227,6 +227,99 @@
   padding: 8px var(--dl-sheet-inset, 16px) 12px;
 }
 
+/* Pages under a header that stays (<SheetPages>, sheet-pages.tsx). The
+   pages' box clips with `overflow: clip` and never `hidden`: a hidden box
+   can still be scrolled, and focus moving into a page mid-turn scrolled it
+   sideways, which left two half pages on the glass. At rest one page is
+   drawn and the others are `hidden`. While one turns it is out of the
+   flow at the top of the box, and its height and its transform are the
+   script's, as Web Animations. */
+.dl-sheet-pages {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+/* A sideways drag from the edge is the pages' own, once a page is over the root. */
+.dl-sheet-pages[data-deep] {
+  touch-action: pan-y;
+}
+.dl-sheet-pages[data-dragging] {
+  user-select: none;
+}
+.dl-sheet-page {
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  outline: none;
+}
+.dl-sheet-page[hidden] {
+  display: none;
+}
+.dl-sheet-page[data-dl-turning] {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.dl-sheet-page-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px var(--dl-sheet-inset, 16px) 4px;
+}
+/* The way back: the chevron alone, muted, white under a pointer, with no
+   box behind it. Its 44px target reaches 12px past the inset, so the glyph
+   stands on the page's left edge. It is drawn as the dialog's X is, and
+   the two share one base. */
+.dl-sheet-page-back,
+.dl-sheet-x {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dl-r-control, 7px);
+  background: none;
+  color: var(--dl-fg-muted, #b8b8b8);
+  cursor: pointer;
+  transition: color var(--dl-t-hover, 120ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+.dl-sheet-page-back {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0 0 0 -12px;
+}
+.dl-sheet-page-back:active {
+  color: var(--dl-fg, #fff);
+}
+@media (hover: hover) {
+  .dl-sheet-page-back:hover {
+    color: var(--dl-fg, #fff);
+  }
+}
+.dl-sheet-page-back:focus-visible {
+  outline: var(--dl-focus-w, 2px) solid var(--dl-focus-ring, var(--dl-accent, currentColor));
+  outline-offset: var(--dl-focus-offset, 2px);
+}
+/* The page's title takes focus as the page opens, as a heading does, with no ring. */
+.dl-sheet-page-title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--dl-fs-title, 20px);
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  outline: none;
+}
+
 /* The dialog layout: the Settings sheets on a computer. */
 .dl-sheet-scrim[data-layout="dialog"] {
   z-index: calc(var(--dl-sheet-z, calc(var(--dl-z-dialog, 80) + 2)) + var(--dl-sheet-depth, 0));
@@ -264,17 +357,8 @@
   top: 14px;
   right: 14px;
   z-index: 1;
-  display: grid;
-  place-items: center;
   width: 30px;
   height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--dl-r-control, 7px);
-  background: none;
-  color: var(--dl-fg-muted, #b8b8b8);
-  cursor: pointer;
-  transition: color var(--dl-t-hover, 120ms) var(--dl-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
 }
 .dl-sheet-x:active {
   color: var(--dl-fg, #fff);

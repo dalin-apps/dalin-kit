@@ -43,7 +43,23 @@ export function noSheetDrag(axis) {
     const value = axis ?? "";
     return { [SHEET_NO_DRAG_ATTR]: value, [BASE_IGNORE_ATTR]: value };
 }
+/**
+ * The reasons a page stack hears as one page back, while it has a page
+ * over its root: Escape, the browser's or the phone's back (through
+ * history or Android's CloseWatcher). A press on the scrim, a swipe down
+ * and a Close still close the whole sheet.
+ */
+const PAGE_BACK_REASONS = new Set(["escape-key", "close-watcher", "system-back"]);
+/** Whether a page stack took this close as one page back. */
+function pageTakesBack(next, reason, pages) {
+    return !next && PAGE_BACK_REASONS.has(reason) && pages !== null && pages.back();
+}
 const SheetContext = createContext(null);
+/** The sheet a `<SheetPages>` stands in: whether it is open, whether it owns the back, and where the pages register. */
+export function useSheetPagesHost() {
+    const { open, systemBack, pages } = useSheet("SheetPages");
+    return { open, systemBack, pages };
+}
 function useSheet(part) {
     const value = useContext(SheetContext);
     if (!value)
@@ -124,6 +140,7 @@ export function Sheet({ open: openProp, defaultOpen = false, onOpenChange, onOpe
     changeRef.current = onOpenChange;
     const escapeRef = useRef(ownsEscape);
     escapeRef.current = ownsEscape;
+    const pages = useRef(null);
     const controlled = openProp !== undefined;
     const handleChange = useCallback((next, native) => {
         const escape = native.event;
@@ -156,6 +173,12 @@ export function Sheet({ open: openProp, defaultOpen = false, onOpenChange, onOpe
                 native.allowPropagation();
                 return;
             }
+        }
+        // A page over the stack's root takes Escape and the back itself: one
+        // page back, and the sheet stays.
+        if (pageTakesBack(next, reason, pages.current)) {
+            native.cancel();
+            return;
         }
         const details = {
             reason,
@@ -238,6 +261,13 @@ export function Sheet({ open: openProp, defaultOpen = false, onOpenChange, onOpe
     }), [afterClose]);
     const onBack = useCallback(() => {
         backEntry.current = null;
+        // A page over the root goes back one, and the sheet keeps its entry:
+        // one for the sheet and its pages together.
+        if (pages.current?.back()) {
+            if (openRef.current && backRef.current)
+                backEntry.current = pushBackEntry(onBack);
+            return;
+        }
         forced.current = { reason: "system-back", event: undefined };
         base.current?.close();
         forced.current = null;
@@ -286,7 +316,7 @@ export function Sheet({ open: openProp, defaultOpen = false, onOpenChange, onOpe
         };
     }, []);
     const depth = parent ? parent.depth + 1 : 0;
-    const value = useMemo(() => ({ open, layout, instant, modal, swipe, virtualKeyboard, depth, gesture, distance, swipeClose }), [open, layout, instant, modal, swipe, virtualKeyboard, depth, swipeClose]);
+    const value = useMemo(() => ({ open, layout, instant, modal, swipe, virtualKeyboard, depth, gesture, distance, swipeClose, systemBack, pages }), [open, layout, instant, modal, swipe, virtualKeyboard, depth, swipeClose, systemBack]);
     return (_jsx(SheetContext.Provider, { value: value, children: _jsx(Drawer.Root, { open: open && seated, onOpenChange: handleChange, onOpenChangeComplete: handleComplete, modal: modal, disablePointerDismissal: !dismissOnOutsidePress, actionsRef: base, children: _jsxs(PopupActionsProvider, { value: base, children: [_jsx(OpenPopupRegistration, { open: open }), virtualKeyboard ? _jsx(Drawer.VirtualKeyboardProvider, { children: children }) : children] }) }) }));
 }
 /** A button that opens the sheet, for a sheet that owns its own state. */

@@ -72,6 +72,12 @@ The toast and the helpers import from `@dalin/kit`, and every component from `@d
 
 Then delete the app's own copy of whatever the kit now covers. Two copies of a toast rule fight, because both carry `!important`.
 
+## Moving an app from 0.43 to 0.44
+
+0.44 gives the sheet pages of its own, from the same T3 Code study (take T6b, "The header stays and the pages turn under it"). Calendar's event sheet opens Repeat as a second sheet over the first, and its header goes out of sight under it.
+
+Nothing changes for a sheet without pages. A sheet that wants them draws its fixed header first, then `<SheetPages>` with a `<SheetPage>` for each page, and a row opens one with `useSheetPages().push()`. Calendar adopts it in its own PR, Repeat first and then Guests. See "Pages under a header that stays" below.
+
 ## Moving an app from 0.42 to 0.43
 
 0.43 adds markup to the image stage, from the same T3 Code study (take T1a, "Mark up in the zoom bar"). Drive, mail and notes show photos, and none of them could draw on one.
@@ -2185,6 +2191,64 @@ A variable in the panel's `className` or `style` reaches the panel alone. That's
 Every part carries a class (`dl-sheet`, `dl-sheet-scrim`, `dl-sheet-viewport`, `dl-sheet-handle`, `dl-sheet-body` and so on), a `data-slot`, and on the panel, the scrim and the viewport `data-layout`. The panel and the scrim also carry Base UI's state: `data-open`, `data-starting-style`, `data-ending-style` and `data-swiping`, the kit's `data-instant` for an open or close that lands at once, and `data-dl-held` once a press that may drag has landed. The rules sit in the `dalin` layer, so the app's own class wins.
 
 An app must not override the handle's pill, the corners, the two sheet times and their curve, or the rule that the panel rests with no transform.
+
+### Pages under a header that stays
+
+```tsx
+import { Sheet, SheetBody, SheetContent, SheetPage, SheetPages, SheetTitle, useSheetPages } from "@dalin/kit/components";
+
+<Sheet open={open} onOpenChange={setOpen}>
+  <SheetContent>
+    <header className="event-head">
+      <SheetTitle>{event.title}</SheetTitle>
+      <p>{event.when}</p>
+    </header>
+    <SheetPages root="event">
+      <SheetPage page="event">
+        <SheetBody><RepeatRow /></SheetBody>
+      </SheetPage>
+      <SheetPage page="repeat" title="Repeat">
+        <SheetBody>{choices}</SheetBody>
+      </SheetPage>
+    </SheetPages>
+  </SheetContent>
+</Sheet>
+
+// Inside the pages:
+const pages = useSheetPages();
+<button onClick={() => pages.push("repeat")}>Repeat</button>
+```
+
+A sheet can hold a stack of pages under a header that never moves. Calendar's event sheet is the first: the event's coloured header (calendar, title, when) stays at the top while Repeat turns in under it, and Custom one page deeper. The owner picked this over a second sheet on top (take T6a) and over a body that unfolds in place (take T6c), since the title and the time stay in view through the whole pick.
+
+Whatever sits in `<SheetContent>` above `<SheetPages>` is the header. Each `<SheetPage>` holds what the app puts in it, a `<SheetBody>` to scroll and a footer if it has one, under its title. Every page but the root draws a back chevron before its title. The root is drawn from the start, and any other page while it is on the stack or turning out. A page under the one on show stays in the document, hidden and inert, so it keeps its scroll and its fields.
+
+| Move | What it does |
+| --- | --- |
+| `push(page, { opener })` | Opens a page over the one on show. Focus comes back to `opener`, or to whatever had focus, on the way back. A page already on the stack is gone back to. |
+| `back()` | One page back. Nothing at the root. |
+| `popTo(page)` | Back to `page` in one turn. With no page, back to the root: Done in Custom goes straight to the event. |
+
+`useSheetPages()` also gives `current`, `depth` and `stack`. An app outside the pages takes the same moves from `actionsRef` on `<SheetPages>`, and `onChange` hears the stack after each change.
+
+How it moves:
+
+- A page slides in from the right over 160ms (`SHEET_PAGE_MS`) on `--dl-ease`, with no spring, and the pages' height eases to fit it over the same time. The sheet stands on the foot of the screen, so the header rides up or down with the sheet's top. Under reduced motion the page swaps at once.
+- At rest only the page on show is drawn. While a page turns, the page going out leaves the flow at the top of the pages and keeps its height and its scroll.
+- The pages clip with `overflow: clip`, never `overflow: hidden`. A hidden box can still be scrolled, and in the first drawing of this take focus moving to the new title scrolled it sideways and left two half pages on the glass. Focus moves with `preventScroll` as well.
+- A turn is a set of Web Animations. A second tap mid-turn cancels them, settles the last turn at its end, and starts the next from there, so a quick back never leaves two pages half in.
+
+Going back. The chevron, Escape, the browser's or the phone's back, and a drag from the sheet's left edge each go back exactly one page. At the root each does what it does on any sheet. A press on the scrim, a drag down and a Close still close the whole sheet from any page, and `onOpenChange` never hears a page going back.
+
+- Escape asks `ownsEscape` first, so a field with text to drop still takes it. A held Escape goes back nothing, as on any sheet.
+- The whole stack takes one history entry. Where the sheet has `systemBack`, the pages share the sheet's entry: a back with a page open goes back one page and puts the entry back. Where it has not, the pages hold one entry of their own while a page stands over the root, and take it off once the stack is back at its root or the sheet closes. `systemBack={false}` on `<SheetPages>` turns that off. Android's back gesture reaches the pages through the browser's CloseWatcher as well, and goes back one page the same way.
+- The drag starts in the 24px strip along the sheet's left edge (`SHEET_PAGE_EDGE_PX`), once the press has gone 8px and more to the right than up or down. The page follows the finger with the page under it beside it, and the height moves between the two. Released past a third of the width, or on the family's flick, it goes back, in whatever part of the 160ms is left (80ms at the least). Short of that it settles. A press in the strip that goes down is still the sheet's own drag: the pages mark the press with Base UI's `data-base-ui-swipe-ignore="x"`, which leaves the downward axis to the sheet. A drag that ends over a button doesn't press it.
+
+Focus goes to the new page's title, with no ring, and on the way back to the row that opened the page. After `popTo`, it goes to the row on the page now on show that opened the first page taken off. A page with no title hands focus to the panel.
+
+The parts carry `data-slot` (`sheet-pages`, `sheet-page`) and classes (`dl-sheet-pages`, `dl-sheet-page`, `dl-sheet-page-top`, `dl-sheet-page-back`, `dl-sheet-page-title`). `dl-sheet-pages` carries `data-deep` while a page stands over the root. The stack's rules are pure functions in `sheet-pages-stack.ts` (`pushSheetPage`, `backSheetPage`, `popToSheetPage`, `sheetPageGoesBack` and the rest), each tested alone.
+
+T3 Code's Android sheet (`Sheet.android.tsx`) keeps its form mounted under a page and swaps with no motion. The kit slides the pages, and never shows two at rest. Its `AnimatedHeight` gave the height's ease. `npm run demo` draws calendar's event sheet with Repeat and Custom, as the take drew it.
 
 ### What is not a sheet
 

@@ -1,6 +1,6 @@
 {
   "name": "@dalin/kit",
-  "version": "0.43.0",
+  "version": "0.44.0",
   "description": "The shared design base of the dalin apps: tokens, the toast, the create button, the wordmark and family switcher, frosted menus, the command palette and its parts, the phone header and search, the segmented control, the filter, the sheet, the meter, the bar in a row and the bar chart, the dot, the pull strip, and the helpers each app had copied.",
   "type": "module",
   "license": "MIT",
@@ -82,7 +82,8 @@
     "typecheck": "tsrs --noEmit -p tsconfig.check.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:dist": "npm run build && git diff --exit-code -- dist"
+    "check:dist": "npm run build && git diff --exit-code -- dist",
+    "demo": "vite demo/sheet-pages --port 5190 --strictPort"
   },
   "keywords": [
     "dalin",
