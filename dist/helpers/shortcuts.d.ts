@@ -76,7 +76,12 @@ export declare function capsFor(keys: readonly string[], mac: boolean): string[]
 export declare function shortcutCaps(command: string, mac?: boolean): string[];
 /** A command's chord as one string, for a tooltip's `<TipKey>`: "⌘," or "Ctrl+,". Empty when it has no key. */
 export declare function commandLabel(command: string, mac?: boolean): string;
-/** Return `false` to pass the key to the next scope down. */
+/**
+ * Return `false` to pass the key to the next scope down. Anything else,
+ * nothing included, means the key was handled: a table command's key then
+ * has its default prevented by the dispatcher, so the `/` that opens a
+ * palette is never typed into the palette's field.
+ */
 export type CommandHandler = (event: KeyboardEvent) => boolean | void;
 export type CommandHandlers = Record<string, CommandHandler | undefined>;
 export type CommandScopeOptions = {
@@ -89,7 +94,14 @@ export type CommandScopeOptions = {
      * it. A capture scope runs before every bubbling one.
      */
     capture?: boolean;
-    /** For a key that is not a command in the table (Escape, a bare arrow): runs before the lookup. */
+    /**
+     * For a key that is not a command in the table (Escape, a bare arrow):
+     * runs before the lookup. It must return `false` for every key it leaves
+     * alone, since returning nothing counts as handled and stops the key
+     * there, this scope's own table included. It owns the key's default: the
+     * dispatcher prevents nothing for it, so Escape still reaches a dialog
+     * that listens for it.
+     */
     onKeyDown?: CommandHandler;
     /** A table for this scope alone. The app's table, unless given. */
     table?: ShortcutTable;

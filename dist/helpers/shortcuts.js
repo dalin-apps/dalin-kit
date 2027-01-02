@@ -205,13 +205,23 @@ const EDITABLE = 'input:not([type="checkbox"]):not([type="radio"]):not([type="bu
 export function isEditable(target) {
     return target instanceof Element && (target.matches(EDITABLE) || target.isContentEditable === true);
 }
+/**
+ * An open dialog: one that says it is modal, the kit's own `<Dialog>` (Base
+ * UI's dialog popup never sets `aria-modal`, so it is found by its slot and
+ * Base UI's `data-open`), or any alert dialog. One on its way out is left out.
+ */
+const DIALOG_OPEN = [
+    '[role="dialog"][aria-modal="true"]:not([data-ending-style])',
+    '[data-slot="dialog"][data-open]:not([data-ending-style])',
+    '[role="alertdialog"]:not([data-ending-style])',
+].join(", ");
 /** The kit's four names, read from the page at a press. */
 export function readFocusContext(event, doc = typeof document === "undefined" ? undefined : document) {
     const open = (selector) => !!doc?.querySelector(selector);
     return {
         editableFocus: isEditable(event.target) || isEditable(doc?.activeElement ?? null),
         menuOpen: open('[role="menu"]:not([data-ending-style]):not([hidden]), [role="listbox"][data-open]'),
-        dialogOpen: open('[role="dialog"][aria-modal="true"]:not([data-ending-style]), [role="alertdialog"]:not([data-ending-style])'),
+        dialogOpen: open(DIALOG_OPEN),
         alertOpen: alertDialogOpen(doc),
     };
 }
@@ -230,7 +240,12 @@ function runScope(scope, event) {
     const handler = handlerFor(scope, event);
     if (!handler)
         return false;
-    return handler(event) !== false;
+    if (handler(event) === false)
+        return false;
+    // The command took the key: nothing else acts on it, the browser's own
+    // default (typing it, a menu, a find bar) and the other listener included.
+    event.preventDefault();
+    return true;
 }
 function runScopes(scopes, event) {
     // An alert dialog owns the keyboard: its own buttons take Enter and Space,

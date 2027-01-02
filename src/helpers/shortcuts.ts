@@ -262,7 +262,12 @@ export function commandLabel(command: string, mac = pageIsMac()): string {
 
 // The dispatcher.
 
-/** Return `false` to pass the key to the next scope down. */
+/**
+ * Return `false` to pass the key to the next scope down. Anything else,
+ * nothing included, means the key was handled: a table command's key then
+ * has its default prevented by the dispatcher, so the `/` that opens a
+ * palette is never typed into the palette's field.
+ */
 export type CommandHandler = (event: KeyboardEvent) => boolean | void;
 export type CommandHandlers = Record<string, CommandHandler | undefined>;
 
@@ -276,7 +281,14 @@ export type CommandScopeOptions = {
    * it. A capture scope runs before every bubbling one.
    */
   capture?: boolean;
-  /** For a key that is not a command in the table (Escape, a bare arrow): runs before the lookup. */
+  /**
+   * For a key that is not a command in the table (Escape, a bare arrow):
+   * runs before the lookup. It must return `false` for every key it leaves
+   * alone, since returning nothing counts as handled and stops the key
+   * there, this scope's own table included. It owns the key's default: the
+   * dispatcher prevents nothing for it, so Escape still reaches a dialog
+   * that listens for it.
+   */
   onKeyDown?: CommandHandler;
   /** A table for this scope alone. The app's table, unless given. */
   table?: ShortcutTable;
@@ -295,13 +307,24 @@ export function isEditable(target: EventTarget | null): boolean {
   return target instanceof Element && (target.matches(EDITABLE) || (target as HTMLElement).isContentEditable === true);
 }
 
+/**
+ * An open dialog: one that says it is modal, the kit's own `<Dialog>` (Base
+ * UI's dialog popup never sets `aria-modal`, so it is found by its slot and
+ * Base UI's `data-open`), or any alert dialog. One on its way out is left out.
+ */
+const DIALOG_OPEN = [
+  '[role="dialog"][aria-modal="true"]:not([data-ending-style])',
+  '[data-slot="dialog"][data-open]:not([data-ending-style])',
+  '[role="alertdialog"]:not([data-ending-style])',
+].join(", ");
+
 /** The kit's four names, read from the page at a press. */
 export function readFocusContext(event: Pick<KeyboardEvent, "target">, doc: Document | undefined = typeof document === "undefined" ? undefined : document): ShortcutContext {
   const open = (selector: string) => !!doc?.querySelector(selector);
   return {
     editableFocus: isEditable(event.target) || isEditable(doc?.activeElement ?? null),
     menuOpen: open('[role="menu"]:not([data-ending-style]):not([hidden]), [role="listbox"][data-open]'),
-    dialogOpen: open('[role="dialog"][aria-modal="true"]:not([data-ending-style]), [role="alertdialog"]:not([data-ending-style])'),
+    dialogOpen: open(DIALOG_OPEN),
     alertOpen: alertDialogOpen(doc),
   };
 }
@@ -322,7 +345,11 @@ function runScope(scope: Scope, event: KeyboardEvent): boolean {
   if (scope.options.onKeyDown && scope.options.onKeyDown(event) !== false) return true;
   const handler = handlerFor(scope, event);
   if (!handler) return false;
-  return handler(event) !== false;
+  if (handler(event) === false) return false;
+  // The command took the key: nothing else acts on it, the browser's own
+  // default (typing it, a menu, a find bar) and the other listener included.
+  event.preventDefault();
+  return true;
 }
 
 function runScopes(scopes: readonly Scope[], event: KeyboardEvent): void {

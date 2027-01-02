@@ -203,6 +203,29 @@ describe("registerCommands", () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it("prevents the default of a key a command handled, and of none it passed", () => {
+    const stop = registerCommands({ "settings.open": () => {} });
+    expect(press({ key: ",", ...mod }).defaultPrevented).toBe(true);
+    stop();
+    const passed = vi.fn(() => false);
+    off.push(registerCommands({ "settings.open": passed }));
+    expect(press({ key: ",", ...mod }).defaultPrevented).toBe(false);
+    expect(passed).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a key a capture scope handled from the bubbling scopes", () => {
+    const below = vi.fn();
+    off.push(registerCommands({ "settings.open": below }));
+    off.push(registerCommands({ "settings.open": () => {} }, { capture: true }));
+    press({ key: ",", ...mod });
+    expect(below).not.toHaveBeenCalled();
+  });
+
+  it("leaves the default of a key an onKeyDown handled to it", () => {
+    off.push(registerCommands({}, { onKeyDown: (event) => event.key !== "Escape" ? false : undefined }));
+    expect(press({ key: "Escape" }).defaultPrevented).toBe(false);
+  });
+
   it("runs an onKeyDown for keys outside the table first", () => {
     const esc = vi.fn(() => true);
     off.push(registerCommands({}, { onKeyDown: (event) => (event.key === "Escape" ? esc() : false) }));

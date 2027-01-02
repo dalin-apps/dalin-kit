@@ -2364,14 +2364,14 @@ One table says which keys run which command, and when. A binding is `{ command, 
 
 `FAMILY_SHORTCUTS` is the family's shared set, picked on 2026-11-23: ⌘, Settings (`settings.open`), ⌘. the shortcuts sheet (`shortcuts.open`), ⌘/ the account (`account.open`) and / the palette (`palette.open`, not from a text field, a menu or a dialog). Calendar's ?, drive's Space and U, and every app's own keys go in the app's table. There is no rebinding.
 
-`registerCommands(handlers, options)` registers the commands a surface handles while it is on screen, and returns the function that takes them off. The newest scope hears a key first. A handler that returns `false` passes the key to the scope under it. Focus is read at the press, into four names every clause can use: `editableFocus` (a text field, a `<select>`, an editable region), `menuOpen`, `dialogOpen` and `alertOpen`. While an alert dialog is open, such as the kit's confirm, no scope runs at all.
+`registerCommands(handlers, options)` registers the commands a surface handles while it is on screen, and returns the function that takes them off. The newest scope hears a key first. A handler that returns `false` passes the key to the scope under it. One that returns anything else, nothing included, has handled it: the dispatcher calls `preventDefault()` for it, so the `/` that opens the palette is never typed into the palette's field, and no scope under it or in the other phase hears the key. Focus is read at the press, into four names every clause can use: `editableFocus` (a text field, a `<select>`, an editable region), `menuOpen`, `dialogOpen` (a modal dialog, the kit's `<Dialog>` and sheet included, or an alert dialog) and `alertOpen`. While an alert dialog is open, such as the kit's confirm, no scope runs at all.
 
 | Option | What it does |
 | --- | --- |
 | `when` | `(event) => boolean`, read at the press. A scope whose guard fails is skipped. |
 | `context` | `() => ({ readerOpen })`: names the kit can't know, beside its four. |
 | `capture` | Hears the key in the capture phase, before a focused widget that swallows it. |
-| `onKeyDown` | A handler for a key outside the table (Escape, a bare arrow), run before the lookup. |
+| `onKeyDown` | A handler for a key outside the table (Escape, a bare arrow), run before the lookup. It returns `false` for every key it leaves alone: returning nothing counts as handled and stops the key there, this scope's table included. It owns the key's default, so call `preventDefault()` yourself where you want it. |
 | `table` | A table for this scope alone. |
 
 `hasCommandForKeyDown(event)` lets an embedded widget (an editor, a PDF viewer) ask before it swallows a key, and let it through when a command would take it.
