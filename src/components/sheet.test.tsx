@@ -2006,7 +2006,11 @@ describe("sheet.css", () => {
   });
 
   it("draws the X with no box behind it", () => {
-    const x = ruleFor(css, ".dl-sheet-x");
+    // Its base is shared with the pages' back chevron (sheet-pages.tsx).
+    const x = rulesWith(css, ".dl-sheet-x")
+      .filter(([list]) => splitList(list).includes(".dl-sheet-x"))
+      .map(([, body]) => body)
+      .join("\n");
     expect(x).toContain("background: none");
     expect(x).toContain("border: 0");
     expect(rulesWith(css, ".dl-sheet-x:hover").every(([, body]) => !body.includes("background"))).toBe(true);

@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, type Ref } from "react";
+import { type ComponentProps, type ReactNode, type Ref, type RefObject } from "react";
 import { Drawer } from "@base-ui/react/drawer";
 import { type SheetDismissDistance } from "./sheet-release.js";
 /**
@@ -41,6 +41,10 @@ import { type SheetDismissDistance } from "./sheet-release.js";
  *
  * A sheet opened over another is a `<Sheet>` drawn inside the first one's
  * content. Escape, the scrim and a swipe then close the top one alone.
+ *
+ * A sheet with pages of its own, under a header that stays, draws
+ * `<SheetPages>` (sheet-pages.tsx). While a page stands over the root,
+ * Escape and the system's back go back one page instead of closing.
  */
 /** A phone sheet at the foot of the screen, or a small dialog in the middle of the window. */
 export type SheetLayout = "sheet" | "dialog";
@@ -177,6 +181,40 @@ export type SheetNoDragProps = {
  * that stops spreading it (mail's PDF once zoomed back out) drags again.
  */
 export declare function noSheetDrag(axis?: "x" | "y"): SheetNoDragProps;
+type Gesture = {
+    /** The kit's answer for the release in hand: close, settle, or no answer. */
+    verdict: boolean | null;
+    /** Whether Base UI asked to close on this release. */
+    baseTried: boolean;
+};
+type SheetContextValue = {
+    open: boolean;
+    layout: SheetLayout;
+    instant: boolean;
+    modal: boolean | "trap-focus";
+    swipe: boolean;
+    virtualKeyboard: boolean;
+    /** How many sheets this one stands over. */
+    depth: number;
+    gesture: RefObject<Gesture>;
+    /** The sheet's own closing distance, read at each release. */
+    distance: RefObject<SheetDismissDistance | undefined>;
+    /** Closes the sheet for a drag the kit's rule accepts and Base UI's did not. */
+    swipeClose: (event: Event) => void;
+    /** Whether the sheet holds a history entry of its own (`systemBack`). */
+    systemBack: boolean;
+    /** The `<SheetPages>` inside the sheet, which takes a back before the sheet closes. */
+    pages: RefObject<SheetPagesHandle | null>;
+};
+/**
+ * What a `<SheetPages>` inside a sheet answers to: `back()` goes back one
+ * page and says true, or says false at the root, where the sheet closes.
+ */
+export type SheetPagesHandle = {
+    back: () => boolean;
+};
+/** The sheet a `<SheetPages>` stands in: whether it is open, whether it owns the back, and where the pages register. */
+export declare function useSheetPagesHost(): Pick<SheetContextValue, "open" | "systemBack" | "pages">;
 export declare function Sheet({ open: openProp, defaultOpen, onOpenChange, onOpenChangeComplete, layout, modal, swipe, dismissDistance, dismissOnOutsidePress, systemBack, ownsEscape, virtualKeyboard, actionsRef, children, }: SheetProps): ReactNode;
 /** A button that opens the sheet, for a sheet that owns its own state. */
 export declare function SheetTrigger(props: Drawer.Trigger.Props): ReactNode;

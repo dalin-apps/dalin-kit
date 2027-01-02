@@ -75,6 +75,10 @@ import { useToasterTab } from "./toaster-tab.js";
  *
  * A sheet opened over another is a `<Sheet>` drawn inside the first one's
  * content. Escape, the scrim and a swipe then close the top one alone.
+ *
+ * A sheet with pages of its own, under a header that stays, draws
+ * `<SheetPages>` (sheet-pages.tsx). While a page stands over the root,
+ * Escape and the system's back go back one page instead of closing.
  */
 
 /** A phone sheet at the foot of the screen, or a small dialog in the middle of the window. */
@@ -245,9 +249,38 @@ type SheetContextValue = {
   distance: RefObject<SheetDismissDistance | undefined>;
   /** Closes the sheet for a drag the kit's rule accepts and Base UI's did not. */
   swipeClose: (event: Event) => void;
+  /** Whether the sheet holds a history entry of its own (`systemBack`). */
+  systemBack: boolean;
+  /** The `<SheetPages>` inside the sheet, which takes a back before the sheet closes. */
+  pages: RefObject<SheetPagesHandle | null>;
 };
 
+/**
+ * What a `<SheetPages>` inside a sheet answers to: `back()` goes back one
+ * page and says true, or says false at the root, where the sheet closes.
+ */
+export type SheetPagesHandle = { back: () => boolean };
+
+/**
+ * The reasons a page stack hears as one page back, while it has a page
+ * over its root: Escape, the browser's or the phone's back (through
+ * history or Android's CloseWatcher). A press on the scrim, a swipe down
+ * and a Close still close the whole sheet.
+ */
+const PAGE_BACK_REASONS: ReadonlySet<SheetChangeReason> = new Set(["escape-key", "close-watcher", "system-back"]);
+
+/** Whether a page stack took this close as one page back. */
+function pageTakesBack(next: boolean, reason: SheetChangeReason, pages: SheetPagesHandle | null): boolean {
+  return !next && PAGE_BACK_REASONS.has(reason) && pages !== null && pages.back();
+}
+
 const SheetContext = createContext<SheetContextValue | null>(null);
+
+/** The sheet a `<SheetPages>` stands in: whether it is open, whether it owns the back, and where the pages register. */
+export function useSheetPagesHost(): Pick<SheetContextValue, "open" | "systemBack" | "pages"> {
+  const { open, systemBack, pages } = useSheet("SheetPages");
+  return { open, systemBack, pages };
+}
 
 function useSheet(part: string): SheetContextValue {
   const value = useContext(SheetContext);
@@ -346,6 +379,7 @@ export function Sheet({
   changeRef.current = onOpenChange;
   const escapeRef = useRef(ownsEscape);
   escapeRef.current = ownsEscape;
+  const pages = useRef<SheetPagesHandle | null>(null);
   const controlled = openProp !== undefined;
 
   const handleChange = useCallback(
@@ -379,6 +413,12 @@ export function Sheet({
           native.allowPropagation();
           return;
         }
+      }
+      // A page over the stack's root takes Escape and the back itself: one
+      // page back, and the sheet stays.
+      if (pageTakesBack(next, reason, pages.current)) {
+        native.cancel();
+        return;
       }
       const details: SheetChangeDetails = {
         reason,
@@ -468,6 +508,12 @@ export function Sheet({
 
   const onBack = useCallback(() => {
     backEntry.current = null;
+    // A page over the root goes back one, and the sheet keeps its entry:
+    // one for the sheet and its pages together.
+    if (pages.current?.back()) {
+      if (openRef.current && backRef.current) backEntry.current = pushBackEntry(onBack);
+      return;
+    }
     forced.current = { reason: "system-back", event: undefined };
     base.current?.close();
     forced.current = null;
@@ -513,8 +559,8 @@ export function Sheet({
 
   const depth = parent ? parent.depth + 1 : 0;
   const value = useMemo<SheetContextValue>(
-    () => ({ open, layout, instant, modal, swipe, virtualKeyboard, depth, gesture, distance, swipeClose }),
-    [open, layout, instant, modal, swipe, virtualKeyboard, depth, swipeClose],
+    () => ({ open, layout, instant, modal, swipe, virtualKeyboard, depth, gesture, distance, swipeClose, systemBack, pages }),
+    [open, layout, instant, modal, swipe, virtualKeyboard, depth, swipeClose, systemBack],
   );
 
   return (

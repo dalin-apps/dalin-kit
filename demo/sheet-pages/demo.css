@@ -1,0 +1,242 @@
+/* The demo's own page: calendar's event sheet as the take drew it, in the
+   kit's values. Only the demo reads this. */
+:root {
+  --dl-accent: oklch(0.64 0.16 50);
+  --cal: oklch(0.6 0.12 200);
+  --head: color-mix(in oklch, var(--cal) 34%, #262626);
+}
+html,
+body {
+  margin: 0;
+  background: #151515;
+  color: #fff;
+  font-family: Inter, system-ui, sans-serif;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+.day {
+  padding: 16px;
+}
+.day-event {
+  margin: 48px 0 0 46px;
+  height: 150px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--cal);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  width: calc(100% - 46px);
+  cursor: pointer;
+}
+.ev-grab {
+  background: var(--head);
+}
+.ev-head {
+  flex: none;
+  padding: 0 16px 14px;
+  background: var(--head);
+  border-bottom: 1px solid color-mix(in oklch, var(--cal) 60%, transparent);
+}
+.ev-cal {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  color: #ebebeb;
+}
+.ev-cal i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cal);
+  box-shadow: 0 0 0 1.5px #ffffff8c;
+}
+.ev-cal span {
+  color: #d1d1d1;
+}
+.ev-head .dl-sheet-title {
+  padding: 8px 0;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.ev-when {
+  margin: 0;
+  font-size: 15px;
+  color: #e8e8e8;
+}
+.tools {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 12px -8px 4px;
+}
+.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--dl-fg-muted);
+  cursor: pointer;
+}
+.tool small {
+  font-size: 12px;
+  color: var(--dl-fg-faint);
+  white-space: nowrap;
+}
+.tool[data-on],
+.tool[data-on] small {
+  color: var(--dl-accent-text);
+}
+.tool[data-on] {
+  background: color-mix(in oklch, var(--dl-accent) 14%, transparent);
+}
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: color-mix(in oklch, #fff 4%, #262626);
+  border: 1px solid #333;
+  border-radius: 10px;
+  font-size: 16px;
+}
+.card svg {
+  flex: none;
+  color: var(--dl-fg-muted);
+}
+.foot {
+  display: flex;
+  gap: 10px;
+  padding: 14px 16px 24px;
+}
+.btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn-ghost {
+  border-color: #3d3d3d;
+  background: #161616;
+}
+.btn-danger {
+  background: var(--dl-danger);
+  color: var(--dl-accent-fg);
+}
+.btn-primary {
+  background: var(--dl-accent);
+  color: var(--dl-accent-fg);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: calc(100% + 16px);
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.opt[aria-checked="true"] {
+  background: #ffffff14;
+}
+.opt > span {
+  flex: 1;
+  min-width: 0;
+}
+.opt small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--dl-fg-muted);
+}
+.opt svg {
+  flex: none;
+}
+.opt[role="radio"]:not([aria-checked="true"]) svg {
+  visibility: hidden;
+}
+.opt-more svg {
+  color: var(--dl-fg-muted);
+}
+.group {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid oklch(1 0 0 / 0.09);
+}
+.rule {
+  display: grid;
+  gap: 14px;
+}
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  color: var(--dl-fg-muted);
+}
+.field {
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: #2f2f2f;
+  color: #fff;
+  color-scheme: dark;
+  font: inherit;
+}
+input.field {
+  width: 64px;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.days button {
+  justify-self: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid oklch(0.36 0 0);
+  border-radius: 50%;
+  background: #161616;
+  color: var(--dl-fg-muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.days [aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--dl-accent);
+  color: var(--dl-accent-fg);
+}
+.outcome {
+  padding-top: 12px;
+  border-top: 1px solid #333;
+  font-size: 16px;
+  font-weight: 600;
+}
